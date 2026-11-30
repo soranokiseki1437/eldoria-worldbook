@@ -116,7 +116,10 @@ WUXIA_FORBIDDEN_WORDS = [
     '死镣', '雨势稍歇',
     '口侍', '侍弄', '自诩', '单膝半跪', '运转晨光呼吸法', '精义', '老管事', '温养', '当面喝尽',
     '闲汉', '寄意', '招来盘查', '身子', '外头', '采买', '炉火正旺', '沙场', '心生不忍', '出不了岔子', '酒意', '身段', '此刻', '最是',
-    '文书齐备', '脚程费'
+    '文书齐备', '脚程费',
+    # 古风小生、冷面端架子及膈应腔调词
+    '死令', '绝密死令', '冷冷', '庄重', '说罢', '反腕', '朗声', '喝问', '喝止', '喝骂',
+    '鱼贯', '肃立', '潜抵', '抵近', '收妥', '贪墨', '告破', '更次底册', '大惊策马', '横身', '站稳身形', '无声一笑'
 ]
 
 # 1.1 评书话本与说书人套话黑名单（彻底拔除中式说书腔调与土俗俚语）
@@ -181,7 +184,8 @@ COURT_ANCIENT_CLICHES = [
     '申冤', '伸冤', '含冤', '沉冤昭雪', '天理何在', '作恶多端', '苍天有眼',
     '老谋深算', '老骨头', '老团长', '老仆', '老狐狸', '老将', '老泪', '老泪纵横', '老泪长叹', '老骨头糊涂', '老脸',
     '老匹夫', '老朽', '老汉', '老者', '老道', '老掌柜', '老猎人', '老猎户', '年老猎人', '年长猎人', '老医师',
-    '讨饶', '心上人', '人赃并获', '人赃俱获', '扣作人质', '文书主事', '俸禄', '年俸', '体恤'
+    '讨饶', '心上人', '人赃并获', '人赃俱获', '扣作人质', '文书主事', '俸禄', '年俸', '体恤',
+    '听令', '大白于天下', '谋逆', '安然无恙', '面面相觑'
 ]
 
 # 1.4.1 古风小生/江湖游侠自称“在下”正则（精确排除在下城区/在下水道/在下层/正在下雨等方位空间与天气词）
@@ -203,6 +207,9 @@ CLASSICAL_XU_PATTERN = re.compile(
 XIASHEN_PATTERN = re.compile(
     r'(?<![蹲俯弯坐趴伏探沉压矮欠跪])下身(?!上)'
 )
+
+# 1.4.5 古风小生称谓“小妹”正则（放行正常白话“小妹妹”）
+XIAOMEI_PATTERN = re.compile(r'小妹(?!妹)')
 
 # 1.5 连续四字短语连缀正则（中式四字律动检测，连缀3个及以上4字结构硬拦截）
 CADENCE_4_CHAR_PATTERN = re.compile(
@@ -401,7 +408,8 @@ def audit_file(filepath):
         for pat, label in [
             (DAQI_CLICHE_PATTERN, '【古风/半文言“X大起”违规】'),
             (CLASSICAL_XU_PATTERN, '【半文言“需XX”违规】'),
-            (XIASHEN_PATTERN, '【古风/武侠禁词】')
+            (XIASHEN_PATTERN, '【古风/武侠禁词】'),
+            (XIAOMEI_PATTERN, '【古风小生/朝堂文言戏腔违规】')
         ]:
             m_cliche = pat.search(line)
             if m_cliche:
@@ -590,16 +598,36 @@ def audit_file(filepath):
                         if mage_word in clause and '艾玛' not in clause:
                             if not any(k in clause for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止']):
                                 findings.append(('【角色人设能力违规】', f"行 {line_idx}: 爱丽榭为营地生活料理支柱非魔法师，绝无法杖“{mage_word}”！ -> {clause.strip()[:60]}"))
-                # 菲娜施法与武器常识校验（双手祈祷式纯圣光，绝无短杖）
+                # 菲娜施法与武器常识校验（双手祈祷式纯圣光，绝无短杖/短刃）
                 if '菲娜' in clause or 'Seraphina' in clause:
                     for wand_word in ['短杖', '银质短杖', '魔杖', '权杖']:
                         if wand_word in clause and '艾玛' not in clause and '克莱门特' not in clause and '罗恩' not in clause:
                             if not any(k in clause for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止']):
                                 findings.append(('【角色装备契约违规】', f"行 {line_idx}: 菲娜施法为双手祈祷式纯圣光，绝无手持“{wand_word}”！ -> {clause.strip()[:60]}"))
+                    for blade_word in ['短刃', '匕首', '短刀']:
+                        if blade_word in clause and not any(other in clause for other in ['黎恩', '加尔', '艾德里安']) and not re.search(r'菲(?!娜)', clause):
+                            if not any(k in clause for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止']):
+                                findings.append(('【角色装备契约违规】', f"行 {line_idx}: 菲娜施法为双手祈祷式纯圣光，绝不使用近战“{blade_word}”！ -> {clause.strip()[:60]}"))
                     if '两百年前的守护者' in clause:
                         findings.append(('【角色人设辈分冲突】', f"行 {line_idx}: 菲娜本人即为320岁亲历两百年腐化之唯一守护者，严禁将其作为后辈描写！ -> {clause.strip()[:60]}"))
                     if '金发' in clause or '金色长发' in clause or '一头金发' in clause:
                         findings.append(('【角色人设发色冲突】', f"行 {line_idx}: 菲娜设定为及腰粉色长发（CHR_D2_01），严禁描写为金发！ -> {clause.strip()[:60]}"))
+                # 玲外貌发式校验（紫色及腰长发，绝非马尾）
+                if '玲' in clause and '马尾' in clause and '劳拉' not in clause and '亚莉莎' not in clause:
+                    if not any(k in clause for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止']):
+                        findings.append(('【角色外貌发型冲突】', f"行 {line_idx}: 玲（CHR_D2_15）设定为紫色及腰长发（发梢微卷），绝非马尾！ -> {clause.strip()[:60]}"))
+                # 加尔武器常识校验（暗绿色铁木长剑，严禁龙牙棒/铁木短刀/龙牙铁木刀）
+                if '加尔' in clause:
+                    for gar_err in ['龙牙棒', '铁木短刀', '龙牙铁木刀']:
+                        if gar_err in clause:
+                            if not any(k in clause for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止']):
+                                findings.append(('【角色装备契约违规】', f"行 {line_idx}: 加尔（CHR_D2_14）正牌武器为暗绿色铁木长剑，严禁误写为“{gar_err}”！ -> {clause.strip()[:60]}"))
+                # 黎恩武器常识校验（制式太刀，无短刀设定）
+                if '黎恩' in clause:
+                    for rean_err in ['短刀刀背', '抽出短刀', '用短刀']:
+                        if rean_err in clause:
+                            if not any(k in clause for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止']):
+                                findings.append(('【角色装备契约违规】', f"行 {line_idx}: 黎恩（CHR_D2_02）制式武器为太刀，无短刀设定，严禁使用“{rean_err}”！ -> {clause.strip()[:60]}"))
                 # 雷恩装备常识校验
                 if '雷恩' in clause:
                     for renn_err in ['晨光之盾', '制式圣剑']:
@@ -645,7 +673,7 @@ def audit_file(filepath):
                     findings.append(('【叙事出戏/元叙事违规】', f"行 {line_idx}: 正文情境描写中严禁出现剧作分幕划分 '{m_meta_act.group(0)}'，破坏第四面墙！请置换为原生态时间词（如'当初'、'数月前'等） -> {line.strip()[:60]}"))
 
             # 16.2 现代网络梗、网文套话与出戏词汇
-            for buzz in ['降维', '暴风吐槽', '吐槽模式', '心声吐槽', '护短模式', '护犊子']:
+            for buzz in ['降维', '暴风吐槽', '吐槽模式', '心声吐槽', '护短模式', '护犊子', '贴脸待发']:
                 if buzz in line and not any(k in line for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止', '规范', '置换', '替换', '防呆', '杜绝']):
                     findings.append(('【叙事出戏/网络梗违规】', f"行 {line_idx}: 发现现代网络流行语/出戏词汇 '{buzz}'，严重破坏架空西幻沉浸感！ -> {line.strip()[:60]}"))
 
