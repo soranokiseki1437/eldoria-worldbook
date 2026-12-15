@@ -47,10 +47,10 @@ CHARACTER_NAMES = [
     "多尔金", "哈根", "法林", "罗恩", "加尔",
 ]
 
-# ─── 角色检测：第三者 + 好感影响 + 标题 ─────────────────
+# ─── 角色检测：第三者 + 标题 ─────────────────────────────
 def extract_main_characters(raw_yaml, event_name):
-    """三层提取主角角色名（OR叠加，满足任意一层即加入）。
-    仅当三层均无命中时才兜底为 Seraphina+黎恩。
+    """两层提取主角角色名（OR叠加，满足任意一层即加入）。
+    仅当均无命中时才兜底为 Seraphina+黎恩。
     """
     chars = []
 
@@ -69,21 +69,12 @@ def extract_main_characters(raw_yaml, event_name):
                 if name in CHARACTER_NAMES:
                     chars.append(name)
 
-    # 第二层：好感影响字段（排除解析artifact——空字段后接情境等）
-    m2 = re.search(r'^好感影响:\s*(.+)', raw_yaml, re.MULTILINE)
-    if m2:
-        aff_text = m2.group(1).strip()
-        if not re.match(r'(情境[:：]|核心[:：]|章节)', aff_text):
-            for cname in CHARACTER_NAMES:
-                if cname in aff_text and cname not in chars:
-                    chars.append(cname)
-
-    # 第三层：标题中的角色名
+    # 第二层：标题中的角色名
     for cname in CHARACTER_NAMES:
         if cname in event_name and cname not in chars:
             chars.append(cname)
 
-    # 三层都没命中 → 兜底为 Seraphina+黎恩 章节
+    # 均未命中 → 兜底为 Seraphina+黎恩 章节
     if not chars:
         chars = ["Seraphina", "黎恩"]
 

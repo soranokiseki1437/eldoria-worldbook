@@ -16,7 +16,6 @@ story_tool.py — 章节验证与查看工具
   Rule5: 必填字段检查（ID/名称/NSFW/情境/核心）
   Rule6: 禁止否定迂回句式（不是/不再/并非…是… / 没有…只是… / 没有…没有…）
   Rule7: 禁止不良气味描写
-  Rule8: 好感值上限检查（单角色单事件≤10）
   Rule9: 阶段字段值合法性（8个合法阶段名）
 
 设计原则:
@@ -211,7 +210,7 @@ def validate_prefix(prefix):
 
     # Rule 5: 必填字段检查（所有事件）
     # 必填: ID, 名称, NSFW, 总情境数, 情境, 核心
-    # 条件字段: 性行为等级(NSFW=是时), 阶段, 第三者, 黎恩知情, 占有欲确认, 好感影响
+    # 条件字段: 性行为等级(NSFW=是时), 阶段, 第三者, 黎恩知情, 占有欲确认
     REQUIRED_FIELDS = ['ID', '名称', 'NSFW', '总情境数', '情境', '核心']
     for eid, name, fp, data in events:
         for field in REQUIRED_FIELDS:
@@ -326,23 +325,6 @@ def validate_prefix(prefix):
             violations.append(
                 f'[{eid}] Rule7: 禁止不良气味 — "{m.group(0)}" 出现在: ...{ctx}...'
             )
-
-    # Rule 8: 好感值上限检查 — 单角色单事件 ≤ 10
-    for eid, name, fp, data in events:
-        affection = data.get('好感影响', '')
-        if not affection.strip():
-            continue
-        # Parse lines like "  - Seraphina: +10" or "  - 凯尔: +8"
-        for line in affection.split('\n'):
-            line = line.strip().lstrip('-').strip()
-            m = re.match(r'^(.+?)[：:]\s*([+-]?\d+)', line)
-            if m:
-                char_name = m.group(1).strip()
-                value = int(m.group(2))
-                if abs(value) > 10:
-                    violations.append(
-                        f'[{eid}] Rule8: 好感值超标 — {char_name}: {value} (上限±10) — {name}'
-                    )
 
     # Rule 9: 阶段字段值合法性检查
     VALID_STAGES = {

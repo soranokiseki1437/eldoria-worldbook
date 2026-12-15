@@ -107,7 +107,7 @@ def _load_all_events():
             ]
 
             # 情境与其他信息——独立段落，不包在"补充信息"标签下
-            for _key in ['总情境数', '情境', 'NSFW', '性行为等级', '阶段', '第三者', '黎恩知情', '好感影响', '占有欲确认']:
+            for _key in ['总情境数', '情境', 'NSFW', '性行为等级', '阶段', '第三者', '黎恩知情', '占有欲确认']:
                 if _key in _data and _data[_key]:
                     _lines.append('')
                     _lines.append(f'[{_key}]:')

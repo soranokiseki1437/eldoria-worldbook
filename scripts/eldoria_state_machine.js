@@ -1,9 +1,15 @@
 // ====================================================================
-// Eldoria 状态机引擎 v1.4.0 (防历史重放连环切章加固版 + 自由探索持久开关)
+// Eldoria 状态机引擎 v1.6.0 (三态自由探索阀门 + 实时按钮显示 + 重生成精准回退)
 // 特性：
-// 1. 【进房防重放加固】：严格物理闭锁，历史消息渲染绝不触发状态机，杜绝进房连跳切章
-// 2. 【自由探索持久开关】：双态按钮高亮变色、防AI冲刷锁
-// 3. 【精准末尾守卫】：严格仅允许当前最新一条有效消息触发切章与步进
+// 1. 【三态自由探索开关】：点击按钮循环切换
+//    🤖 AI主导（双向透传 AI 判断，可开可关绝不自锁）
+//    → 🍃 锁定自由探索（强制 is_free_explore=true，永不自动切章）
+//    → ⚔️ 锁定主线（强制 is_free_explore=false，推满自动切章）
+// 2. 【按钮实时状态显示】：按钮文案与配色实时反映当前档位及 AI 主导下的实时态，并防 DOM 重绘丢失
+// 3. 【重生成/划卡/删楼自动回退】：监听 GENERATION_STARTED / MESSAGE_DELETED / MESSAGE_SWIPED，
+//    从上一有效 AI 楼层幂等重算章节与进度，同时死守手动锁定档位不被冲刷
+// 4. 【同步优先写入】：先同步更新 chatMetadata 内存变量再异步持久化，确保 Prompt 宏零延迟读取
+// 5. 【进房防重放加固】：严格物理闭锁，历史消息渲染绝不触发切章
 // ====================================================================
 
 /**
@@ -21,7 +27,6 @@ function safeParseMVU(rawJsonStr) {
             .replace(/:\s*None\b/g, ': null')        // Python None 修复
             .replace(/'([^']+)'/g, '"$1"');          // 单引号转双引号
 
-        // 智能截取首个 { 与末尾 } 之间的有效 JSON 文本（容忍外层多余包裹字符）
         const firstBrace = clean.indexOf('{');
         const lastBrace = clean.lastIndexOf('}');
         if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
@@ -55,8 +60,197 @@ function safeParseMVU(rawJsonStr) {
     }
 }
 
+function toBool(val) {
+    return (val === true || val === 'true' || val === 1 || val === '1');
+}
+
+/**
+ * 规范化三态探索模式：'auto' | 'lock_free' | 'lock_main'
+ */
+function normalizeExploreMode(mode) {
+    if (mode === 'lock_free' || mode === 'lock_main' || mode === 'auto') return mode;
+    return 'auto';
+}
+
+function getNextExploreMode(currentMode) {
+    const m = normalizeExploreMode(currentMode);
+    if (m === 'auto') return 'lock_free';
+    if (m === 'lock_free') return 'lock_main';
+    return 'auto';
+}
+
+/**
+ * 依据三态阀门决定生效的 is_free_explore 布尔值
+ */
+function resolveEffectiveFreeExplore(exploreMode, aiFreeExplore) {
+    const m = normalizeExploreMode(exploreMode);
+    if (m === 'lock_free') return true;
+    if (m === 'lock_main') return false;
+    return !!aiFreeExplore; // auto：双向透传 AI 自身判断
+}
+
+function getSTContext() {
+    try {
+        if (typeof SillyTavern !== 'undefined' && typeof SillyTavern.getContext === 'function') {
+            return SillyTavern.getContext();
+        }
+        if (typeof getContext === 'function') {
+            return getContext();
+        }
+    } catch (e) {
+        console.warn('[Eldoria] getSTContext 异常:', e);
+    }
+    return null;
+}
+
+/**
+ * 从单条消息文本中提取并解析 json:mvu 数据块
+ */
+function extractMVUFromMessage(msg) {
+    if (!msg || msg.is_user || !msg.mes) return null;
+    const mvuMatch =
+        msg.mes.match(/```\s*(?:json)?(?::)?mvu\s*([\s\S]*?)\s*```/i) ||
+        msg.mes.match(/<mvu>([\s\S]*?)<\/mvu>/i) ||
+        msg.mes.match(/(?:json)?(?::)?mvu\s*(\{[\s\S]*?\})/i);
+    if (!mvuMatch) return null;
+    const parsed = safeParseMVU(mvuMatch[1]);
+    if (!parsed || parsed.chapter === undefined) return null;
+    return parsed;
+}
+
+/**
+ * 纯函数：根据某楼层解析出的 aiData 与当前三态阀门，推导该楼层执行完毕后的目标状态
+ * @param {object} aiData - 楼层内的 json:mvu 对象
+ * @param {object} opts - { fallbackChapter, fallbackStep, exploreMode, fallbackFinaAlone }
+ */
+function computePostFloorState(aiData, opts = {}) {
+    const aiChapter = parseInt(aiData.chapter, 10);
+    const parsedStep = parseInt(aiData.step, 10);
+    const parsedMax = parseInt(aiData.max_step, 10);
+
+    const currentChapter = (!isNaN(aiChapter) && aiChapter > 0)
+        ? aiChapter
+        : ((!isNaN(opts.fallbackChapter) && opts.fallbackChapter > 0) ? opts.fallbackChapter : 1);
+
+    const mode = normalizeExploreMode(opts.exploreMode);
+    const isSandbox = toBool(aiData.is_sandbox_chapter);
+    const requestNext = toBool(aiData.request_next_chapter);
+    const aiFreeExplore = toBool(aiData.is_free_explore);
+    const effectiveFreeExplore = resolveEffectiveFreeExplore(mode, aiFreeExplore);
+    const effectiveFinaAlone = (aiData.is_fina_alone !== undefined)
+        ? toBool(aiData.is_fina_alone)
+        : !!opts.fallbackFinaAlone;
+
+    // 判定 A：固有沙盒章节
+    if (isSandbox) {
+        if (requestNext) {
+            return {
+                eventType: 'sandbox_next',
+                finishedChapter: currentChapter,
+                parsedStep: 0,
+                parsedMax: 0,
+                vars: {
+                    chapter: currentChapter + 1,
+                    step: 0,
+                    max_step: 0,
+                    is_sandbox_chapter: false,
+                    is_free_explore: mode === 'lock_free',
+                    is_fina_alone: false,
+                    in_afterglow: false,
+                    eldoria_explore_mode: mode
+                }
+            };
+        }
+        return {
+            eventType: 'sandbox_stay',
+            finishedChapter: currentChapter,
+            parsedStep: 0,
+            parsedMax: 0,
+            vars: {
+                chapter: currentChapter,
+                step: 0,
+                max_step: 0,
+                is_sandbox_chapter: true,
+                is_free_explore: effectiveFreeExplore,
+                is_fina_alone: effectiveFinaAlone,
+                in_afterglow: false,
+                eldoria_explore_mode: mode
+            }
+        };
+    }
+
+    // 判定 B：常规章节大纲推满，切入下一章（effectiveFreeExplore 为 true 时暂不自动切章）
+    const isChapterCompleted = !effectiveFreeExplore && (
+        (!isNaN(parsedMax) && parsedMax > 0 && !isNaN(parsedStep) && parsedStep >= parsedMax) ||
+        toBool(aiData.in_afterglow)
+    );
+
+    if (isChapterCompleted) {
+        return {
+            eventType: 'chapter_completed',
+            finishedChapter: currentChapter,
+            parsedStep: isNaN(parsedStep) ? 0 : parsedStep,
+            parsedMax: isNaN(parsedMax) ? 0 : parsedMax,
+            vars: {
+                chapter: currentChapter + 1,
+                step: 0,
+                max_step: 0,
+                is_sandbox_chapter: false,
+                is_free_explore: false,
+                is_fina_alone: false,
+                in_afterglow: false,
+                eldoria_explore_mode: mode
+            }
+        };
+    }
+
+    // 判定 C：常规章节步进（无论处于哪一档，step/max_step/in_afterglow 均如实记录，绝不冻结进度）
+    const fallbackStep = (!isNaN(opts.fallbackStep) && opts.fallbackStep >= 0) ? opts.fallbackStep : 0;
+    const finalStep = !isNaN(parsedStep) ? parsedStep : fallbackStep;
+
+    return {
+        eventType: 'step_update',
+        finishedChapter: currentChapter,
+        parsedStep: finalStep,
+        parsedMax: isNaN(parsedMax) ? 0 : parsedMax,
+        vars: {
+            chapter: currentChapter,
+            step: finalStep,
+            max_step: isNaN(parsedMax) ? 0 : parsedMax,
+            is_sandbox_chapter: false,
+            is_free_explore: effectiveFreeExplore,
+            is_fina_alone: effectiveFinaAlone,
+            in_afterglow: toBool(aiData.in_afterglow),
+            eldoria_explore_mode: mode
+        }
+    };
+}
+
+/**
+ * 从 chat[0..maxIdx] 逆向查找最近一条有效 AI 楼层并幂等推导出精确状态
+ */
+function deriveStateFromHistory(chat, maxIdx, exploreMode = 'auto') {
+    if (!Array.isArray(chat) || chat.length === 0 || maxIdx < 0) return null;
+    const start = Math.min(maxIdx, chat.length - 1);
+    for (let i = start; i >= 0; i--) {
+        const parsed = extractMVUFromMessage(chat[i]);
+        if (parsed) {
+            const result = computePostFloorState(parsed, {
+                exploreMode: normalizeExploreMode(exploreMode),
+                fallbackFinaAlone: false
+            });
+            return {
+                sourceMsgIdx: i,
+                aiData: parsed,
+                result: result
+            };
+        }
+    }
+    return null;
+}
+
 // --------------------------------------------------------------------
-// 0. 酒馆助手变量读写适配层 (全版本兼容：getVariables / insertOrAssignVariables)
+// 0. 酒馆助手变量读写适配层 (全版本兼容 + 同步内存优先写入)
 // --------------------------------------------------------------------
 function getEldoriaVars() {
     const optChat = { type: 'chat' };
@@ -73,9 +267,7 @@ function getEldoriaVars() {
         console.warn('[Eldoria] getVariables(chat) 异常:', e);
     }
     try {
-        const context = (typeof SillyTavern !== 'undefined' && SillyTavern.getContext) 
-            ? SillyTavern.getContext() 
-            : (typeof getContext === 'function' ? getContext() : null);
+        const context = getSTContext();
         if (context && context.chatMetadata && context.chatMetadata.variables) {
             return context.chatMetadata.variables;
         }
@@ -94,81 +286,107 @@ function getEldoriaVars() {
 }
 
 function formatFreeExploreStatus(val) {
-    const isTrue = (val === true || val === 'true' || val === 1 || val === '1');
-    return isTrue ? '开启 (is_free_explore == true)' : '关闭 (is_free_explore == false)';
+    return toBool(val) ? '开启 (is_free_explore == true)' : '关闭 (is_free_explore == false)';
 }
 
 function formatFinaAloneStatus(val) {
-    const isTrue = (val === true || val === 'true' || val === 1 || val === '1');
-    return isTrue ? '独处中 (is_fina_alone == true)' : '非独处 (is_fina_alone == false)';
+    return toBool(val) ? '独处中 (is_fina_alone == true)' : '非独处 (is_fina_alone == false)';
+}
+
+function isSameEldoriaState(a, b) {
+    if (!a || !b) return false;
+    return (
+        parseInt(a.chapter, 10) === parseInt(b.chapter, 10) &&
+        parseInt(a.step, 10) === parseInt(b.step, 10) &&
+        parseInt(a.max_step, 10) === parseInt(b.max_step, 10) &&
+        toBool(a.is_sandbox_chapter) === toBool(b.is_sandbox_chapter) &&
+        toBool(a.is_free_explore) === toBool(b.is_free_explore) &&
+        toBool(a.is_fina_alone) === toBool(b.is_fina_alone) &&
+        toBool(a.in_afterglow) === toBool(b.in_afterglow) &&
+        normalizeExploreMode(a.eldoria_explore_mode) === normalizeExploreMode(b.eldoria_explore_mode)
+    );
 }
 
 async function updateEldoriaVars(newVars) {
     try {
         const current = getEldoriaVars();
-        if (newVars.is_free_explore !== undefined) {
-            newVars.free_explore_status = formatFreeExploreStatus(newVars.is_free_explore);
-        } else if (current.is_free_explore !== undefined && !newVars.free_explore_status) {
-            newVars.free_explore_status = formatFreeExploreStatus(current.is_free_explore);
+        const payload = { ...newVars };
+
+        if (payload.is_free_explore !== undefined) {
+            payload.free_explore_status = formatFreeExploreStatus(payload.is_free_explore);
+        } else if (current.is_free_explore !== undefined && !payload.free_explore_status) {
+            payload.free_explore_status = formatFreeExploreStatus(current.is_free_explore);
         }
 
-        if (newVars.is_fina_alone !== undefined) {
-            newVars.fina_alone_status = formatFinaAloneStatus(newVars.is_fina_alone);
-        } else if (current.is_fina_alone !== undefined && !newVars.fina_alone_status) {
-            newVars.fina_alone_status = formatFinaAloneStatus(current.is_fina_alone);
+        if (payload.is_fina_alone !== undefined) {
+            payload.fina_alone_status = formatFinaAloneStatus(payload.is_fina_alone);
+        } else if (current.is_fina_alone !== undefined && !payload.fina_alone_status) {
+            payload.fina_alone_status = formatFinaAloneStatus(current.is_fina_alone);
+        }
+
+        if (payload.eldoria_explore_mode !== undefined) {
+            payload.eldoria_explore_mode = normalizeExploreMode(payload.eldoria_explore_mode);
+        } else if (!current.eldoria_explore_mode) {
+            payload.eldoria_explore_mode = 'auto';
         }
 
         const optChat = { type: 'chat' };
         let updated = false;
 
-        // 1. TavernHelper 优先写入 chat 会话作用域
+        // 0. 【同步优先】立刻写入内存中的 context.chatMetadata.variables
+        const context = getSTContext();
+        try {
+            if (context && context.chatMetadata) {
+                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...payload };
+                updated = true;
+            }
+        } catch (e) {
+            console.warn('[Eldoria] 同步写入内存 chatMetadata 异常:', e);
+        }
+
+        // 1. TavernHelper 写入 chat 会话作用域
         if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
             try {
-                await TavernHelper.insertOrAssignVariables(newVars, optChat);
+                await TavernHelper.insertOrAssignVariables(payload, optChat);
                 updated = true;
             } catch (e) {
                 console.warn('[Eldoria] TavernHelper.insertOrAssignVariables(chat) 失败:', e);
             }
         } else if (typeof insertOrAssignVariables === 'function') {
             try {
-                await insertOrAssignVariables(newVars, optChat);
+                await insertOrAssignVariables(payload, optChat);
                 updated = true;
             } catch (e) {
                 console.warn('[Eldoria] insertOrAssignVariables(chat) 失败:', e);
             }
-        }
-
-        if (!updated && typeof replaceVariables === 'function') {
+        } else if (typeof replaceVariables === 'function') {
             try {
-                await replaceVariables({ ...current, ...newVars }, optChat);
+                await replaceVariables({ ...current, ...payload }, optChat);
                 updated = true;
             } catch (e) {
                 console.warn('[Eldoria] replaceVariables(chat) 失败:', e);
             }
         }
 
-        // 2. 双写兜底：同步写入 SillyTavern 原生 context.chatMetadata 并持久化
+        // 2. 持久化 SillyTavern 原生 chatMetadata
         try {
-            const context = (typeof SillyTavern !== 'undefined' && SillyTavern.getContext) 
-                ? SillyTavern.getContext() 
-                : (typeof getContext === 'function' ? getContext() : null);
             if (context && context.chatMetadata) {
-                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...newVars };
+                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...payload };
                 if (typeof context.saveMetadata === 'function') {
                     await context.saveMetadata();
                 }
                 updated = true;
             }
         } catch (e) {
-            console.warn('[Eldoria] 直接写入 chatMetadata 异常:', e);
+            console.warn('[Eldoria] 持久化 chatMetadata 异常:', e);
         }
 
-        // 3. 同时更新脚本私有沙盒（确保多途径访问数据一致）
+        // 3. 同时更新脚本私有沙盒
         try {
             if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
-                await TavernHelper.insertOrAssignVariables(newVars);
+                await TavernHelper.insertOrAssignVariables(payload);
             } else if (typeof insertOrAssignVariables === 'function') {
-                await insertOrAssignVariables(newVars);
+                await insertOrAssignVariables(payload);
             }
         } catch (_) {}
 
@@ -188,7 +406,7 @@ function notifyEldoria(type, message, title = 'Eldoria 状态机') {
     try {
         if (typeof toastr !== 'undefined' && typeof toastr[type] === 'function') {
             toastr[type](message, title, {
-                timeOut: 6000,
+                timeOut: 5000,
                 escapeHtml: false,
                 positionClass: 'toast-top-center'
             });
@@ -205,80 +423,227 @@ function notifyEldoria(type, message, title = 'Eldoria 状态机') {
 
 
 // --------------------------------------------------------------------
-// 1. 开关按钮外观渲染器与按钮事件监听 (配合 TavernHelper getButtonEvent 使用)
+// 1. 三态开关按钮实时渲染器 (官方 replaceScriptButtons API + 父窗口 .qr--button 配色)
 // --------------------------------------------------------------------
+const EXPLORE_BTN_ALL_NAMES = [
+    '自由探索',
+    '🤖 AI主导·主线',
+    '🤖 AI主导·探索',
+    '🍃 锁定自由探索',
+    '⚔️ 锁定主线'
+];
+
+function getModeDisplayMeta(mode, effectiveIsFree) {
+    const m = normalizeExploreMode(mode);
+    const isFree = toBool(effectiveIsFree);
+    if (m === 'lock_free') {
+        return {
+            label: '🍃 锁定自由探索',
+            bg: '#2e7d32',
+            color: '#ffffff',
+            shadow: '0 0 10px rgba(76, 175, 80, 0.85)',
+            border: '1px solid #81c784',
+            title: '【锁定自由探索】强制 is_free_explore=true，暂停自动切章。点击切换为：锁定主线',
+            statusText: '🍃 锁定自由探索（强制 true）'
+        };
+    }
+    if (m === 'lock_main') {
+        return {
+            label: '⚔️ 锁定主线',
+            bg: '#1565c0',
+            color: '#ffffff',
+            shadow: '0 0 10px rgba(33, 150, 243, 0.85)',
+            border: '1px solid #64b5f6',
+            title: '【锁定主线】强制 is_free_explore=false，推满自动切章。点击切换为：AI主导',
+            statusText: '⚔️ 锁定主线（强制 false）'
+        };
+    }
+    if (isFree) {
+        return {
+            label: '🤖 AI主导·探索',
+            bg: '#264653',
+            color: '#e0fbfc',
+            shadow: '0 0 6px rgba(42, 157, 143, 0.65)',
+            border: '1px solid #2a9d8f',
+            title: '【AI主导】当前由AI自主判断（此刻：自由探索中）。点击切换为：锁定自由探索',
+            statusText: '🤖 AI主导（当前实时态：自由探索）'
+        };
+    }
+    return {
+        label: '🤖 AI主导·主线',
+        bg: '',
+        color: '',
+        shadow: '',
+        border: '',
+        title: '【AI主导】当前由AI自主判断（此刻：主线推进中）。点击切换为：锁定自由探索',
+        statusText: '🤖 AI主导（当前实时态：主线推进）'
+    };
+}
+
+function getParentDocs() {
+    const docs = [];
+    try {
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window && window.parent.document) {
+            docs.push(window.parent.document);
+        }
+    } catch (_) {}
+    try {
+        if (typeof document !== 'undefined' && document) {
+            docs.push(document);
+        }
+    } catch (_) {}
+    return docs;
+}
 
 /**
- * 动态刷新自由探索按钮外观（高亮/发光/文案切换）
+ * 在酒馆父窗口的 .TH--qr--bar / .qr--button 中为当前三态按钮附加高亮配色
  */
-function updateExploreButtonUI(isActive) {
+function styleExploreQrButton(meta) {
     try {
-        const buttons = document.querySelectorAll('.tavern_helper_btn, button');
-        for (const btn of buttons) {
-            const txt = btn.innerText || '';
-            if (txt.includes('自由探索') || txt.includes('主线推进') || txt.includes('推进剧情')) {
-                if (isActive) {
-                    btn.innerHTML = '🍃 自由探索 [开启]';
-                    btn.style.setProperty('background', '#2e7d32', 'important');
-                    btn.style.setProperty('color', '#ffffff', 'important');
-                    btn.style.setProperty('box-shadow', '0 0 10px rgba(76, 175, 80, 0.85)', 'important');
-                    btn.style.setProperty('border', '1px solid #81c784', 'important');
-                    btn.title = '当前处于自由探索模式（大纲冻结）。点击切换为主线推进';
+        const docs = getParentDocs();
+        for (const doc of docs) {
+            if (!doc || typeof doc.querySelectorAll !== 'function') continue;
+            const nodes = doc.querySelectorAll('.TH--qr--bar .qr--button, .qr--buttons .qr--button, .qr--button, .tavern_helper_btn');
+            for (const el of nodes) {
+                const txt = (el.textContent || el.innerText || '').trim();
+                if (!EXPLORE_BTN_ALL_NAMES.includes(txt)) continue;
+                if (meta.bg) {
+                    el.style.setProperty('background', meta.bg, 'important');
                 } else {
-                    btn.innerHTML = '⚔️ 推进主线 [常态]';
-                    btn.style.removeProperty('background');
-                    btn.style.removeProperty('color');
-                    btn.style.removeProperty('box-shadow');
-                    btn.style.removeProperty('border');
-                    btn.title = '当前处于主线推进模式。点击切换为自由探索模式';
+                    el.style.removeProperty('background');
                 }
+                if (meta.color) {
+                    el.style.setProperty('color', meta.color, 'important');
+                } else {
+                    el.style.removeProperty('color');
+                }
+                if (meta.shadow) {
+                    el.style.setProperty('box-shadow', meta.shadow, 'important');
+                } else {
+                    el.style.removeProperty('box-shadow');
+                }
+                if (meta.border) {
+                    el.style.setProperty('border', meta.border, 'important');
+                } else {
+                    el.style.removeProperty('border');
+                }
+                el.title = meta.title;
             }
         }
+    } catch (e) {
+        console.warn('[Eldoria-Toggle] 父窗口按钮配色失败:', e);
+    }
+}
+
+/**
+ * 动态刷新三态按钮外观：
+ * 1) 优先调用酒馆助手官方 API replaceScriptButtons 实时更新原生按钮文字（100% 穿透 iframe 且不惧 Vue 重绘）
+ * 2) 同步给父窗口的 .qr--button 附加配色高亮
+ */
+function updateExploreButtonUI(mode, effectiveIsFree) {
+    try {
+        const vars = getEldoriaVars();
+        const m = normalizeExploreMode(mode !== undefined ? mode : vars.eldoria_explore_mode);
+        const isFree = effectiveIsFree !== undefined
+            ? toBool(effectiveIsFree)
+            : resolveEffectiveFreeExplore(m, toBool(vars.is_free_explore));
+        const meta = getModeDisplayMeta(m, isFree);
+
+        const replaceFn = (typeof replaceScriptButtons === 'function')
+            ? replaceScriptButtons
+            : (typeof TavernHelper !== 'undefined' && typeof TavernHelper.replaceScriptButtons === 'function'
+                ? TavernHelper.replaceScriptButtons
+                : null);
+
+        const getFn = (typeof getScriptButtons === 'function')
+            ? getScriptButtons
+            : (typeof TavernHelper !== 'undefined' && typeof TavernHelper.getScriptButtons === 'function'
+                ? TavernHelper.getScriptButtons
+                : null);
+
+        if (replaceFn) {
+            const currentBtns = getFn ? getFn() : [];
+            const firstBtn = Array.isArray(currentBtns) && currentBtns.length > 0 ? currentBtns[0] : null;
+            if (!firstBtn || firstBtn.name !== meta.label) {
+                replaceFn([
+                    { name: meta.label, visible: true },
+                    { name: '状态查询', visible: true },
+                    { name: '加载变量', visible: true },
+                    { name: '进入下一章', visible: true }
+                ]);
+            }
+        }
+
+        // 立刻配色 + 等待 Vue 完成 DOM 刷新后再补染一次
+        styleExploreQrButton(meta);
+        setTimeout(() => styleExploreQrButton(meta), 80);
+        setTimeout(() => styleExploreQrButton(meta), 300);
     } catch (e) {
         console.warn('[Eldoria-Toggle] 更新按钮外观失败:', e);
     }
 }
 
-if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
-    // 🔘 按钮一：【自由探索】双态切换开关
-    eventOn(getButtonEvent('自由探索'), async () => {
-        try {
-            const vars = getEldoriaVars();
-            const currentState = (vars.is_free_explore === true || vars.is_free_explore === 'true' || vars.is_free_explore === 1 || vars.is_free_explore === '1');
-            const nextState = !currentState;
+async function handleExploreModeToggle() {
+    try {
+        const vars = getEldoriaVars();
+        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
+        const nextMode = getNextExploreMode(currentMode);
 
-            await updateEldoriaVars({ is_free_explore: nextState });
-            updateExploreButtonUI(nextState);
-
-            if (nextState) {
-                notifyEldoria('success', '【自由探索模式已锁定开启】<br/>只要不再次点击按钮，当前状态将持续保持为 true。<br/>大纲进度已冻结，尽情与同伴交流/探索。', 'Eldoria 模式切换');
-            } else {
-                notifyEldoria('info', '【已恢复主线推进模式】<br/>大纲锁定已解除，将恢复主线推进。', 'Eldoria 模式切换');
-            }
-        } catch (err) {
-            console.error('[Eldoria-Button] 切换自由探索模式失败:', err);
-            notifyEldoria('error', '模式切换异常: ' + (err.message || err));
+        let nextIsFree = toBool(vars.is_free_explore);
+        if (nextMode === 'lock_free') {
+            nextIsFree = true;
+        } else if (nextMode === 'lock_main') {
+            nextIsFree = false;
+        } else {
+            nextIsFree = false;
         }
-    });
 
-    // 🔘 按钮二：【状态查询】（弹出 Toastr 卡片查看当前进度）
+        await updateEldoriaVars({
+            eldoria_explore_mode: nextMode,
+            is_free_explore: nextIsFree
+        });
+        updateExploreButtonUI(nextMode, nextIsFree);
+
+        if (nextMode === 'lock_free') {
+            notifyEldoria('success', '【🍃 锁定自由探索】<br/>已强制开启自由探索并暂停自动切章，AI 无法覆盖。', 'Eldoria 模式切换');
+        } else if (nextMode === 'lock_main') {
+            notifyEldoria('info', '【⚔️ 锁定主线】<br/>已强制主线推进，大纲走满后自动切章，AI 无法覆盖。', 'Eldoria 模式切换');
+        } else {
+            notifyEldoria('info', '【🤖 AI主导】<br/>已交由 AI 根据剧情自主切换主线与自由探索。', 'Eldoria 模式切换');
+        }
+    } catch (err) {
+        console.error('[Eldoria-Button] 切换三态模式失败:', err);
+        notifyEldoria('error', '模式切换异常: ' + (err.message || err));
+    }
+}
+
+if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
+    // 🔘 按钮一：【自由探索】绑定全部 5 个可能显示的动态名称，确保任意态下点击都触发切换
+    for (const btnName of EXPLORE_BTN_ALL_NAMES) {
+        eventOn(getButtonEvent(btnName), handleExploreModeToggle);
+    }
+
+    // 🔘 按钮二：【状态查询】（弹出 Toastr 卡片查看当前进度与三态模式）
     eventOn(getButtonEvent('状态查询'), async () => {
         try {
             const vars = getEldoriaVars();
             const c = vars.chapter || 1;
             const s = vars.step || 0;
             const ms = vars.max_step || 0;
-            const fe = (vars.is_free_explore === true || vars.is_free_explore === 'true' || vars.is_free_explore === 1 || vars.is_free_explore === '1') ? '🍃 自由探索 (已锁定)' : '⚔️ 主线大纲推进';
-            const sb = vars.is_sandbox_chapter ? '🗺️ 固有沙盒漫游' : '常规章节';
+            const mode = normalizeExploreMode(vars.eldoria_explore_mode);
+            const isFree = toBool(vars.is_free_explore);
+            const meta = getModeDisplayMeta(mode, isFree);
+            const sb = toBool(vars.is_sandbox_chapter) ? '🗺️ 固有沙盒漫游' : '常规章节';
 
             notifyEldoria(
                 'info',
                 `【当前章节】：第 ${c} 章<br/>` +
                 `【大纲进度】：第 ${s} / ${ms} 条<br/>` +
-                `【运行模式】：${fe}<br/>` +
+                `【探索阀门】：${meta.statusText}<br/>` +
                 `【章节属性】：${sb}`,
                 'Eldoria 实时状态卡'
             );
+            updateExploreButtonUI(mode, isFree);
         } catch (err) {
             console.error('[Eldoria-Button] 状态查询失败:', err);
         }
@@ -287,33 +652,15 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
     // 🔘 按钮三：【加载变量】（一键扫描近期楼层，自动提取并同步最新 mvu 变量）
     eventOn(getButtonEvent('加载变量'), async () => {
         try {
-            const context = (typeof SillyTavern !== 'undefined' && SillyTavern.getContext) 
-                ? SillyTavern.getContext() 
-                : (typeof getContext === 'function' ? getContext() : null);
-            let foundData = null;
-            let foundMsgIdx = -1;
-            if (context && context.chat && context.chat.length > 0) {
-                for (let i = context.chat.length - 1; i >= 0; i--) {
-                    const msg = context.chat[i];
-                    if (!msg || msg.is_user || !msg.mes) continue;
-                    const mvuMatch = msg.mes.match(/```\s*(?:json)?(?::)?mvu\s*([\s\S]*?)\s*```/i) ||
-                                     msg.mes.match(/<mvu>([\s\S]*?)<\/mvu>/i) ||
-                                     msg.mes.match(/(?:json)?(?::)?mvu\s*(\{[\s\S]*?\})/i);
-                    if (mvuMatch) {
-                        const parsed = safeParseMVU(mvuMatch[1]);
-                        if (parsed && parsed.chapter !== undefined) {
-                            foundData = parsed;
-                            foundMsgIdx = i;
-                            break;
-                        }
-                    }
-                }
-            }
+            const context = getSTContext();
+            const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+            const currentVars = getEldoriaVars();
+            const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
 
-            // 兜底分支：若消息中未找到 mvu 块，自动降级唤起章节初始化弹窗
-            if (!foundData) {
-                const vars = getEldoriaVars();
-                const defaultChap = vars.chapter || 1;
+            const derived = deriveStateFromHistory(chat, chat.length - 1, currentMode);
+
+            if (!derived) {
+                const defaultChap = currentVars.chapter || 1;
                 const inputChap = prompt('【Eldoria 变量初始化】\n未能从近期消息中扫描到 mvu 状态块。\n请输入您当前正游玩的章节物理编号（纯数字）：', defaultChap);
                 if (inputChap === null) return;
 
@@ -328,59 +675,32 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                     step: 0,
                     max_step: 0,
                     is_sandbox_chapter: false,
-                    is_free_explore: false,
+                    is_free_explore: currentMode === 'lock_free',
                     is_fina_alone: false,
-                    in_afterglow: false
+                    in_afterglow: false,
+                    eldoria_explore_mode: currentMode
                 };
 
                 await updateEldoriaVars(fallbackVars);
-                updateExploreButtonUI(false);
+                updateExploreButtonUI(currentMode, fallbackVars.is_free_explore);
                 notifyEldoria('success', `未能检测到历史状态，已手动初始化至第 ${chapterNum} 章！<br/>各状态已归零重置。`, 'Eldoria 状态机');
-                console.log(`[Eldoria-Button] 消息扫描未命中，手动降级初始化完成: 第 ${chapterNum} 章`);
                 return;
             }
 
-            let parsedChapter = parseInt(foundData.chapter, 10);
-            let parsedStep = parseInt(foundData.step, 10);
-            let parsedMax = parseInt(foundData.max_step, 10);
-            parsedChapter = isNaN(parsedChapter) ? 1 : parsedChapter;
-            parsedStep = isNaN(parsedStep) ? 0 : parsedStep;
-            parsedMax = isNaN(parsedMax) ? 0 : parsedMax;
-
-            if (!foundData.is_sandbox_chapter && !foundData.is_free_explore && parsedMax > 0 && parsedStep >= parsedMax) {
-                parsedChapter += 1;
-                parsedStep = 0;
-                parsedMax = 0;
-            }
-
-            const currentVars = getEldoriaVars();
-            const lockedFreeExplore = (currentVars.is_free_explore === true || currentVars.is_free_explore === 'true' || currentVars.is_free_explore === 1 || currentVars.is_free_explore === '1');
-            const isFinaAlone = (foundData.is_fina_alone !== undefined)
-                ? (foundData.is_fina_alone === true || foundData.is_fina_alone === 'true' || foundData.is_fina_alone === 1 || foundData.is_fina_alone === '1')
-                : (currentVars.is_fina_alone === true || currentVars.is_fina_alone === 'true' || currentVars.is_fina_alone === 1 || currentVars.is_fina_alone === '1');
-
-            const newVars = {
-                chapter: parsedChapter,
-                step: parsedStep,
-                max_step: parsedMax,
-                is_sandbox_chapter: !!foundData.is_sandbox_chapter,
-                is_free_explore: lockedFreeExplore,
-                is_fina_alone: isFinaAlone,
-                in_afterglow: false
-            };
-
+            const newVars = derived.result.vars;
             await updateEldoriaVars(newVars);
-            updateExploreButtonUI(newVars.is_free_explore);
+            updateExploreButtonUI(newVars.eldoria_explore_mode, newVars.is_free_explore);
+            const meta = getModeDisplayMeta(newVars.eldoria_explore_mode, newVars.is_free_explore);
 
             notifyEldoria(
                 'success',
-                `成功从第 ${foundMsgIdx + 1} 楼恢复变量！<br/>` +
+                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量！<br/>` +
                 `【当前章节】：第 ${newVars.chapter} 章<br/>` +
                 `【大纲进度】：第 ${newVars.step} / ${newVars.max_step} 条<br/>` +
-                `【运行模式】：${newVars.is_free_explore ? '🍃 自由探索' : '⚔️ 主线大纲'}`,
+                `【探索阀门】：${meta.statusText}`,
                 'Eldoria 状态机'
             );
-            console.log(`[Eldoria-Button] >>> 成功从第 ${foundMsgIdx + 1} 楼加载变量:`, newVars);
+            console.log(`[Eldoria-Button] >>> 成功从第 ${derived.sourceMsgIdx + 1} 楼加载变量:`, newVars);
         } catch (err) {
             console.error('[Eldoria-Button] 加载变量失败:', err);
             notifyEldoria('error', '加载变量失败: ' + (err.message || err), 'Eldoria 状态机');
@@ -393,18 +713,21 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const vars = getEldoriaVars();
             const prevChapter = parseInt(vars.chapter || 1, 10);
             const nextChapter = prevChapter + 1;
+            const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
+            const nextIsFree = currentMode === 'lock_free';
 
             await updateEldoriaVars({
                 chapter: nextChapter,
                 step: 0,
                 max_step: 0,
                 is_sandbox_chapter: false,
-                is_free_explore: false,
+                is_free_explore: nextIsFree,
                 is_fina_alone: false,
-                in_afterglow: false
+                in_afterglow: false,
+                eldoria_explore_mode: currentMode
             });
 
-            updateExploreButtonUI(false);
+            updateExploreButtonUI(currentMode, nextIsFree);
             notifyEldoria('success', `已成功流转至第 ${nextChapter} 章！世界书已切换。`, 'Eldoria 状态机');
             console.log(`[Eldoria-Button] >>> 手动切章成功: 第 ${nextChapter} 章`);
         } catch (err) {
@@ -416,30 +739,87 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 
 
 // --------------------------------------------------------------------
-// 2. 会话生命周期守护（核心加固：杜绝进房/切会话批量重绘历史楼层时连环切章）
+// 2. 会话生命周期守护 & 通用回退同步引擎
 // --------------------------------------------------------------------
 let isChatReady = false;
 let lastProcessedFingerprint = '';
 
+function bindSTEvent(eventKey, fallbackName, handler) {
+    const evtName = (typeof tavern_events !== 'undefined' && tavern_events[eventKey])
+        ? tavern_events[eventKey]
+        : (typeof event_types !== 'undefined' && event_types[eventKey] ? event_types[eventKey] : fallbackName);
+    if (typeof eventOn === 'function') {
+        eventOn(evtName, handler);
+    } else if (typeof eventSource !== 'undefined' && typeof eventSource.on === 'function') {
+        eventSource.on(evtName, handler);
+    }
+}
+
+/**
+ * 将状态精准同步/回退到 chat[0..maxIdx] 范围内最近一条含 mvu 的有效 AI 楼层
+ */
+async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
+    try {
+        const context = getSTContext();
+        if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+
+        const currentVars = getEldoriaVars();
+        const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
+        const derived = deriveStateFromHistory(context.chat, maxIdx, currentMode);
+        if (!derived) return;
+
+        const targetVars = derived.result.vars;
+        const changed = !isSameEldoriaState(currentVars, targetVars);
+
+        if (reason === 'regenerate' || reason === 'swipe' || reason === 'delete') {
+            lastProcessedFingerprint = '';
+        }
+
+        if (!changed && silentIfUnchanged) {
+            updateExploreButtonUI(currentMode, targetVars.is_free_explore);
+            return;
+        }
+
+        await updateEldoriaVars(targetVars);
+        updateExploreButtonUI(targetVars.eldoria_explore_mode, targetVars.is_free_explore);
+
+        const reasonMap = {
+            regenerate: '重生成回退',
+            swipe: '划卡重生成回退',
+            swipe_switch: '切换回复同步',
+            delete: '删楼回退'
+        };
+        const label = reasonMap[reason] || '状态回退';
+        notifyEldoria(
+            'info',
+            `【${label}】已对齐至第 ${derived.sourceMsgIdx + 1} 楼节点<br/>` +
+            `当前章节：第 ${targetVars.chapter} 章 ｜ 进度：${targetVars.step} / ${targetVars.max_step}`,
+            'Eldoria 状态机'
+        );
+        console.log(`[Eldoria-Rollback] (${reason}) -> 锚定第 ${derived.sourceMsgIdx + 1} 楼:`, targetVars);
+    } catch (e) {
+        console.error(`[Eldoria-Rollback] (${reason}) 异常:`, e);
+    }
+}
+
 function markCurrentChatAsReady() {
     try {
-        const context = (typeof SillyTavern !== 'undefined' && SillyTavern.getContext) 
-            ? SillyTavern.getContext() 
-            : (typeof getContext === 'function' ? getContext() : null);
+        const context = getSTContext();
         if (context && context.chat && context.chat.length > 0) {
             const lastMsg = context.chat[context.chat.length - 1];
             if (lastMsg) {
-                // 🔴 核心锁：进入房间完毕后，直接将原本就存在的最末楼层登记为“已处理”，绝不允许历史完结楼层再切章！
                 lastProcessedFingerprint = `${context.chat.length - 1}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
             }
         }
         isChatReady = true;
         const vars = getEldoriaVars();
-        const isFe = (vars.is_free_explore === true || vars.is_free_explore === 'true' || vars.is_free_explore === 1 || vars.is_free_explore === '1');
-        const isFa = (vars.is_fina_alone === true || vars.is_fina_alone === 'true' || vars.is_fina_alone === 1 || vars.is_fina_alone === '1');
-        updateExploreButtonUI(isFe);
-        if (!vars.free_explore_status || !vars.fina_alone_status) {
+        const mode = normalizeExploreMode(vars.eldoria_explore_mode);
+        const isFe = resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
+        const isFa = toBool(vars.is_fina_alone);
+        updateExploreButtonUI(mode, isFe);
+        if (!vars.free_explore_status || !vars.fina_alone_status || !vars.eldoria_explore_mode) {
             updateEldoriaVars({
+                eldoria_explore_mode: mode,
                 is_free_explore: isFe,
                 is_fina_alone: isFa
             });
@@ -449,56 +829,71 @@ function markCurrentChatAsReady() {
     }
 }
 
-// 监听会话完成与切换事件
-const chatCompletedEvent = (typeof tavern_events !== 'undefined' && tavern_events.CHAT_COMPLETED)
-    ? tavern_events.CHAT_COMPLETED
-    : 'chat_completed';
+bindSTEvent('CHAT_COMPLETED', 'chat_completed', () => {
+    setTimeout(markCurrentChatAsReady, 300);
+});
+bindSTEvent('CHAT_CHANGED', 'chat_changed', () => {
+    isChatReady = false;
+    lastProcessedFingerprint = '';
+    setTimeout(() => updateExploreButtonUI(), 500);
+});
 
-const chatChangedEvent = (typeof tavern_events !== 'undefined' && tavern_events.CHAT_CHANGED)
-    ? tavern_events.CHAT_CHANGED
-    : 'chat_changed';
-
-if (typeof eventOn === 'function') {
-    eventOn(chatCompletedEvent, () => {
-        setTimeout(markCurrentChatAsReady, 300);
-    });
-    eventOn(chatChangedEvent, () => {
-        // 切换对话时立即闭锁，拒绝处理历史消息批量重绘
-        isChatReady = false;
-    });
-} else if (typeof eventSource !== 'undefined' && eventSource.on) {
-    eventSource.on(chatCompletedEvent, () => {
-        setTimeout(markCurrentChatAsReady, 300);
-    });
-    eventSource.on(chatChangedEvent, () => {
-        isChatReady = false;
-    });
-}
-
-// 兜底定时器：若特定宿主环境未抛出 chatCompletedEvent，进房 1.2 秒后自动就绪
 setTimeout(markCurrentChatAsReady, 1200);
 
 
 // --------------------------------------------------------------------
-// 3. 消息生成监听 (AI 回复渲染完毕后的自动增量解析与状态步进)
+// 3. 重生成 / 划卡 / 删楼 自动回退守卫
+// --------------------------------------------------------------------
+bindSTEvent('GENERATION_STARTED', 'generation_started', async (type, _options, dryRun) => {
+    if (dryRun) return;
+    if (type !== 'regenerate' && type !== 'swipe') return;
+
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+
+    const lastIdx = context.chat.length - 1;
+    const lastMsg = context.chat[lastIdx];
+    const rollbackUpTo = (lastMsg && !lastMsg.is_user) ? (lastIdx - 1) : lastIdx;
+    await syncStateToFloor(rollbackUpTo, type, true);
+});
+
+bindSTEvent('MESSAGE_DELETED', 'message_deleted', async () => {
+    if (!isChatReady) return;
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+    await syncStateToFloor(context.chat.length - 1, 'delete', true);
+});
+
+bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
+    if (!isChatReady) return;
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+    const lastIdx = context.chat.length - 1;
+    if (typeof mesId === 'number' && mesId !== lastIdx) return;
+
+    const lastMsg = context.chat[lastIdx];
+    if (lastMsg) {
+        lastProcessedFingerprint = `${lastIdx}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
+    }
+    await syncStateToFloor(lastIdx, 'swipe_switch', true);
+});
+
+
+// --------------------------------------------------------------------
+// 4. 消息生成监听 (AI 回复渲染完毕后的幂等解析与三态阀门结算)
 // --------------------------------------------------------------------
 async function onEldoriaMessageRendered(messageId) {
     try {
-        // 🔴 铁律防线一：进房加载历史记录期间，全局物理闭锁，严禁触发状态机！
         if (!isChatReady) {
             return;
         }
 
-        const context = (typeof SillyTavern !== 'undefined' && SillyTavern.getContext) 
-            ? SillyTavern.getContext() 
-            : (typeof getContext === 'function' ? getContext() : null);
+        const context = getSTContext();
         if (!context || !context.chat || context.chat.length === 0) return;
 
         const chat = context.chat;
-
-        // 🔴 铁律防线二：严格只允许当前会话的“绝对最新一条楼层”触发状态机！任何历史楼层重绘直接无视！
-        const msgIdx = (typeof messageId === 'number' && messageId >= 0 && messageId < chat.length) 
-            ? messageId 
+        const msgIdx = (typeof messageId === 'number' && messageId >= 0 && messageId < chat.length)
+            ? messageId
             : (chat.length - 1);
         if (msgIdx !== chat.length - 1) {
             return;
@@ -507,138 +902,53 @@ async function onEldoriaMessageRendered(messageId) {
         const lastMsg = chat[msgIdx];
         if (!lastMsg || lastMsg.is_user) return;
 
-        // 防重触发节流守卫
         const currentFingerprint = `${msgIdx}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
         if (currentFingerprint === lastProcessedFingerprint) {
             return;
         }
 
-        // 提取 AI 生成的 json:mvu 块
-        const mvuMatch = lastMsg.mes && (
-            lastMsg.mes.match(/```\s*(?:json)?(?::)?mvu\s*([\s\S]*?)\s*```/i) ||
-            lastMsg.mes.match(/<mvu>([\s\S]*?)<\/mvu>/i) ||
-            lastMsg.mes.match(/(?:json)?(?::)?mvu\s*(\{[\s\S]*?\})/i)
-        );
-        if (!mvuMatch) return;
-
-        const aiData = safeParseMVU(mvuMatch[1]);
+        const aiData = extractMVUFromMessage(lastMsg);
         if (!aiData) {
-            console.error('[Eldoria-MVU] 提取变量失败，跳过本轮同步');
+            console.warn('[Eldoria-MVU] 本楼未检测到有效 json:mvu 块，状态保持不变');
             return;
         }
 
         lastProcessedFingerprint = currentFingerprint;
 
-        // 读取现存变量
         const vars = getEldoriaVars();
-        const aiChapter = parseInt(aiData.chapter, 10);
-        const savedChapter = parseInt(vars.chapter, 10);
+        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
 
-        // 智能章节对齐：优先有效数字，若本地无有效章节或与 AI 汇报跨度不一致（如首度对齐、跳章、或本地为默认模板值），以 AI 章节为准
-        let currentChapter = !isNaN(aiChapter) && aiChapter > 0 
-            ? ((isNaN(savedChapter) || savedChapter <= 0 || Math.abs(aiChapter - savedChapter) > 1) ? aiChapter : savedChapter)
-            : (isNaN(savedChapter) ? 1 : savedChapter);
-        let wasSandbox = (vars.is_sandbox_chapter === true || vars.is_sandbox_chapter === 'true' || vars.is_sandbox_chapter === 1);
+        const prevDerived = deriveStateFromHistory(chat, msgIdx - 1, currentMode);
+        const baseVars = prevDerived ? prevDerived.result.vars : vars;
 
-        // 按钮锁优先防冲刷逻辑
-        const isManuallyLocked = (vars.is_free_explore === true || vars.is_free_explore === 'true' || vars.is_free_explore === 1 || vars.is_free_explore === '1');
-        const aiFreeExplore = (aiData.is_free_explore === true || aiData.is_free_explore === 'true' || aiData.is_free_explore === 1 || aiData.is_free_explore === '1');
-        const effectiveFreeExplore = isManuallyLocked ? true : aiFreeExplore;
-
-        const effectiveFinaAlone = (aiData.is_fina_alone !== undefined) 
-            ? (aiData.is_fina_alone === true || aiData.is_fina_alone === 'true' || aiData.is_fina_alone === 1 || aiData.is_fina_alone === '1') 
-            : (vars.is_fina_alone === true || vars.is_fina_alone === 'true' || vars.is_fina_alone === 1 || vars.is_fina_alone === '1');
-
-        // 判定 A：固有沙盒章节处理与解脱跳出通道
-        if (aiData.is_sandbox_chapter || wasSandbox) {
-            if (aiData.request_next_chapter === true || (!aiData.is_sandbox_chapter && wasSandbox)) {
-                currentChapter += 1;
-                await updateEldoriaVars({
-                    chapter: currentChapter,
-                    step: 0,
-                    max_step: 0,
-                    is_sandbox_chapter: false,
-                    is_free_explore: false,
-                    is_fina_alone: false,
-                    in_afterglow: false
-                });
-                updateExploreButtonUI(false);
-                notifyEldoria('success', `离开自由探索区域，正式进入第 ${currentChapter} 章！`, 'Eldoria 状态机');
-                console.log(`[Eldoria-MVU] >>> 沙盒漫游结束，物理晋升至第 ${currentChapter} 章`);
-                return;
-            }
-
-            await updateEldoriaVars({
-                chapter: currentChapter,
-                step: 0,
-                max_step: 0,
-                is_sandbox_chapter: true,
-                is_free_explore: false,
-                is_fina_alone: effectiveFinaAlone,
-                in_afterglow: false
-            });
-            console.log(`[Eldoria-MVU] 当前处于固有沙盒章节（第${currentChapter}章），保持漫游。`);
-            return;
-        }
-
-        // 判定 B：常规章节大纲推满，立即物理切章（自由探索锁定期间严禁切章）
-        const parsedStep = parseInt(aiData.step, 10);
-        const parsedMax = parseInt(aiData.max_step, 10);
-
-        const isChapterCompleted = !effectiveFreeExplore && (
-            (!isNaN(parsedMax) && parsedMax > 0 && !isNaN(parsedStep) && parsedStep >= parsedMax) ||
-            aiData.in_afterglow === true
-        );
-
-        if (isChapterCompleted) {
-            const finishedChapter = currentChapter;
-            currentChapter += 1;
-            
-            await updateEldoriaVars({
-                chapter: currentChapter,
-                step: 0,
-                max_step: 0,
-                is_sandbox_chapter: false,
-                is_free_explore: false,
-                is_fina_alone: false,
-                in_afterglow: false
-            });
-            
-            updateExploreButtonUI(false);
-            notifyEldoria('success', `第 ${finishedChapter} 章圆满完结（进度 ${parsedStep}/${parsedMax}）！已自动流转至第 ${currentChapter} 章`, 'Eldoria 状态机');
-            console.log(`[Eldoria-MVU] >>> 第 ${finishedChapter} 章大纲触顶(${parsedStep}/${parsedMax})，立即物理晋级: 第 ${currentChapter} 章 | 大纲进度绝对归零: 0/0`);
-            return;
-        }
-
-        // 判定 C：常规大纲单步推进或自由探索步进冻结
-        const preservedStep = vars.step !== undefined ? parseInt(vars.step, 10) : 0;
-        const finalStep = effectiveFreeExplore ? preservedStep : (isNaN(parsedStep) ? 0 : parsedStep);
-
-        await updateEldoriaVars({
-            chapter: currentChapter,
-            step: finalStep,
-            max_step: isNaN(parsedMax) ? 0 : parsedMax,
-            is_sandbox_chapter: false,
-            is_free_explore: effectiveFreeExplore,
-            is_fina_alone: effectiveFinaAlone,
-            in_afterglow: false
+        const outcome = computePostFloorState(aiData, {
+            fallbackChapter: parseInt(baseVars.chapter, 10) || 1,
+            fallbackStep: parseInt(baseVars.step, 10) || 0,
+            exploreMode: currentMode,
+            fallbackFinaAlone: toBool(baseVars.is_fina_alone)
         });
 
-        updateExploreButtonUI(effectiveFreeExplore);
-        console.log(`[Eldoria-MVU] 状态同步: 第${currentChapter}章 | 进度:${finalStep}/${parsedMax} | 探索:${effectiveFreeExplore}`);
+        await updateEldoriaVars(outcome.vars);
+        updateExploreButtonUI(outcome.vars.eldoria_explore_mode, outcome.vars.is_free_explore);
 
+        if (outcome.eventType === 'sandbox_next') {
+            notifyEldoria('success', `离开自由探索区域，正式进入第 ${outcome.vars.chapter} 章！`, 'Eldoria 状态机');
+            console.log(`[Eldoria-MVU] >>> 沙盒漫游结束，物理晋升至第 ${outcome.vars.chapter} 章`);
+        } else if (outcome.eventType === 'sandbox_stay') {
+            console.log(`[Eldoria-MVU] 当前处于固有沙盒章节（第${outcome.vars.chapter}章），保持漫游。`);
+        } else if (outcome.eventType === 'chapter_completed') {
+            notifyEldoria(
+                'success',
+                `第 ${outcome.finishedChapter} 章圆满完结（进度 ${outcome.parsedStep}/${outcome.parsedMax}）！已自动流转至第 ${outcome.vars.chapter} 章`,
+                'Eldoria 状态机'
+            );
+            console.log(`[Eldoria-MVU] >>> 第 ${outcome.finishedChapter} 章大纲触顶(${outcome.parsedStep}/${outcome.parsedMax})，晋级: 第 ${outcome.vars.chapter} 章`);
+        } else {
+            console.log(`[Eldoria-MVU] 状态同步: 第${outcome.vars.chapter}章 | 进度:${outcome.vars.step}/${outcome.vars.max_step} | 模式:${outcome.vars.eldoria_explore_mode} | 探索:${outcome.vars.is_free_explore}`);
+        }
     } catch (err) {
         console.error('[Eldoria-MVU] 运行出错:', err);
     }
 }
 
-// 绑定消息渲染监听 (多环境自适应)
-const msgRenderedEvent = (typeof tavern_events !== 'undefined' && tavern_events.CHARACTER_MESSAGE_RENDERED)
-    ? tavern_events.CHARACTER_MESSAGE_RENDERED
-    : (typeof event_types !== 'undefined' ? event_types.CHARACTER_MESSAGE_RENDERED : 'character_message_rendered');
-
-if (typeof eventOn === 'function') {
-    eventOn(msgRenderedEvent, onEldoriaMessageRendered);
-} else if (typeof eventSource !== 'undefined' && eventSource.on) {
-    eventSource.on(msgRenderedEvent, onEldoriaMessageRendered);
-}
+bindSTEvent('CHARACTER_MESSAGE_RENDERED', 'character_message_rendered', onEldoriaMessageRendered);
