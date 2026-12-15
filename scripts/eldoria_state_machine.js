@@ -1,15 +1,17 @@
 // ====================================================================
-// Eldoria 状态机引擎 v1.6.0 (三态自由探索阀门 + 实时按钮显示 + 重生成精准回退)
+// Eldoria 状态机引擎 v1.6.2 (自动余韵推导 + 下一章条件预告引信 + 三态自由探索阀门 + 重生成精准回退)
 // 特性：
-// 1. 【三态自由探索开关】：点击按钮循环切换
-//    🤖 AI主导（双向透传 AI 判断，可开可关绝不自锁）
+// 1. 【自动余韵与条件式下一章预告】：in_afterglow 完全由脚本按 step>=max_step>0 自动推导，
+//    不再占用 LLM 注意力；仅在余韵沉淀或固有沙盒章时自动解锁 next_chapter_anchor，其余情况为「未解锁」
+// 2. 【三态自由探索开关】：点击按钮循环切换
+//    🤖 AI主导（双向透传 AI 判断，余韵期支持 request_next_chapter / is_free_explore=false 双通道切章）
 //    → 🍃 锁定自由探索（强制 is_free_explore=true，永不自动切章）
 //    → ⚔️ 锁定主线（强制 is_free_explore=false，推满自动切章）
-// 2. 【按钮实时状态显示】：按钮文案与配色实时反映当前档位及 AI 主导下的实时态，并防 DOM 重绘丢失
-// 3. 【重生成/划卡/删楼自动回退】：监听 GENERATION_STARTED / MESSAGE_DELETED / MESSAGE_SWIPED，
-//    从上一有效 AI 楼层幂等重算章节与进度，同时死守手动锁定档位不被冲刷
-// 4. 【同步优先写入】：先同步更新 chatMetadata 内存变量再异步持久化，确保 Prompt 宏零延迟读取
-// 5. 【进房防重放加固】：严格物理闭锁，历史消息渲染绝不触发切章
+// 3. 【按钮实时状态显示】：按钮文案与配色实时反映当前档位及 AI 主导下的实时态，并防 DOM 重绘丢失
+// 4. 【重生成/划卡/删楼自动回退】：监听 GENERATION_STARTED / MESSAGE_DELETED / MESSAGE_SWIPED，
+//    从上一有效 AI 楼层幂等重算章节、进度与下一章预告引信，同时死守手动锁定档位不被冲刷
+// 5. 【同步优先写入】：先同步更新 chatMetadata 内存变量再异步持久化，确保 Prompt 宏零延迟读取
+// 6. 【进房防重放加固】：严格物理闭锁，历史消息渲染绝不触发切章
 // ====================================================================
 
 /**
@@ -52,7 +54,6 @@ function safeParseMVU(rawJsonStr) {
             is_sandbox_chapter: extractBool('is_sandbox_chapter'),
             is_free_explore: extractBool('is_free_explore'),
             is_fina_alone: extractBool('is_fina_alone'),
-            in_afterglow: extractBool('in_afterglow'),
             request_next_chapter: extractBool('request_next_chapter')
         };
         if (fallback.chapter !== undefined) return fallback;
@@ -62,6 +63,29 @@ function safeParseMVU(rawJsonStr) {
 
 function toBool(val) {
     return (val === true || val === 'true' || val === 1 || val === '1');
+}
+
+/**
+ * 纯函数：根据章节属性与进度自动推导余韵沉淀状态（不再依赖 LLM 手填）
+ */
+function computeIsAfterglow(isSandbox, step, maxStep) {
+    if (toBool(isSandbox)) return false;
+    const s = parseInt(step, 10);
+    const ms = parseInt(maxStep, 10);
+    return !isNaN(ms) && ms > 0 && !isNaN(s) && s >= ms;
+}
+
+/**
+ * 纯函数：条件式下一章预告引信（仅在余韵沉淀或固有沙盒章时解锁，其余为「未解锁」）
+ */
+function formatNextChapterAnchor(vars) {
+    const chap = parseInt(vars && vars.chapter, 10);
+    const isSandbox = toBool(vars && vars.is_sandbox_chapter);
+    const isAfterglow = computeIsAfterglow(isSandbox, vars && vars.step, vars && vars.max_step);
+    if ((isAfterglow || isSandbox) && !isNaN(chap) && chap > 0) {
+        return `下一章：第${chap + 1}章（仅作时间节点与收束参考，切章前勿提前开演；完成收束准备切章时将 request_next_chapter 设为 true 或将 is_free_explore 设为 false）`;
+    }
+    return '未解锁';
 }
 
 /**
@@ -179,18 +203,23 @@ function computePostFloorState(aiData, opts = {}) {
         };
     }
 
-    // 判定 B：常规章节大纲推满，切入下一章（effectiveFreeExplore 为 true 时暂不自动切章）
-    const isChapterCompleted = !effectiveFreeExplore && (
-        (!isNaN(parsedMax) && parsedMax > 0 && !isNaN(parsedStep) && parsedStep >= parsedMax) ||
-        toBool(aiData.in_afterglow)
+    // 判定 B：常规章节大纲推满（自动推导 isAfterglow），切入下一章
+    // 非手动 lock_free 下：AI 将 is_free_explore 置回 false 或填 request_next_chapter: true 均触发切章
+    const fallbackStep = (!isNaN(opts.fallbackStep) && opts.fallbackStep >= 0) ? opts.fallbackStep : 0;
+    const finalStep = !isNaN(parsedStep) ? parsedStep : fallbackStep;
+    const finalMax = !isNaN(parsedMax) ? parsedMax : 0;
+    const isAfterglow = computeIsAfterglow(false, finalStep, finalMax);
+    const isChapterCompleted = isAfterglow && (
+        !effectiveFreeExplore ||
+        (mode !== 'lock_free' && requestNext)
     );
 
     if (isChapterCompleted) {
         return {
             eventType: 'chapter_completed',
             finishedChapter: currentChapter,
-            parsedStep: isNaN(parsedStep) ? 0 : parsedStep,
-            parsedMax: isNaN(parsedMax) ? 0 : parsedMax,
+            parsedStep: finalStep,
+            parsedMax: finalMax,
             vars: {
                 chapter: currentChapter + 1,
                 step: 0,
@@ -204,23 +233,20 @@ function computePostFloorState(aiData, opts = {}) {
         };
     }
 
-    // 判定 C：常规章节步进（无论处于哪一档，step/max_step/in_afterglow 均如实记录，绝不冻结进度）
-    const fallbackStep = (!isNaN(opts.fallbackStep) && opts.fallbackStep >= 0) ? opts.fallbackStep : 0;
-    const finalStep = !isNaN(parsedStep) ? parsedStep : fallbackStep;
-
+    // 判定 C：常规章节步进（无论处于哪一档，step/max_step/in_afterglow 均如实自动记录）
     return {
         eventType: 'step_update',
         finishedChapter: currentChapter,
         parsedStep: finalStep,
-        parsedMax: isNaN(parsedMax) ? 0 : parsedMax,
+        parsedMax: finalMax,
         vars: {
             chapter: currentChapter,
             step: finalStep,
-            max_step: isNaN(parsedMax) ? 0 : parsedMax,
+            max_step: finalMax,
             is_sandbox_chapter: false,
             is_free_explore: effectiveFreeExplore,
             is_fina_alone: effectiveFinaAlone,
-            in_afterglow: toBool(aiData.in_afterglow),
+            in_afterglow: isAfterglow,
             eldoria_explore_mode: mode
         }
     };
@@ -329,6 +355,10 @@ async function updateEldoriaVars(newVars) {
         } else if (!current.eldoria_explore_mode) {
             payload.eldoria_explore_mode = 'auto';
         }
+
+        const merged = { ...current, ...payload };
+        payload.in_afterglow = computeIsAfterglow(merged.is_sandbox_chapter, merged.step, merged.max_step);
+        payload.next_chapter_anchor = formatNextChapterAnchor(merged);
 
         const optChat = { type: 'chat' };
         let updated = false;
@@ -634,13 +664,16 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const isFree = toBool(vars.is_free_explore);
             const meta = getModeDisplayMeta(mode, isFree);
             const sb = toBool(vars.is_sandbox_chapter) ? '🗺️ 固有沙盒漫游' : '常规章节';
+            const nextAnchor = formatNextChapterAnchor(vars);
+            const nextStatus = nextAnchor === '未解锁' ? '未解锁' : `已解锁（第 ${parseInt(c, 10) + 1} 章）`;
 
             notifyEldoria(
                 'info',
                 `【当前章节】：第 ${c} 章<br/>` +
                 `【大纲进度】：第 ${s} / ${ms} 条<br/>` +
                 `【探索阀门】：${meta.statusText}<br/>` +
-                `【章节属性】：${sb}`,
+                `【章节属性】：${sb}<br/>` +
+                `【下一章预告】：${nextStatus}`,
                 'Eldoria 实时状态卡'
             );
             updateExploreButtonUI(mode, isFree);
@@ -817,11 +850,21 @@ function markCurrentChatAsReady() {
         const isFe = resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
         const isFa = toBool(vars.is_fina_alone);
         updateExploreButtonUI(mode, isFe);
-        if (!vars.free_explore_status || !vars.fina_alone_status || !vars.eldoria_explore_mode) {
+        const expectedNextAnchor = formatNextChapterAnchor(vars);
+        const expectedAfterglow = computeIsAfterglow(vars.is_sandbox_chapter, vars.step, vars.max_step);
+        if (
+            !vars.free_explore_status ||
+            !vars.fina_alone_status ||
+            !vars.eldoria_explore_mode ||
+            vars.next_chapter_anchor !== expectedNextAnchor ||
+            toBool(vars.in_afterglow) !== expectedAfterglow
+        ) {
             updateEldoriaVars({
                 eldoria_explore_mode: mode,
                 is_free_explore: isFe,
-                is_fina_alone: isFa
+                is_fina_alone: isFa,
+                in_afterglow: expectedAfterglow,
+                next_chapter_anchor: expectedNextAnchor
             });
         }
     } catch (e) {

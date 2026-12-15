@@ -19,17 +19,15 @@ ID: UI01
   -   "step": <本轮刚展开完毕的情境数字编号，固有自由探索章节填0>,
   -   "max_step": <本章总情境数纯数字，固有自由探索章节填0>,
   -   "is_sandbox_chapter": <若为固有自由探索章节填true，否则false>,
-  -   "is_free_explore": <true或false>,
+  -   "is_free_explore": <偏离大纲或玩家开启自主延伸时填true；回归主线或准备收束切章时填false>,
   -   "is_fina_alone": <菲娜当前是否处于独处状态，与黎恩物理分离、单独面对NPC或独自行动填true，否则false>,
-  -   "in_afterglow": <常规章节若全部情境完成进入冷却填true，否则false>,
-  -   "request_next_chapter": <若处于沙盒章节且玩家要求离开/进入下一章时填true，否则false>
+  -   "request_next_chapter": <处于沙盒章节或余韵沉淀阶段且已完成收束、准备进入下一章时填true，否则false>
   - }
   - ```
   - <StatusBlock>
   - ```
   - # <角色名> 年龄: <xx岁>
   - ╒═════
-  - 📅当前章节: <格式如：第{{getvar::chapter}}章 章节名称>
   - 👚 服装:
   - 💭 情绪:
   - 💑 行为:
@@ -66,7 +64,6 @@ ID: UI01
   -   "is_sandbox_chapter": false,
   -   "is_free_explore": false,
   -   "is_fina_alone": false,
-  -   "in_afterglow": false,
   -   "request_next_chapter": false
   - }
   - ```
@@ -74,7 +71,6 @@ ID: UI01
   - ```
   - # Seraphina 年龄: 320岁
   - ╒═════
-  - 📅当前章节: 第59章 篝火故事——精灵王国的碎片
   - 👚 服装: 月白色丝质长袍外罩银色轻纱，长发散落肩头
   - 💭 情绪: 讲述中逐渐放松，眼角有极淡的笑意
   - 💑 行为: 坐在黎恩身旁讲述八岁时在银流河放花节的记忆，手指在膝盖上无意识地画圈

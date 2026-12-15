@@ -12,5 +12,5 @@ ID: CH00
 当前自由探索模式状态：{{getvar::free_explore_status}}
 当前菲娜独处：{{getvar::fina_alone_status}}
 当前固有沙盒章节（is_sandbox_chapter）：{{getvar::is_sandbox_chapter}}
-当前余韵沉淀状态（in_afterglow）：{{getvar::in_afterglow}}
+下一章预告引信：{{getvar::next_chapter_anchor}}
 </chapter_anchor>
