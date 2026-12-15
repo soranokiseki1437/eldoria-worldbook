@@ -2,7 +2,7 @@
 
 > **适用范围**：第二部（维里迪亚王国篇）全 14 幕分阶段详规中所有亲密、隐秘与越界剧情点的逐幕脱水精修、前戏分拍与汇总表同步。  
 > **底层执行中枢**：强制绑定 [`vernacular-fantasy-planner2`](../../../.agents/skills/vernacular-fantasy-planner2/SKILL.md)、[`writing-guards.md`](../../../.agents/rules/writing-guards.md) 与 [`lexicon.md`](../../../.agents/rules/lexicon.md)（单点维护，不在本文档重复抄录细则）。  
-> **配套时空基准**：[`分幕剧情点时间地点规范与时空锚点标注标准工作流.md`](分幕剧情点时间地点规范与时空锚点标注标准工作流.md)。
+> **配套时空基准**：[`分幕剧情点时间地点规范与时空锚点标注标准工作流.md`](../已执行/分幕剧情点时间地点规范与时空锚点标注标准工作流.md)（已归档）。
 
 ---
 
