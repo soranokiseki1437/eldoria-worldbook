@@ -21,7 +21,8 @@ ID: UI01
   -   "is_sandbox_chapter": <若为固有自由探索章节填true，否则false>,
   -   "is_free_explore": <偏离大纲或玩家开启自主延伸时填true；回归主线或准备收束切章时填false>,
   -   "is_fina_alone": <菲娜当前是否处于独处状态，与黎恩物理分离、单独面对NPC或独自行动填true，否则false>,
-  -   "request_next_chapter": <处于沙盒章节或余韵沉淀阶段且已完成收束、准备进入下一章时填true，否则false>
+  -   "request_next_chapter": <处于沙盒章节或余韵沉淀阶段且已完成收束、准备进入下一章时填true，否则false>,
+  -   "intimacy_events": <仅当本回合正文或平行线新发生任意角色的亲密/NSFW互动时填入["玩法名"]，回忆/坦白/猜测不填，平时填[]>
   - }
   - ```
   - <StatusBlock>
@@ -45,6 +46,7 @@ ID: UI01
   -        * **自由探索章节**：<章节剧情>显式声明 `[总情境数]: 自由探索章节` 时，直接输出 `自由探索章节`。
   - 2. **`json:mvu` 增量状态块**
   -    - 伴随 `<chapter_information>` 同步输出，严格按 JSON 规范填入增量字段，用于前端状态机数学计算与物理切章。
+  -    - `intimacy_events`：仅记录本回合正文或 `<parallel_line>` 中**实际新发生**的任意角色亲密/NSFW玩法名称数组（如 `["穴口素股磨蹭"]`）；回忆、口头坦白或猜想绝不填入，无互动时填 `[]`。
   - 3. **`<StatusBlock>`**
   -    - **活跃角色判定与上限**：最多包含 2 个当前回复中有实质性互动（对话、主动行为、心理/情感反应描写）的角色状态卡（Seraphina首位→女性好感降序→男性信赖降序）。仅在场但无互动的背景角色只在`在场人物`列出。
   - ---
@@ -64,7 +66,8 @@ ID: UI01
   -   "is_sandbox_chapter": false,
   -   "is_free_explore": false,
   -   "is_fina_alone": false,
-  -   "request_next_chapter": false
+  -   "request_next_chapter": false,
+  -   "intimacy_events": []
   - }
   - ```
   - <StatusBlock>
