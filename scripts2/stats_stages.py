@@ -17,7 +17,7 @@ def int_to_cn(num):
         return cn_nums[tens] + "十" + (cn_nums[rem] if rem != 0 else "")
     return str(num)
 
-cn_to_int = {int_to_cn(i): i for i in range(1, 69)}
+cn_to_int = {int_to_cn(i): i for i in range(1, 100)}
 
 def count_cn(text):
     return len(re.findall(r'[\u4e00-\u9fa5]', text))
@@ -77,17 +77,17 @@ avg_cn = total_cn / len(all_data)
 avg_sec2 = total_sec2 / len(all_data)
 max_cn_item = max(all_data, key=lambda x: x["cn_total"])
 min_cn_item = min(all_data, key=lambda x: x["cn_total"])
-over_7k = [x for x in all_data if x["cn_sec2"] >= 7000]
+over_6k = [x for x in all_data if x["cn_sec2"] >= 6000]
 
 print("\n" + "="*50)
-print(f"全书 14 幕 68 阶段汇总统计：")
+print(f"全书 {len(act_stats)} 幕 {len(all_data)} 阶段汇总统计：")
 print(f"全书纯汉字总字数: {total_cn:,} 字")
 print(f"情境演进正文纯汉字: {total_sec2:,} 字")
 print(f"平均单阶段纯汉字: {avg_cn:.1f} 字（正文: {avg_sec2:.1f} 字）")
 print(f"单阶段纯汉字最大: 阶段{max_cn_item['cn_str']} ({max_cn_item['cn_total']:,} 字) - {max_cn_item['title']}")
 print(f"单阶段纯汉字最小: 阶段{min_cn_item['cn_str']} ({min_cn_item['cn_total']:,} 字) - {min_cn_item['title']}")
-print(f"演进正文 >= 7000 字阶段数: {len(over_7k)}")
-for x in over_7k:
+print(f"演进正文 >= 6000 字阶段数: {len(over_6k)}")
+for x in over_6k:
     print(f"  - 阶段{x['cn_str']}: 正文 {x['cn_sec2']:,} 字 (总字数: {x['cn_total']:,}) - {x['title']}")
 print("="*50)
 

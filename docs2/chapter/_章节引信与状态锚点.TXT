@@ -7,8 +7,11 @@ ID: CH_D2_00
 防止进一步递归: 否
 内容:
 <chapter_anchor>
-当前主线剧情锁定章节：第{{getvar::chapter}}章
-当前大纲情境步进阶段：第{{getvar::step}}条
+当前主线章节：第{{getvar::chapter}}章
+当前世界时间：{{getvar::current_time}}
 当前自由探索模式状态：{{getvar::free_explore_status}}
 当前菲娜独处：{{getvar::fina_alone_status}}
+下一章：{{getvar::next_chapter_anchor}}
+{{getvar::intimacy_ledger}}
+{{getvar::nsfw_play_hint}}
 </chapter_anchor>

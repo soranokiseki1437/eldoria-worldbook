@@ -215,9 +215,9 @@ _PHASE_KEYWORDS = {
 
 
 def _auto_keys(chapter_id, data):
-    """章节条目关键词：单key "第N章" 格式。
+    """章节条目关键词：固定前缀双 key 格式 ['当前主线章节：第N章', '下一章：第N章']。
 
-    所有章节条目仅用1个key，selectiveLogic=0(OR)即命中即触发。
+    避免聊天记录、平行线思维链或历史 <chapter_information> 中偶发提及「第N章」导致误触发或三章同堂。
     """
     import re as _re
     _num = _re.search(r'\d+', chapter_id)
@@ -226,7 +226,7 @@ def _auto_keys(chapter_id, data):
         _n_int = int(_n)
     except ValueError:
         _n_int = int(_n) if _n.isdigit() else 0
-    return [f'第{_n_int}章']
+    return [f'当前主线章节：第{_n_int}章', f'下一章：第{_n_int}章']
 
 
 def _auto_order(event_id):

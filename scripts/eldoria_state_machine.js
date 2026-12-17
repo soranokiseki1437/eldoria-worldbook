@@ -2165,7 +2165,7 @@ function rollNsfwPlayHint(globalRecent, currentChapter) {
         : '无';
 
     const lines = [
-        '【本回合随机玩法参考】（对所有人的NSFW事件生效）',
+        '【随机玩法备用池】（当剧情需要NSFW时可选，不需要则忽略）',
         `- 近期玩过（本次不考虑）：${recentText}`,
         `- 非插入：${nonPenPicks.map(it => `[${it.name}]`).join(' / ')}`,
         `- 插入：${penDisplay.join(' / ')}`,
@@ -2192,7 +2192,7 @@ function formatNextChapterAnchor(vars) {
     const isSandbox = toBool(vars && vars.is_sandbox_chapter);
     const isAfterglow = computeIsAfterglow(isSandbox, vars && vars.step, vars && vars.max_step);
     if ((isAfterglow || isSandbox) && !isNaN(chap) && chap > 0) {
-        return `下一章：第${chap + 1}章（仅作时间节点与收束参考，切章前勿提前开演；完成收束准备切章时将 request_next_chapter 设为 true 或将 is_free_explore 设为 false）`;
+        return `第${chap + 1}章`;
     }
     return '未解锁';
 }

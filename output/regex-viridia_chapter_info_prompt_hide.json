@@ -1,0 +1,17 @@
+{
+    "id": "b7c2d841-9f30-4e6a-a125-6d8e4c190a73",
+    "scriptName": "Viridia_ChapterInfo_Prompt_Hide",
+    "findRegex": "/(?:\\r?\\n)?<chapter_information>[\\s\\S]*?<\\/chapter_information>(?:\\r?\\n)?/gi",
+    "replaceString": "",
+    "trimStrings": [],
+    "placement": [
+        2
+    ],
+    "disabled": false,
+    "markdownOnly": false,
+    "promptOnly": true,
+    "runOnEdit": true,
+    "substituteRegex": 0,
+    "minDepth": 0,
+    "maxDepth": null
+}
