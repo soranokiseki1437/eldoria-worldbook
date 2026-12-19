@@ -28,28 +28,33 @@ STORY_DIR = os.path.join(DOCS_DIR, "story")
 
 target_stages = args.get("stages", ["6：放纵", "7：终局", "8：后日谈"])
 patch_stages = set(args.get("patch_stages", []))
+review_only_stages = set(args.get("review_only_stages", []))
 max_concurrency = int(args.get("max_concurrency", 3))
 worker_chunk_size = int(args.get("worker_chunk_size", 7))
 review_chunk_size = int(args.get("review_chunk_size", 14))
 
 refactor_targets = []
 patch_targets = []
+review_only_targets = []
 for st in target_stages:
     for fp in sorted(glob.glob(os.path.join(STORY_DIR, st, "*.TXT"))):
         if os.path.basename(fp).startswith("_"):
             continue
         rel, issues = sp1.audit_part1_file(fp)
-        if issues:
+        if st in review_only_stages:
+            review_only_targets.append(rel)
+        elif issues:
             if st in patch_stages:
                 patch_targets.append(rel)
             else:
                 refactor_targets.append(rel)
 
 all_targets = patch_targets + refactor_targets
-log(f"动态扫描锁定({', '.join(target_stages)})：微调尾清 {len(patch_targets)} 篇 | 白话脱水重构 {len(refactor_targets)} 篇 | 共 {len(all_targets)} 篇 | 最大并发={max_concurrency}")
+all_review_targets = list(dict.fromkeys(all_targets + review_only_targets))
+log(f"动态扫描锁定({', '.join(target_stages)})：微调尾清 {len(patch_targets)} 篇 | 白话脱水重构 {len(refactor_targets)} 篇 | 补跑独立挑刺 {len(review_only_targets)} 篇 | 最大并发={max_concurrency}")
 
-if not all_targets:
-    log("目标阶段已全部 0 违规，无需运行。")
+if not all_targets and not review_only_targets:
+    log("目标阶段已全部 0 违规且无补审任务，无需运行。")
 
 def chunk_list(lst, size):
     return [lst[i:i + size] for i in range(0, len(lst), size)]
@@ -136,7 +141,7 @@ async def run_throttled(coro_factory, label):
                     continue
                 raise
 
-if all_targets:
+if all_targets or review_only_targets:
     GROUPS = []
     if patch_targets:
         for idx, chunk in enumerate(chunk_list(patch_targets, 8)):
@@ -144,7 +149,8 @@ if all_targets:
     for idx, chunk in enumerate(chunk_list(refactor_targets, worker_chunk_size)):
         GROUPS.append({"name": f"校对组{idx+1}({len(chunk)}篇)", "files": chunk, "mode": "refactor"})
 
-    phase(f"Stage 1: 满配限流并发校对 {len(all_targets)} 篇 ({len(GROUPS)} 组, 并发上限={max_concurrency})")
+    if GROUPS:
+        phase(f"Stage 1: 限流并发校对 {len(all_targets)} 篇 ({len(GROUPS)} 组, 并发上限={max_concurrency})")
 
     async def run_worker(group):
         files = group["files"]
@@ -195,22 +201,23 @@ if all_targets:
             group["name"],
         )
 
-    worker_results = await parallel(GROUPS, run_worker)
-    for wr in worker_results:
-        log(f"[Stage1完成] {wr['group']}: {wr['summary'][:160]}")
+    if GROUPS:
+        worker_results = await parallel(GROUPS, run_worker)
+        for wr in worker_results:
+            log(f"[Stage1完成] {wr['group']}: {wr['summary'][:160]}")
 
-    phase("Stage 2: 满配标尺独立挑刺审查 + 新禁词挖掘")
+    phase(f"Stage 2: 同标尺独立挑刺审查 + 新禁词挖掘 ({len(all_review_targets)} 篇)")
 
     radar_left = []
-    for rp in all_targets:
+    for rp in all_review_targets:
         abs_p = os.path.join(REPO, rp)
         if os.path.exists(abs_p):
             _, issues = sp1.audit_part1_file(abs_p)
             if issues:
                 radar_left.append((rp, issues))
-    log(f"Stage 1 后脚本雷达复核：{len(all_targets)} 篇中剩余异常文件 {len(radar_left)} 篇")
+    log(f"Stage 1 后脚本雷达复核：{len(all_review_targets)} 篇中剩余异常文件 {len(radar_left)} 篇")
 
-    review_chunks = chunk_list(all_targets, review_chunk_size)
+    review_chunks = chunk_list(all_review_targets, review_chunk_size)
 
     async def run_reviewer(pair):
         idx, files = pair
@@ -329,7 +336,7 @@ if all_targets:
     final_err = 0
     old_chars = 0
     new_chars = 0
-    for rp in all_targets:
+    for rp in all_review_targets:
         abs_p = os.path.join(REPO, rp)
         if not os.path.exists(abs_p):
             log(f"  [缺失文件警告] {rp}")
@@ -347,4 +354,4 @@ if all_targets:
     cons_out = subprocess.check_output(["python", os.path.join(REPO, "scripts", "check_consistency.py")], cwd=REPO, text=True, encoding="utf-8", errors="ignore")
     cons_ok = "全部检查通过" in cons_out
     pct = (new_chars - old_chars) / old_chars * 100 if old_chars else 0
-    log(f"本批 {len(all_targets)} 篇总字数: {old_chars} -> {new_chars} ({pct:+.1f}%) | 最终雷达剩余: {final_err} 处 | 全库一致性: {'通过' if cons_ok else '异常'}")
+    log(f"本批 {len(all_review_targets)} 篇总字数: {old_chars} -> {new_chars} ({pct:+.1f}%) | 最终雷达剩余: {final_err} 处 | 全库一致性: {'通过' if cons_ok else '异常'}")
