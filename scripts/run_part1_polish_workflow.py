@@ -85,6 +85,32 @@ def build_entity_context(rel_paths):
             blocks.append(f"### 档案：{cname} ({cpath})\n{txt}")
     return "\n\n".join(blocks)
 
+LOCKED_HEADERS = ("ID:", "名称:", "NSFW:", "性行为等级:", "阶段:", "第三者:", "黎恩知情:")
+
+def check_locked_headers(rp):
+    """比对 HEAD 与工作区，校验文件名存在性与头部 7 字段未被擅改"""
+    abs_p = os.path.join(REPO, rp)
+    if not os.path.exists(abs_p):
+        return [f"文件缺失或被擅自重命名: {rp}"]
+    try:
+        old_txt = subprocess.check_output(["git", "show", f"HEAD:{rp.replace(os.sep, '/')}"], cwd=REPO).decode("utf-8", errors="ignore")
+    except Exception:
+        return []
+    new_txt = read_text(rp)
+    def extract_headers(txt):
+        out = {}
+        for line in txt.splitlines():
+            for k in LOCKED_HEADERS:
+                if line.startswith(k):
+                    out[k] = line.strip()
+        return out
+    oh, nh = extract_headers(old_txt), extract_headers(new_txt)
+    errs = []
+    for k in LOCKED_HEADERS:
+        if oh.get(k) != nh.get(k):
+            errs.append(f"锁定头部字段 {k} 被擅改: 原='{oh.get(k)}' -> 现='{nh.get(k)}'，必须恢复原值")
+    return errs
+
 def build_radar_report(rel_paths):
     lines = []
     for rp in rel_paths:
@@ -211,11 +237,15 @@ if all_targets or review_only_targets:
     radar_left = []
     for rp in all_review_targets:
         abs_p = os.path.join(REPO, rp)
+        issues = []
         if os.path.exists(abs_p):
             _, issues = sp1.audit_part1_file(abs_p)
-            if issues:
-                radar_left.append((rp, issues))
-    log(f"Stage 1 后脚本雷达复核：{len(all_review_targets)} 篇中剩余异常文件 {len(radar_left)} 篇")
+        hdr_errs = check_locked_headers(rp)
+        for he in hdr_errs:
+            issues.append(("【头部字段/文件名硬校验违规】", he))
+        if issues:
+            radar_left.append((rp, issues))
+    log(f"Stage 1 后脚本雷达与头部硬校验：{len(all_review_targets)} 篇中剩余异常文件 {len(radar_left)} 篇")
 
     review_chunks = chunk_list(all_review_targets, review_chunk_size)
 
@@ -343,6 +373,9 @@ if all_targets or review_only_targets:
             final_err += 1
             continue
         _, issues = sp1.audit_part1_file(abs_p)
+        hdr_errs = check_locked_headers(rp)
+        for he in hdr_errs:
+            issues.append(("【头部字段/文件名硬校验违规】", he))
         final_err += len(issues)
         if issues:
             log(f"  [仍残留] {rp}: {len(issues)} 处 -> {issues[:2]}")
