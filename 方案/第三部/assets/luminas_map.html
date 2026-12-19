@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .clickable { cursor: pointer; transition: filter 0.18s ease, opacity 0.2s ease; }
+    .clickable:hover { filter: brightness(1.08); }
+    .clickable.selected .hl-target { stroke-width: 2.6; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75)); }
+    .lbl-main { font-size: 13px; font-weight: 700; pointer-events: none; paint-order: stroke; stroke-width: 3.5px; stroke-linejoin: round; }
+    .lbl-sub { font-size: 11px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke-width: 2.8px; stroke-linejoin: round; }
+    .lbl-geo { font-size: 11px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke-width: 2.6px; stroke-linejoin: round; letter-spacing: 0.04em; }
+    .lbl-sea { font-size: 12.5px; font-weight: 700; letter-spacing: 0.18em; pointer-events: none; }
+    .fade-layer { transition: opacity 0.28s ease; }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1 space-y-2 min-w-0">
+    <!-- 单行紧凑控制栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--card-border)] rounded-md p-0.5">
+        <button id="tab-pol" onclick="setLayer('political')" class="px-2.5 py-0.5 rounded text-xs font-medium transition-colors">
+          势力与组织版图
+        </button>
+        <button id="tab-geo" onclick="setLayer('climate')" class="px-2.5 py-0.5 rounded text-xs font-medium transition-colors">
+          山河·气候·东西生态
+        </button>
+      </div>
+      <div class="text-[var(--muted-foreground)] text-xs">
+        圣殿总团：东岸隔海制衡（已定稿）· 点击各板块查看详情
+      </div>
+    </div>
+
+    <!-- 主地图画布 -->
+    <div class="w-full overflow-x-auto rounded-lg border border-[var(--card-border)]" style="background: linear-gradient(180deg, #162e42 0%, #12283a 55%, #0e2030 100%);">
+      <svg viewBox="0 0 980 445" class="w-full min-w-[680px] h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="seaGrid" width="50" height="50" patternUnits="userSpaceOnUse">
+            <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(186,230,253,0.06)" stroke-width="0.8"/>
+          </pattern>
+          <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+          </marker>
+          <marker id="arrowTeal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+          <pattern id="sandDots" width="12" height="12" patternUnits="userSpaceOnUse">
+            <circle cx="3" cy="4" r="0.9" fill="#9a3412" opacity="0.28"/>
+            <circle cx="9" cy="9" r="0.8" fill="#b45309" opacity="0.24"/>
+          </pattern>
+          <linearGradient id="eastMist" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.55"/>
+            <stop offset="45%" stop-color="#a7f3d0" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#34d399" stop-opacity="0.06"/>
+          </linearGradient>
+          <linearGradient id="continentGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#dfd9c8"/>
+            <stop offset="35%" stop-color="#e4d6b5"/>
+            <stop offset="72%" stop-color="#d4c094"/>
+            <stop offset="100%" stop-color="#c4ae80"/>
+          </linearGradient>
+          <clipPath id="mainlandClip">
+            <path d="M 86,88
+                     C 118,52 178,34 258,24
+                     C 342,14 446,12 558,22
+                     C 658,32 746,44 824,68
+                     C 886,88 928,124 944,174
+                     C 956,214 944,264 920,308
+                     C 896,350 852,388 784,404
+                     C 712,420 634,414 584,394
+                     C 562,384 552,366 566,348
+                     C 588,328 648,314 676,282
+                     C 696,258 688,214 654,186
+                     C 618,158 552,144 476,144
+                     C 402,144 334,158 294,182
+                     C 262,202 254,230 278,256
+                     C 306,284 374,296 446,304
+                     C 484,308 504,324 494,352
+                     C 482,386 436,412 362,420
+                     C 278,428 192,414 134,382
+                     C 84,354 58,314 54,268
+                     C 50,242 74,232 104,226
+                     C 138,218 152,202 130,188
+                     C 96,174 58,158 58,128
+                     C 58,108 68,100 86,88 Z"/>
+          </clipPath>
+        </defs>
+
+        <!-- 海洋底层 -->
+        <rect width="980" height="445" fill="url(#seaGrid)"/>
+        <ellipse cx="472" cy="232" rx="220" ry="88" fill="#235775" opacity="0.58"/>
+        <!-- 暗礁海暗礁标志 -->
+        <g fill="#7dd3fc" opacity="0.32">
+          <path d="M948,290 l4,-6 l4,6 z M960,315 l3,-5 l3,5 z M935,342 l4,-6 l4,6 z M958,248 l3,-5 l3,5 z M952,126 l3,-5 l3,5 z"/>
+        </g>
+
+        <!-- 海岸浅海晕圈 -->
+        <path d="M 86,88 C 118,52 178,34 258,24 C 342,14 446,12 558,22 C 658,32 746,44 824,68 C 886,88 928,124 944,174 C 956,214 944,264 920,308 C 896,350 852,388 784,404 C 712,420 634,414 584,394 C 562,384 552,366 566,348 C 588,328 648,314 676,282 C 696,258 688,214 654,186 C 618,158 552,144 476,144 C 402,144 334,158 294,182 C 262,202 254,230 278,256 C 306,284 374,296 446,304 C 484,308 504,324 494,352 C 482,386 436,412 362,420 C 278,428 192,414 134,382 C 84,354 58,314 54,268 C 50,242 74,232 104,226 C 138,218 152,202 130,188 C 96,174 58,158 58,128 C 58,108 68,100 86,88 Z"
+              fill="none" stroke="#38bdf8" stroke-width="10" opacity="0.16"/>
+
+        <!-- 大陆底形 -->
+        <path d="M 86,88 C 118,52 178,34 258,24 C 342,14 446,12 558,22 C 658,32 746,44 824,68 C 886,88 928,124 944,174 C 956,214 944,264 920,308 C 896,350 852,388 784,404 C 712,420 634,414 584,394 C 562,384 552,366 566,348 C 588,328 648,314 676,282 C 696,258 688,214 654,186 C 618,158 552,144 476,144 C 402,144 334,158 294,182 C 262,202 254,230 278,256 C 306,284 374,296 446,304 C 484,308 504,324 494,352 C 482,386 436,412 362,420 C 278,428 192,414 134,382 C 84,354 58,314 54,268 C 50,242 74,232 104,226 C 138,218 152,202 130,188 C 96,174 58,158 58,128 C 58,108 68,100 86,88 Z"
+              fill="url(#continentGrad)" stroke="#7c6344" stroke-width="2"/>
+
+        <!-- 基础自然地貌层 -->
+        <g clip-path="url(#mainlandClip)">
+          <path d="M 140,10 L 760,10 L 720,48 C 590,34 320,34 185,54 Z" fill="#cbd5e1" opacity="0.65"/>
+          <path d="M 140,322 C 215,310 318,308 424,316 C 486,322 504,352 486,396 L 380,432 L 128,412 L 96,356 Z" fill="#e09f5a" opacity="0.62"/>
+          <path d="M 140,322 C 215,310 318,308 424,316 C 486,322 504,352 486,396 L 380,432 L 128,412 L 96,356 Z" fill="url(#sandDots)"/>
+          <path d="M 605,235 C 670,224 760,218 845,235 L 945,290 L 850,418 L 555,418 L 548,340 Z" fill="#86efac" opacity="0.22"/>
+          <path d="M 832,62 L 965,70 L 965,272 L 852,256 C 836,204 824,132 832,62 Z" fill="#34d399" opacity="0.28"/>
+          <path d="M 832,62 L 965,70 L 965,272 L 852,256 C 836,204 824,132 832,62 Z" fill="url(#eastMist)"/>
+        </g>
+
+        <!-- 政治势力图层 -->
+        <g id="layer-political" class="fade-layer" clip-path="url(#mainlandClip)">
+          <g class="clickable" data-id="eldoria" onclick="pick('eldoria')">
+            <path class="hl-target" d="M 384,48 C 414,40 462,42 482,56 C 488,68 476,82 448,84 C 412,86 382,78 376,64 Z"
+                  fill="#15803d" fill-opacity="0.72" stroke="#14532d" stroke-width="1.5"/>
+          </g>
+          <g class="clickable" data-id="viridia" onclick="pick('viridia')">
+            <path class="hl-target" d="M 374,82 C 410,86 452,86 484,80 C 494,102 492,126 478,146 C 436,144 394,148 364,154 C 358,128 362,102 374,82 Z"
+                  fill="#3b82f6" fill-opacity="0.38" stroke="#1d4ed8" stroke-width="1.7"/>
+          </g>
+          <g class="clickable" data-id="mech" onclick="pick('mech')">
+            <path class="hl-target" d="M 52,58 L 364,34 L 374,82 C 360,104 358,130 364,154 C 330,164 298,176 276,192 C 216,188 148,184 106,180 L 50,152 Z"
+                  fill="#64748b" fill-opacity="0.44" stroke="#334155" stroke-width="1.8" stroke-dasharray="5,2"/>
+          </g>
+          <g class="clickable" data-id="theocracy" onclick="pick('theocracy')">
+            <path class="hl-target" d="M 48,208 L 288,204 C 282,238 308,274 374,294 C 336,310 250,316 144,324 L 68,312 L 46,248 Z"
+                  fill="#f59e0b" fill-opacity="0.42" stroke="#b45309" stroke-width="2"/>
+          </g>
+          <g class="clickable" data-id="desert" onclick="pick('desert')">
+            <path class="hl-target" d="M 88,324 C 176,314 282,306 382,302 C 452,304 498,318 500,356 L 478,426 L 138,426 L 82,366 Z"
+                  fill="#ea580c" fill-opacity="0.34" stroke="#9a3412" stroke-width="1.8"/>
+          </g>
+          <g class="clickable" data-id="dwarves" onclick="pick('dwarves')">
+            <path class="hl-target" d="M 486,44 C 562,36 664,44 746,66 C 756,92 736,120 688,132 C 618,142 540,132 486,108 Z"
+                  fill="#78716c" fill-opacity="0.44" stroke="#44403c" stroke-width="1.6"/>
+          </g>
+          <g class="clickable" data-id="magic" onclick="pick('magic')">
+            <path class="hl-target" d="M 664,238 C 728,236 806,246 868,268 L 932,312 L 848,422 L 552,422 L 550,342 C 584,322 642,308 672,276 Z"
+                  fill="#9333ea" fill-opacity="0.36" stroke="#6b21a8" stroke-width="2"/>
+          </g>
+          <g class="clickable" data-id="elves" onclick="pick('elves')">
+            <path class="hl-target" d="M 836,74 C 892,92 934,132 946,184 C 950,218 938,248 918,266 L 854,254 C 836,196 828,128 836,74 Z"
+                  fill="#10b981" fill-opacity="0.46" stroke="#047857" stroke-width="1.8" stroke-dasharray="3,3"/>
+          </g>
+          <g class="clickable" data-id="templar_far" onclick="pick('templar_far')">
+            <path class="hl-target" d="M 594,136 C 658,130 734,130 792,150 C 814,178 820,214 806,240 C 756,238 700,238 666,234 C 652,194 628,162 594,136 Z"
+                  fill="#dc2626" fill-opacity="0.40" stroke="#991b1b" stroke-width="2"/>
+          </g>
+        </g>
+
+        <!-- 山河与气候专题图层 -->
+        <g id="layer-climate" class="fade-layer" style="opacity:0; pointer-events:none;" clip-path="url(#mainlandClip)">
+          <rect x="0" y="0" width="980" height="54" fill="#93c5fd" opacity="0.34"/>
+          <rect x="0" y="54" width="980" height="104" fill="#4ade80" opacity="0.22"/>
+          <rect x="40" y="158" width="520" height="150" fill="#fde047" opacity="0.20"/>
+          <path d="M 560,120 L 970,120 L 970,435 L 540,435 Z" fill="#a855f7" opacity="0.16"/>
+          <path d="M 80,312 L 508,312 L 508,435 L 80,435 Z" fill="#f97316" opacity="0.34"/>
+          <path d="M 76,120 Q 130,115 178,125" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
+          <path d="M 855,375 Q 800,340 755,325" fill="none" stroke="#0d9488" stroke-width="2.2" marker-end="url(#arrowTeal)"/>
+          <text x="275" y="346" text-anchor="middle" fill="#7c2d12" stroke="#ffedd5" class="lbl-geo">红岩山脉阻隔水汽 → 岭南成赤砂大漠</text>
+          <text x="210" y="102" text-anchor="middle" fill="#1e3a8a" stroke="#eff6ff" class="lbl-geo">西风湿润矿山带（铁水河水力充沛）</text>
+          <text x="720" y="164" text-anchor="middle" fill="#7f1d1d" stroke="#fef2f2" class="lbl-geo">东侧多山贫瘠·强魔物泛滥（远离西陆开化区）</text>
+          <text x="748" y="352" text-anchor="middle" fill="#115e59" stroke="#f0fdfa" class="lbl-geo">暖湿季风+翡翠大河水网（贤者魔法增产）</text>
+          <text x="172" y="252" text-anchor="middle" fill="#854d0e" stroke="#fef9c3" class="lbl-geo">地中海暖温沃野（圣光大河百万顷粮仓）</text>
+        </g>
+
+        <!-- 五大母亲河 -->
+        <g fill="none" stroke="#2563eb" stroke-linecap="round" opacity="0.80">
+          <path d="M 275,58 Q 245,98 225,134 T 135,192" stroke-width="2.3"/>
+          <path d="M 225,134 Q 260,152 292,178" stroke-width="1.6"/>
+          <path d="M 426,84 Q 422,110 426,144" stroke-width="1.9"/>
+          <path d="M 118,248 Q 178,242 220,256 T 274,234" stroke-width="2.6"/>
+          <path d="M 358,314 Q 332,348 286,368 T 208,408" stroke-width="2.4" stroke="#0284c7"/>
+          <path d="M 795,256 Q 748,292 712,334 T 668,406" stroke-width="2.8" stroke="#0d9488"/>
+          <path d="M 748,292 Q 785,326 814,382" stroke-width="1.9" stroke="#0d9488"/>
+        </g>
+        <!-- 金沙大河绿洲点 -->
+        <g fill="#16a34a" stroke="#dcfce7" stroke-width="1">
+          <circle cx="332" cy="346" r="4"/>
+          <circle cx="286" cy="368" r="4.5"/>
+          <circle cx="238" cy="382" r="4"/>
+          <circle cx="394" cy="364" r="3.5"/>
+          <circle cx="436" cy="346" r="3.5"/>
+        </g>
+
+        <!-- 灰烬大裂谷（圣殿总团与东南魔导诸邦边界伤疤） -->
+        <path d="M 664,236 Q 730,235 808,244" fill="none" stroke="#18181b" stroke-width="4.2" stroke-linecap="round" opacity="0.72"/>
+        <path d="M 664,236 Q 730,235 808,244" fill="none" stroke="#a855f7" stroke-width="1.4" stroke-dasharray="5,4" opacity="0.88"/>
+
+        <!-- 四大山脉 -->
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- 霜冠山脉 -->
+          <g stroke="#475569" stroke-width="1.7" opacity="0.82">
+            <path d="M230,44 l7,-12 l7,12 M255,40 l8,-13 l8,13 M288,37 l7,-11 l7,11 M325,35 l8,-12 l8,12 M510,36 l8,-12 l8,12 M546,38 l7,-11 l7,11"/>
+          </g>
+          <!-- 铁脊山脉 -->
+          <g stroke="#57534e" stroke-width="1.9" opacity="0.86">
+            <path d="M518,74 l9,-15 l9,15 M546,66 l10,-17 l10,17 M584,72 l9,-15 l9,15 M624,78 l10,-16 l10,16 M662,84 l9,-15 l9,15 M698,94 l9,-15 l9,15"/>
+          </g>
+          <!-- 红岩山脉 -->
+          <g stroke="#7c2d12" stroke-width="1.9" opacity="0.84">
+            <path d="M168,318 l8,-12 l8,12 M198,314 l9,-14 l9,14 M232,310 l9,-14 l9,14 M266,308 l8,-13 l8,13 M300,308 l9,-14 l9,14 M336,309 l8,-13 l8,13 M372,310 l8,-12 l8,12"/>
+          </g>
+          <!-- 雪壁山脉（极东天堑） -->
+          <g stroke="#1e293b" stroke-width="2.5">
+            <path d="M812,86 l12,-22 l12,22 M822,116 l14,-24 l14,24 M826,148 l14,-25 l14,25 M832,182 l14,-25 l14,25 M840,216 l13,-23 l13,23 M848,248 l12,-20 l12,20" fill="#e2e8f0" fill-opacity="0.8"/>
+          </g>
+        </g>
+
+        <!-- 中央内海：白帆海商同盟 -->
+        <g class="clickable" data-id="sea_league" onclick="pick('sea_league')">
+          <path d="M 426,148 Q 444,190 462,216 M 462,216 Q 368,220 278,226 M 462,216 Q 560,224 662,214 M 462,216 Q 515,295 538,378 M 462,216 Q 340,256 268,266 M 280,226 Q 170,218 82,216"
+                fill="none" stroke="#7dd3fc" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.72"/>
+          <path class="hl-target" d="M 432,212 C 454,198 492,202 504,218 C 510,232 488,248 458,246 C 430,244 418,226 432,212 Z"
+                fill="#f3e0b8" stroke="#0284c7" stroke-width="1.8"/>
+          <path class="hl-target" d="M 526,230 C 544,224 562,232 560,244 C 554,254 532,254 522,244 Z"
+                fill="#f3e0b8" stroke="#0284c7" stroke-width="1.4"/>
+          <path class="hl-target" d="M 358,228 C 374,222 390,228 388,238 C 382,246 364,246 356,238 Z"
+                fill="#f3e0b8" stroke="#0284c7" stroke-width="1.4"/>
+          <path class="hl-target" d="M 518,342 C 530,336 544,340 544,352 C 540,360 524,360 516,352 Z"
+                fill="#f3e0b8" stroke="#0284c7" stroke-width="1.4"/>
+          <text x="470" y="185" text-anchor="middle" fill="#e0f2fe" class="lbl-sea">晨 光 内 海</text>
+          <text x="468" y="230" text-anchor="middle" fill="#0c4a6e" stroke="#f0f9ff" class="lbl-main" style="font-size:12px;">白帆海商同盟</text>
+          <text x="468" y="244" text-anchor="middle" fill="#0369a1" stroke="#f0f9ff" class="lbl-sub">维兰纳港 · 灯塔与清算金库</text>
+        </g>
+
+        <!-- 清晰文字标注层 -->
+        <g id="labels-political" class="fade-layer">
+          <text x="428" y="68" text-anchor="middle" fill="#ecfdf5" stroke="#064e3b" class="lbl-sub" style="font-weight:700;">Eldoria 圣林</text>
+
+          <circle cx="426" cy="144" r="3.5" fill="#1e3a8a" stroke="#fff" stroke-width="1.2"/>
+          <text x="424" y="112" text-anchor="middle" fill="#1e3a8a" stroke="#eff6ff" class="lbl-main">维里迪亚王国</text>
+          <text x="424" y="128" text-anchor="middle" fill="#1e40af" stroke="#eff6ff" class="lbl-sub">机械第二 · 迷雾海港</text>
+
+          <text x="215" y="108" text-anchor="middle" fill="#0f172a" stroke="#f8fafc" class="lbl-main">卡尔登机械王国</text>
+          <text x="215" y="125" text-anchor="middle" fill="#334155" stroke="#f8fafc" class="lbl-sub">铁水河 · 铁桥城 · 蒸汽机巧之国</text>
+
+          <text x="190" y="198" text-anchor="middle" fill="#44403c" stroke="#f5f5f4" class="lbl-sub" style="opacity:0.85;">· 缓冲自由公国群 ·</text>
+
+          <circle cx="195" cy="256" r="4.5" fill="#92400e" stroke="#fef3c7" stroke-width="1.4"/>
+          <text x="176" y="242" text-anchor="middle" fill="#78350f" stroke="#fef3c7" class="lbl-main" style="font-size:13.5px;">晨光法典国</text>
+          <text x="176" y="276" text-anchor="middle" fill="#92400e" stroke="#fef3c7" class="lbl-sub">圣光大河 · 中央圣都总廷</text>
+
+          <text x="304" y="362" text-anchor="middle" fill="#7c2d12" stroke="#ffedd5" class="lbl-main" style="font-size:13.5px;">赤砂古国 (萨尔玛)</text>
+          <text x="304" y="379" text-anchor="middle" fill="#9a3412" stroke="#ffedd5" class="lbl-sub">金沙大河与九绿洲 · 红岩山脉以南</text>
+
+          <text x="615" y="96" text-anchor="middle" fill="#292524" stroke="#fafaf9" class="lbl-main">铁脊山脉 · 深岩铁城</text>
+          <text x="615" y="112" text-anchor="middle" fill="#44403c" stroke="#fafaf9" class="lbl-sub">迁徙矮人大城 · 峻岭难垦</text>
+
+          <text x="726" y="182" text-anchor="middle" fill="#7f1d1d" stroke="#fef2f2" class="lbl-main">晨光圣殿大修会总团</text>
+          <text x="726" y="198" text-anchor="middle" fill="#991b1b" stroke="#fef2f2" class="lbl-sub">晨星圣堡 · 隔海制衡·西陆补给</text>
+
+          <text x="738" y="250" text-anchor="middle" fill="#f5f3ff" stroke="#18181b" class="lbl-sub" style="font-size:10.5px;">灰烬大裂谷防线</text>
+
+          <text x="738" y="328" text-anchor="middle" fill="#3b0764" stroke="#faf5ff" class="lbl-main" style="font-size:13.5px;">瑟兰魔导诸邦</text>
+          <text x="738" y="346" text-anchor="middle" fill="#581c87" stroke="#faf5ff" class="lbl-sub">翡翠大河 · 贤者魔法自给 · 多族共居</text>
+
+          <text x="898" y="160" text-anchor="middle" fill="#064e3b" stroke="#ecfdf5" class="lbl-main">埃尔多利亚</text>
+          <text x="898" y="176" text-anchor="middle" fill="#065f46" stroke="#ecfdf5" class="lbl-sub">雪壁山脉以东</text>
+          <text x="898" y="191" text-anchor="middle" fill="#065f46" stroke="#ecfdf5" class="lbl-sub">隐世精灵国·几无外交</text>
+        </g>
+
+        <!-- 外海、海峡与罗盘 -->
+        <text x="58" y="220" fill="#bae6fd" opacity="0.65" class="lbl-sub">双塔海峡</text>
+        <text x="56" y="422" fill="#7dd3fc" opacity="0.52" class="lbl-sub">落 日 洋</text>
+        <text x="530" y="422" text-anchor="middle" fill="#7dd3fc" opacity="0.62" class="lbl-sub">翡翠海峡 → 暖风南洋</text>
+        <text x="908" y="422" fill="#7dd3fc" opacity="0.58" class="lbl-sub">暗 礁 海</text>
+
+        <g transform="translate(944, 42)">
+          <circle r="17" fill="rgba(15,23,42,0.58)" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 0,-12 L 3.5,0 L 0,12 L -3.5,0 Z" fill="#f8fafc"/>
+          <path d="M 0,-12 L 3.5,0 L 0,-2 L -3.5,0 Z" fill="#f59e0b"/>
+          <text x="0" y="-20" text-anchor="middle" fill="#e2e8f0" style="font-size:10.5px;font-weight:700;">N</text>
+        </g>
+
+        <g transform="translate(18, 16)">
+          <rect width="152" height="26" rx="5" fill="rgba(15,23,42,0.56)" stroke="rgba(203,213,225,0.3)"/>
+          <line x1="10" y1="13" x2="48" y2="13" stroke="#f8fafc" stroke-width="2"/>
+          <text x="55" y="17" fill="#e2e8f0" style="font-size:10.5px;">≈ 250 km (宽约3200km)</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 底部紧凑详情条 -->
+    <div id="info-panel" class="px-2.5 py-2 rounded-md bg-[var(--card)] border border-[var(--card-border)] text-xs leading-relaxed">
+      <span class="font-semibold text-[var(--primary)]" id="p-title">晨光大陆 2.5（山河定名与东西生态版）：</span>
+      <span class="text-[var(--muted-foreground)]" id="p-body">点击地图查看各国与山河详情；左上角可切换查看「山河·气候·东西生态」（东侧多山贫瘠、强魔物泛滥、暗礁海凶险）。</span>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      eldoria: {
+        title: 'Eldoria 原始圣林（霜冠山脉南麓）',
+        body: '背靠霜冠山脉，受心木地脉温润微气候庇护。两百年雾帷消散后成为大本营与五族盟地。'
+      },
+      viridia: {
+        title: '维里迪亚王国（北岸中等王国）',
+        body: '紧挨卡尔登机械王国，受其熏陶机械水平排名全大陆第二；经济一般，因卡尔登不感冒魔法叠加两百年前古魔导暗影阴影，魔法水平全大陆垫底。'
+      },
+      mech: {
+        title: '卡尔登机械王国（铁桥城 · 铁水河）',
+        body: '西北蒸汽机巧强国，对维里迪亚平时不太在意且无领土野心，热衷对维里迪亚进行“传教式”机械技术帮扶；国内不少天才因想“证明魔法是垃圾”反而钻研成机械与魔法双料高手。'
+      },
+      theocracy: {
+        title: '晨光法典国（圣光大河 · 中央圣都）',
+        body: '晨光教廷总廷神圣议会直辖的西陆神权帝国，疆域广袤、沃野千里。内部撕裂为白袍苦修派、红衣枢机派与大禁书库灰袍守卷派；对兽耳族等非人种族存在保守偏见。'
+      },
+      desert: {
+        title: '赤砂古国（萨尔玛王朝与九绿洲）',
+        body: '红岩山脉以南的雨影大漠古国，靠金沙大河与地下暗泉串起九绿洲商邦。不受教廷管辖，专精星象、琉璃、香料、原始炼金与沉沙古神殿秘史。'
+      },
+      dwarves: {
+        title: '铁脊山脉 · 深岩铁城',
+        body: '东侧多山贫瘠且强魔物泛滥，若非两三百年前迁徙矮人硬凿出七层地底光晶大城，人类根本无法开发此地；现为全大陆顶级精钢与大型机关造物产地。'
+      },
+      magic: {
+        title: '瑟兰魔导诸邦（翡翠大河 · 翡翠高塔联盟）',
+        body: '魔法全大陆最强盛，但受多山贫瘠与强魔物割据所限，未能形成中央集权国家。靠历代贤者智慧、魔法增产与自然友好度自给自足，也是与雪壁山脉东侧精灵国交流最多的势力。'
+      },
+      elves: {
+        title: '埃尔多利亚（雪壁山脉以东 · 隐世精灵国）',
+        body: '被终年暴雪的雪壁山脉与暗礁密布的暗礁海双重隔绝，几乎零外交，仅与东南瑟兰少数贤者低调联系；两百年来固执沿用古国原名“埃尔多利亚”，与菲娜遥相默契。'
+      },
+      sea_league: {
+        title: '白帆海商同盟（维兰纳港 · 双塔与翡翠海峡）',
+        body: '管理晨光内海航运、大灯塔与珊瑚清算金库的海上共和国同盟；敬畏并严守与深海人鱼/海族的互不侵犯公约，台面中立守约，暗面掌管全大陆最大走私与情报黑市。'
+      },
+      templar_far: {
+        title: '晨光圣殿大修会总团（晨星圣堡 · 隔海制衡）',
+        body: '坐镇内海东岸与灰烬大裂谷北岸。东侧土地贫瘠强魔物泛滥，唯有铁血骑士团能站稳脚跟，后勤高度依赖富庶内海与西方各国支撑，与晨光法典国隔海遥相制衡。'
+      }
+    };
+
+    function setLayer(mode) {
+      const pol = document.getElementById('layer-political');
+      const polLbl = document.getElementById('labels-political');
+      const cli = document.getElementById('layer-climate');
+      const tPol = document.getElementById('tab-pol');
+      const tGeo = document.getElementById('tab-geo');
+
+      if (mode === 'political') {
+        pol.style.opacity = '1';
+        polLbl.style.opacity = '1';
+        cli.style.opacity = '0';
+        tPol.className = 'px-2.5 py-0.5 rounded text-xs font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+        tGeo.className = 'px-2.5 py-0.5 rounded text-xs font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      } else {
+        pol.style.opacity = '0.18';
+        polLbl.style.opacity = '0.32';
+        cli.style.opacity = '1';
+        tGeo.className = 'px-2.5 py-0.5 rounded text-xs font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+        tPol.className = 'px-2.5 py-0.5 rounded text-xs font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      }
+    }
+
+    function pick(id) {
+      document.querySelectorAll('.clickable').forEach(el => el.classList.remove('selected'));
+      const el = document.querySelector(`.clickable[data-id="${id}"]`);
+      if (el) el.classList.add('selected');
+      const d = DATA[id];
+      if (d) {
+        document.getElementById('p-title').textContent = d.title + '：';
+        document.getElementById('p-body').textContent = d.body;
+      }
+    }
+
+    setLayer('political');
+  </script>
+</body>
+</html>

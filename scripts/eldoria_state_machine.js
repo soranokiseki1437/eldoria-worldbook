@@ -1,7 +1,8 @@
 // ====================================================================
-// Eldoria 状态机引擎 v1.7.0 (精简版)
-// (自动余韵推导 + 下一章条件预告引信 + 三态自由探索阀门 + 重生成精准回退
-//  + 菲娜允许/不允许插入机械锁 + 全员NSFW全局近期6次冷却 + 真随机玩法洗牌袋)
+// Eldoria 状态机引擎 v1.7.1 (精简版)
+// (自动余韵推导 + 下一章剧本始终预载 + 三态自由探索阀门 + 重生成精准回退
+//  + 菲娜允许/不允许插入机械锁 + 全员NSFW全局近期8次冷却 + 真随机玩法洗牌袋
+//  + 切聊天自愈就绪 + MESSAGE_RECEIVED/GENERATION_ENDED/MESSAGE_EDITED 兜底同步)
 // ====================================================================
 
 // <<<ELDORIA_NSFW_POOL_START>>>
@@ -1937,7 +1938,7 @@ function safeParseMVU(rawJsonStr) {
     } catch (e) {
         console.warn('[Eldoria-MVU] 严格JSON解析失败，启动正则提取兜底:', e);
         const extractInt = (key) => {
-            const m = rawJsonStr.match(new RegExp(`"${key}"\\s*:\\s*(\\d+)`));
+            const m = rawJsonStr.match(new RegExp(`"${key}"\\s*:\\s*"?(\\d+)"?`));
             return m ? parseInt(m[1], 10) : undefined;
         };
         const extractBool = (key) => {
@@ -2185,16 +2186,14 @@ function computeIsAfterglow(isSandbox, step, maxStep) {
 }
 
 /**
- * 纯函数：条件式下一章预告引信
+ * 纯函数：下一章剧本始终预载引信（取消两章解锁环节，始终传入第 chap+1 章）
  */
 function formatNextChapterAnchor(vars) {
     const chap = parseInt(vars && vars.chapter, 10);
-    const isSandbox = toBool(vars && vars.is_sandbox_chapter);
-    const isAfterglow = computeIsAfterglow(isSandbox, vars && vars.step, vars && vars.max_step);
-    if ((isAfterglow || isSandbox) && !isNaN(chap) && chap > 0) {
+    if (!isNaN(chap) && chap > 0) {
         return `第${chap + 1}章`;
     }
-    return '未解锁';
+    return '第2章';
 }
 
 function normalizeExploreMode(mode) {
@@ -2230,14 +2229,30 @@ function getSTContext() {
     return null;
 }
 
+function stripThinkingBlocks(text) {
+    if (!text) return '';
+    return String(text).replace(/<(?:think|thinking|thought)>[\s\S]*?<\/(?:think|thinking|thought)>/gi, '');
+}
+
+function findLastRegexCapture(text, regex) {
+    if (!text) return null;
+    let last = null;
+    let m;
+    while ((m = regex.exec(text)) !== null) {
+        if (m[1]) last = m[1];
+    }
+    return last;
+}
+
 function extractMVUFromMessage(msg) {
     if (!msg || msg.is_user || !msg.mes) return null;
-    const mvuMatch =
-        msg.mes.match(/```\s*(?:json)?(?::)?mvu\s*([\s\S]*?)\s*```/i) ||
-        msg.mes.match(/<mvu>([\s\S]*?)<\/mvu>/i) ||
-        msg.mes.match(/(?:json)?(?::)?mvu\s*(\{[\s\S]*?\})/i);
-    if (!mvuMatch) return null;
-    const parsed = safeParseMVU(mvuMatch[1]);
+    const cleaned = stripThinkingBlocks(msg.mes);
+    const raw =
+        findLastRegexCapture(cleaned, /```\s*(?:json)?(?::)?mvu\s*([\s\S]*?)\s*```/gi) ||
+        findLastRegexCapture(cleaned, /<mvu>([\s\S]*?)<\/mvu>/gi) ||
+        findLastRegexCapture(cleaned, /(?:json)?(?::)?mvu\s*(\{[\s\S]*?\})/gi);
+    if (!raw) return null;
+    const parsed = safeParseMVU(raw);
     if (!parsed || parsed.chapter === undefined) return null;
     return parsed;
 }
@@ -2421,6 +2436,7 @@ function isSameEldoriaState(a, b) {
         toBool(a.is_fina_alone) === toBool(b.is_fina_alone) &&
         toBool(a.in_afterglow) === toBool(b.in_afterglow) &&
         normalizeExploreMode(a.eldoria_explore_mode) === normalizeExploreMode(b.eldoria_explore_mode) &&
+        String(a.next_chapter_anchor || '') === String(b.next_chapter_anchor || '') &&
         String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '') &&
         JSON.stringify(a.intimacy_global_recent || []) === JSON.stringify(b.intimacy_global_recent || [])
     );
@@ -2755,15 +2771,14 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const isFree = toBool(vars.is_free_explore);
             const meta = getModeDisplayMeta(mode, isFree);
             const sb = toBool(vars.is_sandbox_chapter) ? '🗺️ 固有沙盒漫游' : '常规章节';
-            const nextAnchor = formatNextChapterAnchor(vars);
-            const nextStatus = nextAnchor === '未解锁' ? '未解锁' : `已解锁（第 ${c + 1} 章）`;
+            const nextAnchor = formatNextChapterAnchor({ chapter: c });
             const ledgerHtml = String(vars.intimacy_ledger || formatIntimacyLedger(c, vars.intimacy_global_recent)).replace(/\n/g, '<br/>');
             const hintHtml = String(vars.nsfw_play_hint || rollNsfwPlayHint(vars.intimacy_global_recent, c)).replace(/\n/g, '<br/>');
 
             notifyEldoria(
                 'info',
                 `【当前章节】：第 ${c} 章 ｜ 进度：${s} / ${ms} 条<br/>` +
-                `【探索阀门】：${meta.statusText} ｜ ${sb} ｜ 预告：${nextStatus}<br/>` +
+                `【探索阀门】：${meta.statusText} ｜ ${sb} ｜ 下一章：${nextAnchor}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${ledgerHtml}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
@@ -2880,6 +2895,35 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 // --------------------------------------------------------------------
 let isChatReady = false;
 let lastProcessedFingerprint = '';
+let chatReadyTimer = null;
+
+function simpleTextHash(str) {
+    let hash = 2166136261;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+        hash ^= s.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+}
+
+function buildMessageFingerprint(msgIdx, msg) {
+    if (!msg) return '';
+    const text = String(msg.mes || '');
+    return `${msgIdx}_${msg.swipe_id || 0}_${text.length}_${simpleTextHash(text)}`;
+}
+
+function scheduleMarkChatReady(delayMs = 350) {
+    if (typeof setTimeout !== 'function') return;
+    if (chatReadyTimer) {
+        clearTimeout(chatReadyTimer);
+        chatReadyTimer = null;
+    }
+    chatReadyTimer = setTimeout(() => {
+        chatReadyTimer = null;
+        markCurrentChatAsReady();
+    }, delayMs);
+}
 
 function bindSTEvent(eventKey, fallbackName, handler) {
     const evtName = (typeof tavern_events !== 'undefined' && tavern_events[eventKey])
@@ -2904,6 +2948,7 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
 
         const targetVars = {
             ...derived.result.vars,
+            next_chapter_anchor: formatNextChapterAnchor(derived.result.vars),
             nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter)
         };
         const changed = !isSameEldoriaState(currentVars, targetVars);
@@ -2943,48 +2988,69 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
     }
 }
 
-function markCurrentChatAsReady() {
+async function markCurrentChatAsReady() {
     try {
         const context = getSTContext();
         const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
-        if (chat.length > 0) {
-            const lastMsg = chat[chat.length - 1];
-            if (lastMsg) {
-                lastProcessedFingerprint = `${chat.length - 1}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
-            }
-        }
         isChatReady = true;
+
         const vars = getEldoriaVars();
         const mode = normalizeExploreMode(vars.eldoria_explore_mode);
-        const isFe = resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
-        const isFa = toBool(vars.is_fina_alone);
-        const chap = parseInt(vars.chapter, 10) || 1;
-        updateExploreButtonUI(mode, isFe);
+        const derived = deriveStateFromHistory(chat, chat.length - 1, mode);
 
-        const expectedNextAnchor = formatNextChapterAnchor(vars);
-        const expectedAfterglow = computeIsAfterglow(vars.is_sandbox_chapter, vars.step, vars.max_step);
-        const globalRecent = deriveGlobalRecentFromHistory(chat, chat.length - 1, chap);
+        const chap = derived ? derived.result.vars.chapter : (parseInt(vars.chapter, 10) || 1);
+        const step = derived ? derived.result.vars.step : (parseInt(vars.step, 10) || 0);
+        const maxStep = derived ? derived.result.vars.max_step : (parseInt(vars.max_step, 10) || 0);
+        const isSandbox = derived ? toBool(derived.result.vars.is_sandbox_chapter) : toBool(vars.is_sandbox_chapter);
+        const isFe = derived
+            ? toBool(derived.result.vars.is_free_explore)
+            : resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
+        const isFa = derived ? toBool(derived.result.vars.is_fina_alone) : toBool(vars.is_fina_alone);
+        const expectedAfterglow = computeIsAfterglow(isSandbox, step, maxStep);
+        const expectedNextAnchor = formatNextChapterAnchor({ chapter: chap });
+        const globalRecent = derived
+            ? derived.result.vars.intimacy_global_recent
+            : deriveGlobalRecentFromHistory(chat, chat.length - 1, chap);
         const expectedLedger = formatIntimacyLedger(chap, globalRecent);
 
+        if (chat.length > 0) {
+            const lastIdx = chat.length - 1;
+            const lastMsg = chat[lastIdx];
+            if (lastMsg && !lastMsg.is_user && extractMVUFromMessage(lastMsg)) {
+                lastProcessedFingerprint = buildMessageFingerprint(lastIdx, lastMsg);
+            } else {
+                lastProcessedFingerprint = '';
+            }
+        } else {
+            lastProcessedFingerprint = '';
+        }
+
+        updateExploreButtonUI(mode, isFe);
+
+        const targetState = {
+            chapter: chap,
+            step: step,
+            max_step: maxStep,
+            is_sandbox_chapter: isSandbox,
+            is_free_explore: isFe,
+            is_fina_alone: isFa,
+            in_afterglow: expectedAfterglow,
+            eldoria_explore_mode: mode,
+            next_chapter_anchor: expectedNextAnchor,
+            intimacy_global_recent: globalRecent,
+            intimacy_ledger: expectedLedger
+        };
+
         if (
+            !isSameEldoriaState(vars, targetState) ||
             !vars.free_explore_status ||
             !vars.fina_alone_status ||
             !vars.eldoria_explore_mode ||
-            vars.next_chapter_anchor !== expectedNextAnchor ||
-            toBool(vars.in_afterglow) !== expectedAfterglow ||
-            vars.intimacy_ledger !== expectedLedger ||
-            JSON.stringify(vars.intimacy_global_recent || []) !== JSON.stringify(globalRecent) ||
             !vars.nsfw_play_hint
         ) {
-            updateEldoriaVars({
-                eldoria_explore_mode: mode,
-                is_free_explore: isFe,
-                is_fina_alone: isFa,
-                in_afterglow: expectedAfterglow,
-                next_chapter_anchor: expectedNextAnchor,
-                intimacy_global_recent: globalRecent,
-                intimacy_ledger: expectedLedger,
-                nsfw_play_hint: rollNsfwPlayHint(globalRecent, chap)
+            await updateEldoriaVars({
+                ...targetState,
+                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalRecent, chap)
             });
         }
     } catch (e) {
@@ -2993,16 +3059,20 @@ function markCurrentChatAsReady() {
 }
 
 bindSTEvent('CHAT_COMPLETED', 'chat_completed', () => {
-    setTimeout(markCurrentChatAsReady, 300);
+    scheduleMarkChatReady(300);
 });
-bindSTEvent('CHAT_CHANGED', 'chat_changed', () => {
+bindSTEvent('CHAT_LOADED', 'chat_loaded', () => {
+    scheduleMarkChatReady(300);
+});
+bindSTEvent('CHAT_CHANGED', 'chat_id_changed', () => {
     isChatReady = false;
     lastProcessedFingerprint = '';
+    scheduleMarkChatReady(400);
     setTimeout(() => updateExploreButtonUI(), 500);
 });
 
-if (typeof setTimeout === 'function' && typeof module === 'undefined') {
-    setTimeout(markCurrentChatAsReady, 1200);
+if (typeof window !== 'undefined' && typeof setTimeout === 'function') {
+    scheduleMarkChatReady(1200);
 }
 
 
@@ -3023,33 +3093,47 @@ bindSTEvent('GENERATION_STARTED', 'generation_started', async (type, _options, d
 });
 
 bindSTEvent('MESSAGE_DELETED', 'message_deleted', async () => {
-    if (!isChatReady) return;
+    if (!isChatReady) {
+        isChatReady = true;
+    }
     const context = getSTContext();
     if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
     await syncStateToFloor(context.chat.length - 1, 'delete', true);
 });
 
 bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
-    if (!isChatReady) return;
+    if (!isChatReady) {
+        isChatReady = true;
+    }
     const context = getSTContext();
     if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
     const lastIdx = context.chat.length - 1;
-    if (typeof mesId === 'number' && mesId !== lastIdx) return;
+    const parsedMesId = (typeof mesId === 'number') ? mesId : (typeof mesId === 'string' && /^\d+$/.test(mesId) ? parseInt(mesId, 10) : lastIdx);
+    if (parsedMesId !== lastIdx) return;
 
     const lastMsg = context.chat[lastIdx];
-    if (lastMsg) {
-        lastProcessedFingerprint = `${lastIdx}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
+    if (lastMsg && !lastMsg.is_user && extractMVUFromMessage(lastMsg)) {
+        lastProcessedFingerprint = buildMessageFingerprint(lastIdx, lastMsg);
+    } else {
+        lastProcessedFingerprint = '';
     }
     await syncStateToFloor(lastIdx, 'swipe_switch', true);
 });
 
 
 // --------------------------------------------------------------------
-// 4. 消息生成监听
+// 4. 消息生成监听（CHARACTER_MESSAGE_RENDERED + MESSAGE_RECEIVED/GENERATION_ENDED/MESSAGE_EDITED 兜底）
 // --------------------------------------------------------------------
-async function onEldoriaMessageRendered(messageId) {
+async function onEldoriaMessageRendered(messageId, forceReady = false) {
+    let prevFingerprint = lastProcessedFingerprint;
     try {
-        if (!isChatReady) {
+        if (forceReady) {
+            if (chatReadyTimer) {
+                clearTimeout(chatReadyTimer);
+                chatReadyTimer = null;
+            }
+            isChatReady = true;
+        } else if (!isChatReady) {
             return;
         }
 
@@ -3057,8 +3141,11 @@ async function onEldoriaMessageRendered(messageId) {
         if (!context || !context.chat || context.chat.length === 0) return;
 
         const chat = context.chat;
-        const msgIdx = (typeof messageId === 'number' && messageId >= 0 && messageId < chat.length)
+        const parsedId = (typeof messageId === 'number')
             ? messageId
+            : (typeof messageId === 'string' && /^\d+$/.test(messageId) ? parseInt(messageId, 10) : -1);
+        const msgIdx = (parsedId >= 0 && parsedId < chat.length)
+            ? parsedId
             : (chat.length - 1);
         if (msgIdx !== chat.length - 1) {
             return;
@@ -3067,7 +3154,7 @@ async function onEldoriaMessageRendered(messageId) {
         const lastMsg = chat[msgIdx];
         if (!lastMsg || lastMsg.is_user) return;
 
-        const currentFingerprint = `${msgIdx}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
+        const currentFingerprint = buildMessageFingerprint(msgIdx, lastMsg);
         if (currentFingerprint === lastProcessedFingerprint) {
             return;
         }
@@ -3078,6 +3165,7 @@ async function onEldoriaMessageRendered(messageId) {
             return;
         }
 
+        prevFingerprint = lastProcessedFingerprint;
         lastProcessedFingerprint = currentFingerprint;
 
         const vars = getEldoriaVars();
@@ -3094,6 +3182,7 @@ async function onEldoriaMessageRendered(messageId) {
         });
 
         const globalRecent = deriveGlobalRecentFromHistory(chat, msgIdx, outcome.vars.chapter);
+        outcome.vars.next_chapter_anchor = formatNextChapterAnchor(outcome.vars);
         outcome.vars.intimacy_global_recent = globalRecent;
         outcome.vars.intimacy_ledger = formatIntimacyLedger(outcome.vars.chapter, globalRecent);
         outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalRecent, outcome.vars.chapter);
@@ -3117,11 +3206,31 @@ async function onEldoriaMessageRendered(messageId) {
             console.log(`[Eldoria-MVU] 状态同步: 第${outcome.vars.chapter}章 | 进度:${outcome.vars.step}/${outcome.vars.max_step} | 模式:${outcome.vars.eldoria_explore_mode} | 探索:${outcome.vars.is_free_explore}`);
         }
     } catch (err) {
+        lastProcessedFingerprint = prevFingerprint;
         console.error('[Eldoria-MVU] 运行出错:', err);
     }
 }
 
-bindSTEvent('CHARACTER_MESSAGE_RENDERED', 'character_message_rendered', onEldoriaMessageRendered);
+bindSTEvent('CHARACTER_MESSAGE_RENDERED', 'character_message_rendered', (messageId) => {
+    onEldoriaMessageRendered(messageId, false);
+});
+bindSTEvent('MESSAGE_RECEIVED', 'message_received', (messageId) => {
+    onEldoriaMessageRendered(messageId, true);
+});
+bindSTEvent('GENERATION_ENDED', 'generation_ended', () => {
+    setTimeout(() => onEldoriaMessageRendered(undefined, true), 120);
+});
+bindSTEvent('MESSAGE_EDITED', 'message_edited', (messageId) => {
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+    const lastIdx = context.chat.length - 1;
+    const parsedId = (typeof messageId === 'number')
+        ? messageId
+        : (typeof messageId === 'string' && /^\d+$/.test(messageId) ? parseInt(messageId, 10) : lastIdx);
+    if (parsedId !== lastIdx) return;
+    lastProcessedFingerprint = '';
+    onEldoriaMessageRendered(lastIdx, true);
+});
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -3129,6 +3238,8 @@ if (typeof module !== 'undefined' && module.exports) {
         ELDORIA_PARTNER_ORDER,
         safeParseMVU,
         extractMVUFromMessage,
+        formatNextChapterAnchor,
+        buildMessageFingerprint,
         normalizeIntimacyActs,
         deriveGlobalRecentFromHistory,
         formatIntimacyLedger,

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 pack_state_machine.py — 将 nsfw_play_pool.json 同步嵌入 eldoria_state_machine.js
-并打包生成酒馆助手可导入脚本 JSON (output/酒馆助手脚本-Eldoria_StateMachine_v1.7.0.json)
+并打包生成酒馆助手可导入脚本 JSON (output/酒馆助手脚本-Eldoria_StateMachine_v1.7.1.json)
 
 用法：
     python scripts/pack_state_machine.py
@@ -16,7 +16,7 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 POOL_PATH = os.path.join(SCRIPT_DIR, "nsfw_play_pool.json")
 JS_PATH = os.path.join(SCRIPT_DIR, "eldoria_state_machine.js")
 TEMPLATE_JSON_PATH = os.path.join(PROJECT_DIR, "output", "酒馆助手脚本-Eldoria_StateMachine_v1.6.2.json")
-VERSION = "v1.7.0"
+VERSION = "v1.7.1"
 OUT_JSON_PATH = os.path.join(PROJECT_DIR, "output", f"酒馆助手脚本-Eldoria_StateMachine_{VERSION}.json")
 
 START_MARKER = "// <<<ELDORIA_NSFW_POOL_START>>>"
@@ -52,7 +52,9 @@ def main():
     shell["name"] = f"Eldoria_StateMachine_{VERSION}"
     shell["content"] = new_js_code
     shell.setdefault("data", {})
+    init_chapter = int(shell["data"].get("chapter", 1) or 1)
     shell["data"].pop("intimacy_recent_map", None)
+    shell["data"]["next_chapter_anchor"] = f"第{init_chapter + 1}章"
     shell["data"]["intimacy_global_recent"] = []
     shell["data"]["intimacy_ledger"] = ""
     shell["data"]["nsfw_play_hint"] = ""
