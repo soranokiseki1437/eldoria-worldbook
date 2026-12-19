@@ -1,4 +1,4 @@
-// 自动生成于: 2026-12-17T22:17:38.588159
+// 自动生成于: 2026-12-19T22:18:49.242661
 // 数据源: docs/story/*.TXT
 // 生成器: scripts/generate_chapter_browser.py
 
@@ -4013,7 +4013,7 @@ const EVENTS = [
   },
   {
     "id": "502",
-    "title": "医疗帐的屏风——听诊石下的静默脉搏",
+    "title": "医疗帐的隔帘——听诊石下的静默脉搏",
     "route": "shared",
     "chapter": "享受和掌控",
     "summary": "",

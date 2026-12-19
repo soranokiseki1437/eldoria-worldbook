@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+scripts/scan_part1_diseases.py — 第一部（Eldoria 大本营篇）专属去古风、隐性传染毒源与叙事病灶雷达
+
+设计目标：
+1. 融合第二部 scan_viridia_diseases.py + scan_classical_inversions.py + audit_gufeng_xiaosheng.py + audit_subtle_chinese.py
+   的全部去古风/中式度量衡/器物/话本/人设防线；
+2. 剔除第一部合法系统字段误报（爱意值、隐秘事件、背德事件、战术隐蔽、自由探索）；
+3. 合并旧 scripts/scan_narrative_diseases.py 的第一部专属病灶检查（打卡清单、干瘪NPC短对白、器官回避词）；
+4. 重点强化【红楼/旧白话隐性传染毒源】与【引号内古风台词】两级预警，防止酒馆跑文时被单点古风词带偏文风。
+"""
+
+import os
+import sys
+import glob
+import re
+import argparse
+from collections import Counter
+
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS_DIR = os.path.join(PROJECT_DIR, 'docs')
+STORY_DIR = os.path.join(DOCS_DIR, 'story')
+SCRIPTS2_DIR = os.path.join(PROJECT_DIR, 'scripts2')
+
+sys.path.insert(0, SCRIPTS2_DIR)
+import scan_viridia_diseases as svd
+import audit_gufeng_xiaosheng as agx
+
+# 第一部合法元数据/系统词（不按第二部跨体系污染误报）
+PART1_LEGIT_META = {'战术隐蔽', '爱意值', '隐秘事件', '背德事件'}
+
+# 第一部重点拦截：容易在酒馆里触发“一词染全篇”的红楼/旧白话/古偶隐性毒源词
+# 说明：部分已在 svd 中覆盖的词汇不重复计数，这里补全 svd 未覆盖的高危隐性种子词
+HIDDEN_CONTAGION_PATTERNS = [
+    ('由着', re.compile(r'由着')),
+    ('独立许是', re.compile(r'(?<![或也默允特准应赞])许是')),
+    ('红楼口语毒源(若还/怕是/分明/里头/当真/何曾/这般/倒是…得很)', re.compile(r'(?:若还|怕是|分明|里头|当真|何曾|这般|何必|颇为|颇有|退居次位|正席|次席|下流胚子|剑气|打量|沉沉(?!睡)|差事|一刻钟|欲根|分内之责|宽衣|娇啼|芳心|言毕|温驯|窗格|木格|倒是[^\n，。！？]{1,8}得很)')),
+    ('破壁元叙事(上一章/下一章/衔接下)', re.compile(r'(?:下一章|上一章|前章|后章|本章节|衔接下|承接上|后续章节|前文章节)')),
+    ('偏生', re.compile(r'偏生')),
+    ('怪道', re.compile(r'怪道')),
+    ('敢情', re.compile(r'敢情')),
+    ('好生', re.compile(r'好生(?!活|长|气)')),
+    ('兀自', re.compile(r'兀自')),
+    ('径自', re.compile(r'径自')),
+    ('怎的', re.compile(r'怎的')),
+    ('怎生', re.compile(r'怎生')),
+    ('莫不是', re.compile(r'莫不是')),
+    ('若是', re.compile(r'若是')),
+    ('若非', re.compile(r'若非')),
+    ('罢了', re.compile(r'罢了')),
+    ('作罢', re.compile(r'作罢')),
+    ('作甚', re.compile(r'作甚')),
+    ('何须', re.compile(r'何须')),
+    ('岂敢', re.compile(r'岂敢')),
+    ('岂非', re.compile(r'岂非')),
+    ('岂不', re.compile(r'岂不')),
+    ('说不得', re.compile(r'说不得')),
+    ('少不得', re.compile(r'少不得')),
+    ('着恼', re.compile(r'着恼')),
+    ('羞臊', re.compile(r'羞臊')),
+    ('瞧见', re.compile(r'瞧见')),
+    ('瞧着', re.compile(r'瞧着')),
+    ('心下', re.compile(r'心下')),
+    ('衣衫', re.compile(r'衣衫')),
+    ('被褥', re.compile(r'被褥')),
+    ('俏脸/香肩/玉颈/粉颈/秀眉/莲足/朱唇/青丝', re.compile(r'(?:香肩|玉颈|粉颈|秀眉|柳眉|莲足|朱唇|眼波|垂眸|抬眸|闭眸|眸子)')),
+    ('古风半文言虚词(已然/未曾/唯有/唯余/方才/悄然/不曾/皆是/便是/却是/竟是/尽是/陡然)', re.compile(r'(?:已然|未曾|唯有|唯余|方才|悄然|不曾|皆是|便是|却是|竟是|尽是|陡然|多时)')),
+    ('评书量词(一记/两记/三记)', re.compile(r'[一二两三]记')),
+    ('说书引语(XX道：)', re.compile(r'(?:低声|轻声|柔声|沉声|冷声|微|轻|低|冷|苦|笑|问|答|应|叹|哼|唤|说|追问)道(?=[：:"“])')),
+    ('片刻', re.compile(r'片刻')),
+    ('承欢/交欢/云雨/春潮/旖旎', re.compile(r'(?:承欢|交欢|云雨|春潮|旖旎)')),
+]
+
+# 引号内古风台词专项正则（权重最高：大纲台词带古风，酒馆输出 100% 变古风）
+QUOTE_RE = re.compile(r'[“「"]([^”」"\n]+)[”」"]')
+DIALOGUE_GUFENG_RE = re.compile(
+    r'(?:由着|(?<![或也默允特准应赞])许是|此等|这等|休想|休要|休得|莫要|岂敢|岂料|岂不|何须|且慢|赐教|失礼了|多有得罪|承让|敢问|在下|老夫|本座|尔等|汝等|姑娘|小女子|奴家|侍奉|服侍|伺候|饶命|讨饶|实不相瞒|所言极是|大恩|求之不得|言重了|无妨|无碍|罢了|甚好|尚可|未曾|已然|方才|此刻|片刻|良久|莫非|若是|若非|纵使|何如|安好|无恙|相赠|此番|些许|颇为|甚是|莫不是|偏生|怎的|说不得|少不得|自个儿|便是|却是|竟是)'
+)
+
+# 第一部专属：性器官回避词（仅检测作为名词回避时明显违规的词）
+EVASIVE_ORGAN_RE = re.compile(r'(?:私处|幽秘|尖核)')
+
+# 第一部专属：旧 scan_narrative_diseases 规则
+META_CHECKLIST_RE = re.compile(r'先是(?:足|脚|手|胸|口|嘴|阴|穴|舌).*?然后')
+TASK_CL_RE = re.compile(r'(?:轮换上场|轮番服务|前置步骤|差嘴|差口)')
+
+
+def audit_part1_file(filepath):
+    rel = os.path.relpath(filepath, PROJECT_DIR)
+    with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+        lines = f.readlines()
+
+    findings = []
+    seen = set()
+
+    def add(cat, desc):
+        key = (cat, desc)
+        if key not in seen:
+            seen.add(key)
+            findings.append((cat, desc))
+
+    # 1. 复用第二部 svd 审计（过滤第一部合法元数据误报）
+    _, svd_issues = svd.audit_file(filepath)
+    for itype, idesc in svd_issues:
+        m = re.search(r"'([^']+)'", idesc)
+        w = m.group(1) if m else ''
+        if itype == '【第一部字段/内容污染】' and w in PART1_LEGIT_META:
+            continue
+        add(itype, idesc)
+
+    # 2. 补充第一部专属：隐性红楼/旧白话毒源 + 引号内古风台词 + 打卡/回避词
+    in_zhanyouyu = False
+    for idx, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if not stripped:
+            in_zhanyouyu = False
+            continue
+        if in_zhanyouyu and line.startswith((' ', '\t', '-')):
+            add('【元数据残留】', f'行 {idx}: 占有欲确认字段应保持清空 -> {stripped[:60]}')
+            continue
+        else:
+            in_zhanyouyu = False
+        if stripped.startswith(('ID:', '阶段:', '解锁:', '依赖:', '前置:', '分支:', '触发:', '主要人物:', '涉及地点:', '性行为等级:', '自由探索:', '爱意值:', '占有欲确认:')):
+            if stripped.startswith('占有欲确认:'):
+                if len(stripped.split(':', 1)[1].strip()) > 0:
+                    add('【元数据残留】', f'行 {idx}: 占有欲确认字段应保持清空 -> {stripped[:60]}')
+                else:
+                    in_zhanyouyu = True
+            continue
+
+        # 2.1 隐性传染毒源
+        for label, pat in HIDDEN_CONTAGION_PATTERNS:
+            for m in pat.finditer(line):
+                word = m.group(0)
+                if word == '一记' and '记' not in word:
+                    continue
+                add('【红楼/旧白话隐性毒源】', f"行 {idx}: 发现 '{word}' ({label}) -> {stripped[:60]}")
+
+        # 2.2 古风小生专项（放行合理现代词如“请教”）
+        for raw_pat, pat in agx.compiled_patterns:
+            m = pat.search(line)
+            if m:
+                matched = m.group(0)
+                if matched in ('请教', '借过', '打扰各位', '讨教'):
+                    continue
+                if matched == '小生' and '小生命' in line:
+                    continue
+                if matched == '烦劳' and '麻烦劳' in line:
+                    continue
+                add('【古风小生嫌疑】', f"行 {idx}: 发现 '{matched}' -> {stripped[:60]}")
+
+        # 2.3 引号内古风台词（最高优先级！）
+        for qm in QUOTE_RE.finditer(line):
+            q = qm.group(1)
+            for dm in DIALOGUE_GUFENG_RE.finditer(q):
+                w = dm.group(0)
+                if w == '在下' and re.search(r'在下(?:面|方|午|一|次|城|层|雨|雪|边|头)', q):
+                    continue
+                add('【高危·台词古风传染源】', f"行 {idx}: 台词含 '{w}' -> “{q[:55]}”")
+
+        # 2.4 第一部专属叙事/器官回避检查
+        m_ev = EVASIVE_ORGAN_RE.search(line)
+        if m_ev:
+            add('【器官回避违规】', f"行 {idx}: 发现回避词 '{m_ev.group(0)}' -> {stripped[:60]}")
+        m_mc = META_CHECKLIST_RE.search(line)
+        if m_mc:
+            add('【元叙事打卡清单】', f"行 {idx}: {m_mc.group(0)[:40]}")
+        m_tc = TASK_CL_RE.search(line)
+        if m_tc:
+            add('【机械打卡词】', f"行 {idx}: 发现 '{m_tc.group(0)}' -> {stripped[:60]}")
+
+    return rel, findings
+
+
+def main():
+    parser = argparse.ArgumentParser(description='第一部专属去古风与隐性毒源扫描雷达')
+    parser.add_argument('--file', type=str, help='扫描单个文件')
+    parser.add_argument('--include-docs', action='store_true', help='同时扫描 docs/ 下非 story 设定卡')
+    parser.add_argument('--summary', action='store_true', help='仅输出汇总统计与Top重灾区（不打印全部明细）')
+    parser.add_argument('--dialogue-only', action='store_true', help='仅输出高危台词古风传染源明细')
+    parser.add_argument('--range', type=str, help='按章节号范围过滤，例如 1-460 或 461-937')
+    args = parser.parse_args()
+
+    if args.file:
+        rel, issues = audit_part1_file(os.path.abspath(args.file))
+        if issues:
+            print(f'文件 {rel} 发现 {len(issues)} 处问题：')
+            for cat, desc in issues:
+                print(f'  - {cat} {desc}')
+            sys.exit(1)
+        else:
+            print(f'文件 {rel} 纯度 100%，无违规项。')
+            sys.exit(0)
+
+    if args.include_docs:
+        all_files = sorted(glob.glob(os.path.join(DOCS_DIR, '**', '*.TXT'), recursive=True))
+    else:
+        all_files = sorted(glob.glob(os.path.join(STORY_DIR, '**', '*.TXT'), recursive=True))
+
+    target_files = [f for f in all_files if not os.path.basename(f).startswith('_')]
+
+    if args.range:
+        lo, hi = map(int, args.range.split('-'))
+        filtered = []
+        for f in target_files:
+            m = re.match(r'^(\d+)[：:_]', os.path.basename(f))
+            if m and lo <= int(m.group(1)) <= hi:
+                filtered.append(f)
+        target_files = filtered
+
+    by_cat = Counter()
+    by_word = Counter()
+    hit_files = []
+    dialogue_list = []
+
+    for fp in target_files:
+        rel, issues = audit_part1_file(fp)
+        if args.dialogue_only:
+            issues = [x for x in issues if x[0] == '【高危·台词古风传染源】']
+        if issues:
+            hit_files.append((len(issues), rel, issues))
+            for cat, desc in issues:
+                by_cat[cat] += 1
+                m = re.search(r"'([^']+)'", desc)
+                w = m.group(1) if m else cat
+                by_word[(cat, w)] += 1
+                if cat == '【高危·台词古风传染源】':
+                    dialogue_list.append((rel, desc))
+
+    total_issues = sum(by_cat.values())
+    print('=' * 70)
+    print(' 第一部（Eldoria 大本营篇）专属去古风与隐性毒源透视雷达')
+    print(f' 扫描文件: {len(target_files)} 篇 | 命中文件: {len(hit_files)} 篇 | 异常总计: {total_issues} 处')
+    print('=' * 70)
+
+    print('\n--- 按违规大类分布 ---')
+    for cat, cnt in by_cat.most_common():
+        print(f'  {cnt:5d} | {cat}')
+
+    if args.dialogue_only:
+        print(f'\n--- 高危台词古风传染源明细 ({len(dialogue_list)} 处) ---')
+        for rel, desc in dialogue_list:
+            print(f'  [{rel}] {desc}')
+    elif args.summary:
+        print('\n--- Top 35 高频剩余词 ---')
+        for (cat, w), cnt in by_word.most_common(35):
+            print(f'  {cnt:4d} | {cat} | {w}')
+        print('\n--- Top 15 重灾区文件 ---')
+        for cnt, rel, _ in sorted(hit_files, reverse=True)[:15]:
+            print(f'  {cnt:3d} 处 | {rel}')
+    else:
+        for cnt, rel, issues in hit_files:
+            print(f'\n文件: {rel} ({cnt} 处)')
+            for cat, desc in issues:
+                print(f'  - {cat} {desc}')
+
+    sys.exit(1 if total_issues > 0 else 0)
+
+
+if __name__ == '__main__':
+    main()
