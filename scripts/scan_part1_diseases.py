@@ -198,6 +198,10 @@ def audit_part1_file(filepath):
                 if '喉结' in seg and any(f in seg for f in FEMALE_NAMES) and not any(m in seg for m in MALE_NAMES):
                     add('【生理硬伤·女性喉结】', f"行 {idx}: 女性角色误用 '喉结' -> {seg.strip()[:60]}")
 
+        # 2.6 亚尔缇娜代号滥用防线（除“代号黑兔”外，严禁旁白或同伴以“黑兔”指代亚尔缇娜）
+        if re.search(r'(?<!代号)黑兔', line):
+            add('【称谓违规·亚尔缇娜代号滥用】', f"行 {idx}: 旁白/同伴严禁使用代号 '黑兔'，应改为本名亚尔缇娜/亚尔 -> {stripped[:60]}")
+
     return rel, findings
 
 
