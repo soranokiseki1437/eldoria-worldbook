@@ -84,14 +84,15 @@ class SerialAPIClient:
             if elapsed < self.delay:
                 time.sleep(self.delay - elapsed)
 
-    def chat(self, system_prompt, user_prompt, temperature=0.3, max_retries=3):
+    def chat(self, system_prompt, user_prompt, temperature=0.3, max_retries=3, model_override=None):
+        use_model = model_override or self.model
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
         payload = json.dumps(
             {
-                "model": self.model,
+                "model": use_model,
                 "messages": messages,
                 "temperature": temperature,
                 "stream": self.use_stream,
@@ -360,11 +361,15 @@ def validate_candidate(orig_text, cand_text, orig_filepath):
     return errors
 
 
-def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False):
+def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_model=None):
     rel = os.path.relpath(filepath, PROJECT_DIR)
     orig_text = read_text(filepath)
     _, orig_issues = sp1.audit_part1_file(filepath)
     entity_ctx = build_entity_context(orig_text)
+
+    # 中低复杂度任务（命中 <= 4 且篇幅 <= 2200 字）自动分流至轻量模型（假流式-pg-gemini-helium），重灾长章走主力 neon
+    is_simple = bool(light_model) and len(orig_issues) <= 4 and len(orig_text) <= 2200
+    first_model = light_model if is_simple else None
 
     radar_summary = "\n".join(f"  - {c} {d}" for c, d in orig_issues) if orig_issues else "  (无雷达报错，请重点做白话脱水与隐性古风排查)"
 
@@ -381,13 +386,13 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False):
 【待重构原文】
 {orig_text}
 """
-    print(f"\n▶ [Polish] {rel} (原 {len(orig_text)} 字 | 雷达命中 {len(orig_issues)} 处)")
+    print(f"\n▶ [Polish] {rel} (原 {len(orig_text)} 字 | 雷达命中 {len(orig_issues)} 处 | 模型={first_model or client.model})")
 
     cand = None
     last_errors = []
     for rnd in range(max_fix_rounds + 1):
         if rnd == 0:
-            raw, dt = client.chat(SYSTEM_BASE, user_prompt, temperature=0.35)
+            raw, dt = client.chat(SYSTEM_BASE, user_prompt, temperature=0.35, model_override=first_model)
         else:
             err_block = "\n".join(f"  {i+1}. {e}" for i, e in enumerate(last_errors))
             fix_prompt = f"""你刚才输出的改写版本未通过自动化硬校验，请精准修复以下全部问题，并重新输出完整的 `.TXT` 文件纯文本（从 `ID:` 到 `核心:`，不要输出任何额外说明或代码块围栏）：
@@ -401,7 +406,9 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False):
 【你上一轮输出的待修正稿】
 {cand}
 """
-            raw, dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.2)
+            # 少量报错（<=2条）二轮微修优先用轻量模型省额度
+            fix_model = light_model if (light_model and len(last_errors) <= 2) else None
+            raw, dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.2, model_override=fix_model)
 
         cand = strip_code_fences(raw)
         last_errors = validate_candidate(orig_text, cand, filepath)
@@ -439,7 +446,7 @@ def parse_json_from_text(text):
     return json.loads(t)
 
 
-def review_one_file(client, filepath, auto_fix=True, dry_run=False):
+def review_one_file(client, filepath, auto_fix=True, dry_run=False, light_model=None):
     rel = os.path.relpath(filepath, PROJECT_DIR)
     cur_text = read_text(filepath)
     entity_ctx = build_entity_context(cur_text)
@@ -508,14 +515,16 @@ def review_one_file(client, filepath, auto_fix=True, dry_run=False):
         cand = cur_text
         last_errs = []
         for rnd in range(2):
+            fix_model = light_model if (light_model and len(issues) <= 2) else None
             if rnd == 0:
-                f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.25)
+                f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.25, model_override=fix_model)
             else:
                 eb = "\n".join(f"  {i+1}. {e}" for i, e in enumerate(last_errs))
                 f_raw, f_dt = client.chat(
                     SYSTEM_BASE,
                     f"上一轮定向返工未通过硬校验，请修复以下报错并重新输出完整 `.TXT`（不要代码块围栏）：\n{eb}\n\n【上一轮输出】\n{cand}",
                     temperature=0.15,
+                    model_override=light_model if (light_model and len(last_errs) <= 2) else None,
                 )
             cand = strip_code_fences(f_raw)
             last_errs = validate_candidate(cur_text, cand, filepath)
@@ -568,19 +577,22 @@ def main():
     parser.add_argument("--files", nargs="+", help="指定具体文件路径（相对项目根或绝对路径）")
     parser.add_argument("--only-hits", action="store_true", help="仅处理 scan_part1_diseases.py 命中的文件")
     parser.add_argument("--limit", type=int, default=0, help="最多处理前 N 篇（0=不限）")
-    parser.add_argument("--model", type=str, default=None, help="覆盖模型名（默认读取酒馆当前 custom_model）")
+    parser.add_argument("--model", type=str, default=None, help="覆盖主力模型名（默认读取酒馆当前 custom_model）")
+    parser.add_argument("--light-model", type=str, default="假流式-pg-gemini-helium", help="简单任务分流用的轻量模型名（设为空字符串禁用）")
     parser.add_argument("--delay", type=float, default=5.0, help="串行请求冷却秒数（默认 5.0）")
     parser.add_argument("--timeout", type=int, default=240, help="单次请求超时秒数（默认 240）")
     parser.add_argument("--no-stream", action="store_true", help="禁用 SSE 流式解析")
     parser.add_argument("--dry-run", action="store_true", help="试跑校验但不写回原文件")
     parser.add_argument("--state-file", type=str, default=None, help="断点续跑进度文件路径（自动跳过已成功篇目）")
+    parser.add_argument("--stop-file", type=str, default=None, help="优雅停止标志文件：若存在则在当前单篇完成后立即退出")
     parser.add_argument("--report-out", type=str, default=None, help="输出汇总 JSON 报告路径（含新挖禁词与失败列表）")
     args = parser.parse_args()
 
     endpoint, model, api_key = load_st_api_config(model_override=args.model)
+    light_model = (args.light_model or "").strip() or None
     print("=" * 70)
     print(f" 第一部大纲酒馆 API 严格串行作业 | 模式={args.mode} | 冷却={args.delay}s")
-    print(f" 端点={endpoint} | 模型={model} | 流式={'关' if args.no_stream else '开'}")
+    print(f" 端点={endpoint} | 主力={model} | 轻量={light_model or '关闭'} | 流式={'关' if args.no_stream else '开'}")
     print("=" * 70)
 
     targets = collect_targets(args)
@@ -610,6 +622,9 @@ def main():
     all_new_terms = list(state.get("new_gufeng_terms", []))
 
     for idx, fp in enumerate(targets, 1):
+        if args.stop_file and os.path.exists(args.stop_file):
+            print(f"\n🛑 检测到优雅停止标志文件 {args.stop_file}，在发起新请求前安全退出。")
+            break
         rel = os.path.relpath(fp, PROJECT_DIR)
         print(f"\n[{idx}/{len(targets)}] ─────────────────────────────────────────────")
         if args.mode in ("polish", "both"):
@@ -617,7 +632,7 @@ def main():
                 print(f"⏭️ [Polish] 已在断点记录中完成，跳过: {rel}")
                 ok_polish.append(rel)
             else:
-                ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run)
+                ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
                 if ok:
                     ok_polish.append(rel)
                     state["polish_done"].append(rel)
@@ -633,7 +648,7 @@ def main():
                 print(f"⏭️ [Review] 已在断点记录中完成，跳过: {rel}")
                 ok_review.append(rel)
             else:
-                ok, issues, new_terms = review_one_file(client, fp, auto_fix=True, dry_run=args.dry_run)
+                ok, issues, new_terms = review_one_file(client, fp, auto_fix=True, dry_run=args.dry_run, light_model=light_model)
                 all_new_terms.extend(new_terms)
                 state["new_gufeng_terms"] = sorted(set(all_new_terms))
                 if ok:
