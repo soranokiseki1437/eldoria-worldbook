@@ -1,0 +1,2569 @@
+{
+  "schema_version": 1,
+  "description": "TavernDB-ACU 纪要按日压缩台账（已登记的 AM 编码在后续运行中自动跳过，不再重复压缩）",
+  "compressed_codes": {
+    "AM0001": {
+      "day": "3471-11-02",
+      "span": "3471-11-02 14:15 ~ 3471-11-03 00:25",
+      "source_codes": [
+        "AM0001",
+        "AM0002"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0001"
+    },
+    "AM0002": {
+      "day": "3471-11-03",
+      "span": "3471-11-03 09:30 ~ 3471-11-03 10:25",
+      "source_codes": [
+        "AM0003",
+        "AM0004",
+        "AM0005",
+        "AM0006",
+        "AM0007"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0003"
+    },
+    "AM0003": {
+      "day": "3471-11-03",
+      "span": "3471-11-03 10:25 ~ 3471-11-03 18:45",
+      "source_codes": [
+        "AM0008",
+        "AM0009",
+        "AM0010",
+        "AM0011",
+        "AM0012"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0008"
+    },
+    "AM0004": {
+      "day": "3471-11-03",
+      "span": "3471-11-03 18:45 ~ 3471-11-03 19:35",
+      "source_codes": [
+        "AM0013",
+        "AM0014",
+        "AM0015",
+        "AM0016",
+        "AM0017"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0013"
+    },
+    "AM0005": {
+      "day": "3471-11-03",
+      "span": "3471-11-03 19:30 ~ 3471-11-03 20:10",
+      "source_codes": [
+        "AM0018",
+        "AM0019",
+        "AM0020",
+        "AM0021",
+        "AM0022"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0018"
+    },
+    "AM0006": {
+      "day": "3471-11-03",
+      "span": "3471-11-03 20:10 ~ 3471-11-04 07:15",
+      "source_codes": [
+        "AM0023",
+        "AM0024"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0023"
+    },
+    "AM0008": {
+      "day": "3471-11-05",
+      "span": "3471-11-05 05:30 ~ 3471-11-06 06:30",
+      "source_codes": [
+        "AM0026",
+        "AM0027",
+        "AM0028",
+        "AM0029"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0026"
+    },
+    "AM0009": {
+      "day": "3471-11-06",
+      "span": "3471-11-06 06:30 ~ 3471-11-06 20:30",
+      "source_codes": [
+        "AM0030",
+        "AM0031",
+        "AM0032",
+        "AM0033",
+        "AM0034"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0030"
+    },
+    "AM0010": {
+      "day": "3471-11-06",
+      "span": "3471-11-06 20:30 ~ 3471-11-06 21:10",
+      "source_codes": [
+        "AM0035",
+        "AM0036",
+        "AM0037",
+        "AM0038",
+        "AM0039"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0035"
+    },
+    "AM0011": {
+      "day": "3471-11-06",
+      "span": "3471-11-06 21:10 ~ 3471-11-06 21:55",
+      "source_codes": [
+        "AM0040",
+        "AM0041",
+        "AM0042",
+        "AM0043"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0040"
+    },
+    "AM0012": {
+      "day": "3471-11-07",
+      "span": "3471-11-07 07:00 ~ 3471-11-07 09:35",
+      "source_codes": [
+        "AM0044",
+        "AM0045",
+        "AM0046",
+        "AM0047",
+        "AM0048"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0044"
+    },
+    "AM0013": {
+      "day": "3471-11-07",
+      "span": "3471-11-07 09:35 ~ 3471-11-07 14:00",
+      "source_codes": [
+        "AM0049",
+        "AM0050",
+        "AM0051",
+        "AM0052",
+        "AM0053"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0049"
+    },
+    "AM0014": {
+      "day": "3471-11-07",
+      "span": "3471-11-07 14:00 ~ 3471-11-08 07:00",
+      "source_codes": [
+        "AM0054",
+        "AM0055"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0054"
+    },
+    "AM0015": {
+      "day": "3471-11-08",
+      "span": "3471-11-08 09:00 ~ 3471-11-09 07:00",
+      "source_codes": [
+        "AM0056",
+        "AM0057",
+        "AM0058",
+        "AM0059"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0056"
+    },
+    "AM0016": {
+      "day": "3471-11-09",
+      "span": "3471-11-09 07:00 ~ 3471-11-09 09:30",
+      "source_codes": [
+        "AM0060",
+        "AM0061",
+        "AM0062",
+        "AM0063",
+        "AM0064"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0060"
+    },
+    "AM0017": {
+      "day": "3471-11-09",
+      "span": "3471-11-09 09:30 ~ 3471-11-11 07:15",
+      "source_codes": [
+        "AM0065",
+        "AM0066"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0065"
+    },
+    "AM0018": {
+      "day": "3471-11-11",
+      "span": "3471-11-11 07:15 ~ 3471-11-11 23:25",
+      "source_codes": [
+        "AM0067",
+        "AM0068",
+        "AM0069"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0067"
+    },
+    "AM0019": {
+      "day": "3471-11-12",
+      "span": "3471-11-12 14:00 ~ 3471-11-12 15:25",
+      "source_codes": [
+        "AM0070",
+        "AM0071",
+        "AM0072",
+        "AM0073",
+        "AM0074"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0070"
+    },
+    "AM0020": {
+      "day": "3471-11-12",
+      "span": "3471-11-12 15:15 ~ 3471-11-12 18:25",
+      "source_codes": [
+        "AM0075",
+        "AM0076",
+        "AM0077",
+        "AM0078",
+        "AM0079"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0075"
+    },
+    "AM0021": {
+      "day": "3471-11-12",
+      "span": "3471-11-12 18:25 ~ 3471-11-14 16:00",
+      "source_codes": [
+        "AM0080",
+        "AM0081",
+        "AM0082"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0080"
+    },
+    "AM0022": {
+      "day": "3471-11-14",
+      "span": "3471-11-14 16:00 ~ 3471-11-15 10:20",
+      "source_codes": [
+        "AM0083",
+        "AM0084",
+        "AM0085"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0083"
+    },
+    "AM0023": {
+      "day": "3471-11-15",
+      "span": "3471-11-15 10:20 ~ 3471-11-15 23:55",
+      "source_codes": [
+        "AM0086",
+        "AM0087",
+        "AM0088",
+        "AM0089",
+        "AM0090"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0086"
+    },
+    "AM0025": {
+      "day": "3471-11-16",
+      "span": "3471-11-16 00:01 ~ 3471-11-16 00:45",
+      "source_codes": [
+        "AM0092",
+        "AM0093",
+        "AM0094",
+        "AM0095",
+        "AM0096"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0092"
+    },
+    "AM0026": {
+      "day": "3471-11-16",
+      "span": "3471-11-16 00:45 ~ 3471-11-16 12:00",
+      "source_codes": [
+        "AM0097",
+        "AM0098",
+        "AM0099",
+        "AM0100",
+        "AM0101"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0097"
+    },
+    "AM0027": {
+      "day": "3471-11-16",
+      "span": "3471-11-16 12:00 ~ 3471-11-17 06:30",
+      "source_codes": [
+        "AM0102",
+        "AM0103",
+        "AM0104"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0102"
+    },
+    "AM0028": {
+      "day": "3471-11-17",
+      "span": "3471-11-17 06:15 ~ 3471-11-18 06:15",
+      "source_codes": [
+        "AM0105",
+        "AM0106",
+        "AM0107",
+        "AM0108",
+        "AM0109"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0105"
+    },
+    "AM0029": {
+      "day": "3471-11-17",
+      "span": "3471-11-17 07:30 ~ 3471-11-17 08:40",
+      "source_codes": [
+        "AM0110",
+        "AM0111",
+        "AM0112",
+        "AM0113",
+        "AM0114"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0110"
+    },
+    "AM0030": {
+      "day": "3471-11-17",
+      "span": "3471-11-17 08:30 ~ 3471-11-17 10:05",
+      "source_codes": [
+        "AM0115",
+        "AM0116",
+        "AM0117",
+        "AM0118",
+        "AM0119"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0115"
+    },
+    "AM0031": {
+      "day": "3471-11-17",
+      "span": "3471-11-17 10:05 ~ 3471-11-17 14:00",
+      "source_codes": [
+        "AM0120",
+        "AM0121",
+        "AM0122",
+        "AM0123",
+        "AM0124"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0120"
+    },
+    "AM0032": {
+      "day": "3471-11-17",
+      "span": "3471-11-17 13:40 ~ 3471-11-17 19:45",
+      "source_codes": [
+        "AM0125",
+        "AM0126",
+        "AM0127"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0125"
+    },
+    "AM0063": {
+      "day": "3471-11-19",
+      "span": "3471-11-19 07:15 ~ 3471-11-23 14:30",
+      "source_codes": [
+        "AM0158",
+        "AM0159",
+        "AM0160"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0158"
+    },
+    "AM0064": {
+      "day": "3471-11-23",
+      "span": "3471-11-23 14:30 ~ 3471-11-23 21:30",
+      "source_codes": [
+        "AM0161",
+        "AM0162",
+        "AM0163",
+        "AM0164",
+        "AM0165"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0161"
+    },
+    "AM0065": {
+      "day": "3471-11-23",
+      "span": "3471-11-23 21:30 ~ 3471-11-24 07:10",
+      "source_codes": [
+        "AM0166",
+        "AM0167",
+        "AM0168"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0166"
+    },
+    "AM0066": {
+      "day": "3471-11-24",
+      "span": "3471-11-24 07:10 ~ 3471-11-24 17:45",
+      "source_codes": [
+        "AM0169",
+        "AM0170",
+        "AM0171",
+        "AM0172",
+        "AM0173"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0169"
+    },
+    "AM0067": {
+      "day": "3471-11-24",
+      "span": "3471-11-24 17:40 ~ 3471-11-24 23:15",
+      "source_codes": [
+        "AM0174",
+        "AM0175",
+        "AM0176",
+        "AM0177",
+        "AM0178"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0174"
+    },
+    "AM0068": {
+      "day": "3471-11-25",
+      "span": "3471-11-25 17:30 ~ 3471-11-25 23:10",
+      "source_codes": [
+        "AM0179",
+        "AM0180"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0179"
+    },
+    "AM0069": {
+      "day": "3471-11-26",
+      "span": "3471-11-26 18:00 ~ 3471-11-26 19:25",
+      "source_codes": [
+        "AM0181",
+        "AM0182",
+        "AM0183",
+        "AM0184",
+        "AM0185"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0181"
+    },
+    "AM0070": {
+      "day": "3471-11-26",
+      "span": "3471-11-26 19:25 ~ 3471-11-26 20:05",
+      "source_codes": [
+        "AM0186",
+        "AM0187",
+        "AM0188",
+        "AM0189",
+        "AM0190"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0186"
+    },
+    "AM0071": {
+      "day": "3471-11-26",
+      "span": "3471-11-26 19:42 ~ 3471-11-26 20:40",
+      "source_codes": [
+        "AM0191",
+        "AM0192",
+        "AM0193",
+        "AM0194",
+        "AM0195"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0191"
+    },
+    "AM0072": {
+      "day": "3471-11-26",
+      "span": "3471-11-26 20:32 ~ 3471-11-27 13:15",
+      "source_codes": [
+        "AM0196",
+        "AM0197",
+        "AM0198",
+        "AM0199"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0196"
+    },
+    "AM0073": {
+      "day": "3471-11-27",
+      "span": "3471-11-27 07:30 ~ 3471-11-27 13:50",
+      "source_codes": [
+        "AM0200",
+        "AM0201",
+        "AM0202",
+        "AM0203",
+        "AM0204"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0200"
+    },
+    "AM0074": {
+      "day": "3471-11-27",
+      "span": "3471-11-27 13:50 ~ 3471-11-27 18:30",
+      "source_codes": [
+        "AM0205",
+        "AM0206",
+        "AM0207",
+        "AM0208",
+        "AM0209"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0205"
+    },
+    "AM0076": {
+      "day": "3471-11-28",
+      "span": "3471-11-28 07:00 ~ 3471-11-28 08:35",
+      "source_codes": [
+        "AM0211",
+        "AM0212",
+        "AM0213",
+        "AM0214",
+        "AM0215"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0211"
+    },
+    "AM0078": {
+      "day": "3471-12-16",
+      "span": "3471-12-16 20:30 ~ 3471-12-16 22:15",
+      "source_codes": [
+        "AM0217",
+        "AM0218",
+        "AM0219",
+        "AM0220",
+        "AM0221"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0217"
+    },
+    "AM0079": {
+      "day": "3471-12-16",
+      "span": "3471-12-16 22:15 ~ 3471-12-17 18:10",
+      "source_codes": [
+        "AM0222",
+        "AM0223",
+        "AM0224"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0222"
+    },
+    "AM0080": {
+      "day": "3471-12-17",
+      "span": "3471-12-17 18:10 ~ 3471-12-17 23:40",
+      "source_codes": [
+        "AM0225",
+        "AM0226",
+        "AM0227",
+        "AM0228",
+        "AM0229"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0225"
+    },
+    "AM0082": {
+      "day": "3471-12-18",
+      "span": "3471-12-18 07:15 ~ 3471-12-18 08:05",
+      "source_codes": [
+        "AM0231",
+        "AM0232",
+        "AM0233",
+        "AM0234",
+        "AM0235"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0231"
+    },
+    "AM0083": {
+      "day": "3471-12-18",
+      "span": "3471-12-18 08:05 ~ 3471-12-18 09:10",
+      "source_codes": [
+        "AM0236",
+        "AM0237",
+        "AM0238",
+        "AM0239",
+        "AM0240"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0236"
+    },
+    "AM0084": {
+      "day": "3471-12-18",
+      "span": "3471-12-18 08:50 ~ 3471-12-18 13:45",
+      "source_codes": [
+        "AM0241",
+        "AM0242",
+        "AM0243",
+        "AM0244",
+        "AM0245"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0241"
+    },
+    "AM0085": {
+      "day": "3471-12-18",
+      "span": "3471-12-18 13:45 ~ 3471-12-18 15:05",
+      "source_codes": [
+        "AM0246",
+        "AM0247",
+        "AM0248",
+        "AM0249",
+        "AM0250"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0246"
+    },
+    "AM0086": {
+      "day": "3471-12-18",
+      "span": "3471-12-18 14:45 ~ 3471-12-18 22:55",
+      "source_codes": [
+        "AM0251",
+        "AM0252",
+        "AM0253",
+        "AM0254",
+        "AM0255"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0251"
+    },
+    "AM0087": {
+      "day": "3471-12-18",
+      "span": "3471-12-18 22:55 ~ 3471-12-19 07:15",
+      "source_codes": [
+        "AM0256",
+        "AM0257",
+        "AM0258"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0256"
+    },
+    "AM0088": {
+      "day": "3471-12-19",
+      "span": "3471-12-19 07:15 ~ 3471-12-20 02:15",
+      "source_codes": [
+        "AM0259",
+        "AM0260",
+        "AM0261",
+        "AM0262"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0259"
+    },
+    "AM0091": {
+      "day": "3472-01-07",
+      "span": "3472-01-07 18:15 ~ 3472-01-08 06:15",
+      "source_codes": [
+        "AM0265",
+        "AM0266",
+        "AM0267"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0265"
+    },
+    "AM0092": {
+      "day": "3472-01-08",
+      "span": "3472-01-08 06:15 ~ 3472-01-08 10:55",
+      "source_codes": [
+        "AM0268",
+        "AM0269",
+        "AM0270",
+        "AM0271",
+        "AM0272"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0268"
+    },
+    "AM0093": {
+      "day": "3472-01-08",
+      "span": "3472-01-08 10:55 ~ 3472-01-09 06:30",
+      "source_codes": [
+        "AM0273",
+        "AM0274"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0273"
+    },
+    "AM0094": {
+      "day": "3472-01-09",
+      "span": "3472-01-09 06:30 ~ 3472-01-09 20:10",
+      "source_codes": [
+        "AM0275",
+        "AM0276",
+        "AM0277",
+        "AM0278",
+        "AM0279"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0275"
+    },
+    "AM0095": {
+      "day": "3472-01-10",
+      "span": "3472-01-10 07:15 ~ 3472-01-10 08:55",
+      "source_codes": [
+        "AM0280",
+        "AM0281",
+        "AM0282",
+        "AM0283",
+        "AM0284"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0280"
+    },
+    "AM0096": {
+      "day": "3472-01-10",
+      "span": "3472-01-10 08:55 ~ 3472-01-10 13:30",
+      "source_codes": [
+        "AM0285",
+        "AM0286",
+        "AM0287",
+        "AM0288",
+        "AM0289"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0285"
+    },
+    "AM0097": {
+      "day": "3472-01-10",
+      "span": "3472-01-10 13:30 ~ 3472-01-11 07:35",
+      "source_codes": [
+        "AM0290",
+        "AM0291",
+        "AM0292",
+        "AM0293"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0290"
+    },
+    "AM0098": {
+      "day": "3472-01-11",
+      "span": "3472-01-11 07:35 ~ 3472-01-11 09:55",
+      "source_codes": [
+        "AM0294",
+        "AM0295",
+        "AM0296",
+        "AM0297",
+        "AM0298"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0294"
+    },
+    "AM0099": {
+      "day": "3472-01-11",
+      "span": "3472-01-11 09:40 ~ 3472-01-12 05:30",
+      "source_codes": [
+        "AM0299",
+        "AM0300",
+        "AM0301",
+        "AM0302"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0299"
+    },
+    "AM0102": {
+      "day": "3472-01-15",
+      "span": "3472-01-15 00:15 ~ 3472-01-15 14:45",
+      "source_codes": [
+        "AM0305",
+        "AM0306",
+        "AM0307",
+        "AM0308",
+        "AM0309"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0305"
+    },
+    "AM0103": {
+      "day": "3472-01-15",
+      "span": "3472-01-15 14:45 ~ 3472-01-15 18:10",
+      "source_codes": [
+        "AM0310",
+        "AM0311",
+        "AM0312",
+        "AM0313",
+        "AM0314"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0310"
+    },
+    "AM0104": {
+      "day": "3472-01-15",
+      "span": "3472-01-15 18:10 ~ 3472-01-15 19:10",
+      "source_codes": [
+        "AM0315",
+        "AM0316",
+        "AM0317",
+        "AM0318",
+        "AM0319"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0315"
+    },
+    "AM0105": {
+      "day": "3472-01-15",
+      "span": "3472-01-15 19:10 ~ 3472-01-15 19:35",
+      "source_codes": [
+        "AM0320",
+        "AM0321",
+        "AM0322",
+        "AM0323",
+        "AM0324"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0320"
+    },
+    "AM0106": {
+      "day": "3472-01-15",
+      "span": "3472-01-15 19:35 ~ 3472-01-15 20:45",
+      "source_codes": [
+        "AM0325",
+        "AM0326",
+        "AM0327",
+        "AM0328",
+        "AM0329"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0325"
+    },
+    "AM0107": {
+      "day": "3472-01-20",
+      "span": "3472-01-20 07:00 ~ 3472-01-20 15:15",
+      "source_codes": [
+        "AM0330",
+        "AM0331",
+        "AM0332",
+        "AM0333",
+        "AM0334"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0330"
+    },
+    "AM0108": {
+      "day": "3472-01-20",
+      "span": "3472-01-20 14:00 ~ 3472-01-20 19:00",
+      "source_codes": [
+        "AM0335",
+        "AM0336",
+        "AM0337",
+        "AM0338",
+        "AM0339"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0335"
+    },
+    "AM0109": {
+      "day": "3472-01-20",
+      "span": "3472-01-20 17:00 ~ 3472-01-20 20:45",
+      "source_codes": [
+        "AM0340",
+        "AM0341",
+        "AM0342",
+        "AM0343",
+        "AM0344"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0340"
+    },
+    "AM0110": {
+      "day": "3472-01-21",
+      "span": "3472-01-21 14:00 ~ 3472-01-21 21:30",
+      "source_codes": [
+        "AM0345",
+        "AM0346",
+        "AM0347",
+        "AM0348"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0345"
+    },
+    "AM0111": {
+      "day": "3472-01-22",
+      "span": "3472-01-22 17:00 ~ 3472-01-23 07:00",
+      "source_codes": [
+        "AM0349",
+        "AM0350",
+        "AM0352",
+        "AM0353"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0349"
+    },
+    "AM0112": {
+      "day": "3472-01-23",
+      "span": "3472-01-23 03:00 ~ 3472-01-23 07:30",
+      "source_codes": [
+        "AM0351",
+        "AM0354"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0351"
+    },
+    "AM0113": {
+      "day": "3472-02-23",
+      "span": "3472-02-23 10:00 ~ 3472-02-23 14:25",
+      "source_codes": [
+        "AM0355",
+        "AM0356",
+        "AM0357",
+        "AM0358",
+        "AM0359"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0355"
+    },
+    "AM0114": {
+      "day": "3472-02-23",
+      "span": "3472-02-23 14:25 ~ 3472-02-23 14:45",
+      "source_codes": [
+        "AM0360",
+        "AM0361",
+        "AM0362",
+        "AM0363",
+        "AM0364"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0360"
+    },
+    "AM0115": {
+      "day": "3472-02-23",
+      "span": "3472-02-23 14:45 ~ 3472-02-23 19:00",
+      "source_codes": [
+        "AM0365",
+        "AM0366"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0365"
+    },
+    "AM0116": {
+      "day": "3472-02-28",
+      "span": "3472-02-28 21:00 ~ 3472-02-28 21:45",
+      "source_codes": [
+        "AM0367",
+        "AM0368",
+        "AM0369",
+        "AM0370"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0367"
+    },
+    "AM0120": {
+      "day": "3472-03-15",
+      "span": "3472-03-15 21:00 ~ 3472-03-15 23:10",
+      "source_codes": [
+        "AM0374",
+        "AM0375",
+        "AM0376",
+        "AM0377",
+        "AM0378"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0374"
+    },
+    "AM0121": {
+      "day": "3472-03-15",
+      "span": "3472-03-15 23:10 ~ 3472-03-18 07:15",
+      "source_codes": [
+        "AM0379",
+        "AM0380",
+        "AM0381",
+        "AM0382"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0379"
+    },
+    "AM0122": {
+      "day": "3472-03-18",
+      "span": "3472-03-18 07:15 ~ 3472-03-18 13:30",
+      "source_codes": [
+        "AM0383",
+        "AM0384",
+        "AM0385",
+        "AM0386",
+        "AM0387"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0383"
+    },
+    "AM0123": {
+      "day": "3472-03-18",
+      "span": "3472-03-18 13:30 ~ 3472-03-18 14:30",
+      "source_codes": [
+        "AM0388",
+        "AM0389",
+        "AM0390",
+        "AM0391",
+        "AM0392"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0388"
+    },
+    "AM0124": {
+      "day": "3472-03-18",
+      "span": "3472-03-18 14:30 ~ 3472-03-18 19:25",
+      "source_codes": [
+        "AM0393",
+        "AM0394",
+        "AM0395",
+        "AM0396",
+        "AM0397"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0393"
+    },
+    "AM0125": {
+      "day": "3472-03-18",
+      "span": "3472-03-18 19:15 ~ 3472-03-20 15:00",
+      "source_codes": [
+        "AM0398",
+        "AM0399",
+        "AM0400",
+        "AM0401",
+        "AM0402"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0398"
+    },
+    "AM0126": {
+      "day": "3472-03-20",
+      "span": "3472-03-20 15:00 ~ 3472-03-22 23:15",
+      "source_codes": [
+        "AM0403",
+        "AM0404"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0403"
+    },
+    "AM0127": {
+      "day": "3472-03-22",
+      "span": "3472-03-22 23:15 ~ 3472-03-23 07:15",
+      "source_codes": [
+        "AM0405",
+        "AM0406"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0405"
+    },
+    "AM0128": {
+      "day": "3472-03-23",
+      "span": "3472-03-23 07:15 ~ 3472-03-23 10:00",
+      "source_codes": [
+        "AM0407",
+        "AM0408",
+        "AM0409",
+        "AM0410",
+        "AM0411"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0407"
+    },
+    "AM0129": {
+      "day": "3472-03-23",
+      "span": "3472-03-23 10:00 ~ 3472-03-24 18:15",
+      "source_codes": [
+        "AM0412",
+        "AM0413"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0412"
+    },
+    "AM0131": {
+      "day": "3472-03-28",
+      "span": "3472-03-28 07:15 ~ 3472-03-28 07:45",
+      "source_codes": [
+        "AM0415",
+        "AM0416",
+        "AM0417"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0415"
+    },
+    "AM0132": {
+      "day": "3472-03-29",
+      "span": "3472-03-29 09:00 ~ 3472-03-29 12:55",
+      "source_codes": [
+        "AM0418",
+        "AM0419",
+        "AM0420",
+        "AM0421",
+        "AM0422"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0418"
+    },
+    "AM0133": {
+      "day": "3472-03-29",
+      "span": "3472-03-29 12:45 ~ 3472-03-29 20:15",
+      "source_codes": [
+        "AM0423",
+        "AM0424",
+        "AM0425",
+        "AM0426",
+        "AM0427"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0423"
+    },
+    "AM0134": {
+      "day": "3472-03-29",
+      "span": "3472-03-29 20:15 ~ 3472-03-30 14:30",
+      "source_codes": [
+        "AM0428",
+        "AM0429"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0428"
+    },
+    "AM0135": {
+      "day": "3472-03-30",
+      "span": "3472-03-30 14:30 ~ 3472-03-30 20:55",
+      "source_codes": [
+        "AM0430",
+        "AM0431",
+        "AM0432",
+        "AM0433",
+        "AM0434"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0430"
+    },
+    "AM0136": {
+      "day": "3472-03-30",
+      "span": "3472-03-30 20:55 ~ 3472-03-30 22:00",
+      "source_codes": [
+        "AM0435",
+        "AM0436",
+        "AM0437",
+        "AM0438",
+        "AM0439"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0435"
+    },
+    "AM0137": {
+      "day": "3472-03-31",
+      "span": "3472-03-31 18:15 ~ 3472-04-01 10:15",
+      "source_codes": [
+        "AM0440",
+        "AM0441",
+        "AM0442",
+        "AM0443",
+        "AM0444"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0440"
+    },
+    "AM0138": {
+      "day": "3472-04-01",
+      "span": "3472-04-01 10:15 ~ 3472-04-01 20:00",
+      "source_codes": [
+        "AM0445",
+        "AM0446",
+        "AM0447",
+        "AM0448",
+        "AM0449"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0445"
+    },
+    "AM0139": {
+      "day": "3472-04-01",
+      "span": "3472-04-01 18:00 ~ 3472-04-01 21:30",
+      "source_codes": [
+        "AM0450",
+        "AM0451",
+        "AM0452",
+        "AM0453",
+        "AM0454"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0450"
+    },
+    "AM0140": {
+      "day": "3472-04-01",
+      "span": "3472-04-01 18:15 ~ 3472-04-01 19:30",
+      "source_codes": [
+        "AM0455",
+        "AM0456",
+        "AM0457",
+        "AM0458",
+        "AM0459"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0455"
+    },
+    "AM0141": {
+      "day": "3472-04-01",
+      "span": "3472-04-01 19:30 ~ 3472-04-01 19:50",
+      "source_codes": [
+        "AM0460",
+        "AM0461",
+        "AM0462",
+        "AM0463"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0460"
+    },
+    "AM0142": {
+      "day": "3472-04-03",
+      "span": "3472-04-03 14:00 ~ 3472-04-03 14:40",
+      "source_codes": [
+        "AM0464",
+        "AM0465",
+        "AM0466",
+        "AM0467",
+        "AM0468"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0464"
+    },
+    "AM0143": {
+      "day": "3472-04-03",
+      "span": "3472-04-03 14:40 ~ 3472-04-04 09:00",
+      "source_codes": [
+        "AM0469",
+        "AM0470",
+        "AM0471"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0469"
+    },
+    "AM0144": {
+      "day": "3472-04-04",
+      "span": "3472-04-04 09:00 ~ 3472-04-04 09:40",
+      "source_codes": [
+        "AM0472",
+        "AM0473",
+        "AM0474",
+        "AM0475",
+        "AM0476"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0472"
+    },
+    "AM0145": {
+      "day": "3472-04-04",
+      "span": "3472-04-04 09:40 ~ 3472-04-04 10:18",
+      "source_codes": [
+        "AM0477",
+        "AM0478",
+        "AM0479",
+        "AM0480",
+        "AM0481"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0477"
+    },
+    "AM0146": {
+      "day": "3472-04-04",
+      "span": "3472-04-04 10:15 ~ 3472-04-04 11:15",
+      "source_codes": [
+        "AM0482",
+        "AM0483",
+        "AM0484",
+        "AM0485",
+        "AM0486"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0482"
+    },
+    "AM0147": {
+      "day": "3472-04-04",
+      "span": "3472-04-04 11:15 ~ 3472-04-04 19:15",
+      "source_codes": [
+        "AM0487",
+        "AM0488",
+        "AM0489",
+        "AM0490",
+        "AM0491"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0487"
+    },
+    "AM0148": {
+      "day": "3472-04-04",
+      "span": "3472-04-04 19:15 ~ 3472-04-04 20:20",
+      "source_codes": [
+        "AM0492",
+        "AM0493",
+        "AM0494",
+        "AM0495",
+        "AM0496"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0492"
+    },
+    "AM0149": {
+      "day": "3472-04-04",
+      "span": "3472-04-04 20:20 ~ 3472-05-02 18:30",
+      "source_codes": [
+        "AM0497",
+        "AM0498",
+        "AM0499",
+        "AM0500"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0497"
+    },
+    "AM0150": {
+      "day": "3472-05-02",
+      "span": "3472-05-02 18:30 ~ 3472-05-03 09:05",
+      "source_codes": [
+        "AM0501",
+        "AM0502",
+        "AM0503"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0501"
+    },
+    "AM0151": {
+      "day": "3472-05-03",
+      "span": "3472-05-03 09:05 ~ 3472-05-03 18:15",
+      "source_codes": [
+        "AM0504",
+        "AM0505",
+        "AM0506",
+        "AM0507"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0504"
+    },
+    "AM0152": {
+      "day": "3472-05-06",
+      "span": "3472-05-06 14:00 ~ 3472-05-06 23:00",
+      "source_codes": [
+        "AM0508",
+        "AM0509",
+        "AM0510",
+        "AM0511",
+        "AM0512"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0508"
+    },
+    "AM0154": {
+      "day": "3472-05-09",
+      "span": "3472-05-09 18:00 ~ 3472-05-09 19:00",
+      "source_codes": [
+        "AM0514",
+        "AM0515",
+        "AM0516",
+        "AM0517",
+        "AM0518"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0514"
+    },
+    "AM0155": {
+      "day": "3472-05-09",
+      "span": "3472-05-09 18:55 ~ 3472-05-13 23:00",
+      "source_codes": [
+        "AM0519",
+        "AM0520",
+        "AM0521"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0519"
+    },
+    "AM0156": {
+      "day": "3472-05-13",
+      "span": "3472-05-13 23:00 ~ 3472-05-13 23:22",
+      "source_codes": [
+        "AM0522",
+        "AM0523",
+        "AM0524",
+        "AM0525",
+        "AM0526"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0522"
+    },
+    "AM0157": {
+      "day": "3472-05-13",
+      "span": "3472-05-13 23:22 ~ 3472-05-13 23:40",
+      "source_codes": [
+        "AM0527",
+        "AM0528",
+        "AM0529",
+        "AM0530",
+        "AM0531"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0527"
+    },
+    "AM0158": {
+      "day": "3472-05-13",
+      "span": "3472-05-13 23:40 ~ 3472-05-13 23:50",
+      "source_codes": [
+        "AM0532",
+        "AM0533"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0532"
+    },
+    "AM0159": {
+      "day": "3472-05-17",
+      "span": "3472-05-17 10:00 ~ 3472-05-17 12:10",
+      "source_codes": [
+        "AM0534",
+        "AM0535",
+        "AM0536",
+        "AM0537",
+        "AM0538"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0534"
+    },
+    "AM0160": {
+      "day": "3472-05-17",
+      "span": "3472-05-17 12:10 ~ 3472-05-17 23:35",
+      "source_codes": [
+        "AM0539",
+        "AM0540",
+        "AM0541",
+        "AM0542",
+        "AM0543"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0539"
+    },
+    "AM0161": {
+      "day": "3472-05-17",
+      "span": "3472-05-17 23:35 ~ 3472-05-18 00:10",
+      "source_codes": [
+        "AM0544",
+        "AM0545",
+        "AM0546",
+        "AM0547",
+        "AM0548"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0544"
+    },
+    "AM0162": {
+      "day": "3472-05-18",
+      "span": "3472-05-18 00:10 ~ 3472-05-18 01:00",
+      "source_codes": [
+        "AM0549",
+        "AM0550",
+        "AM0551",
+        "AM0552",
+        "AM0553"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0549"
+    },
+    "AM0163": {
+      "day": "3472-05-18",
+      "span": "3472-05-18 01:00 ~ 3472-05-18 05:30",
+      "source_codes": [
+        "AM0554",
+        "AM0555",
+        "AM0556",
+        "AM0557",
+        "AM0558"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0554"
+    },
+    "AM0164": {
+      "day": "3472-05-18",
+      "span": "3472-05-18 05:30 ~ 3472-05-18 14:45",
+      "source_codes": [
+        "AM0559",
+        "AM0560",
+        "AM0561",
+        "AM0562",
+        "AM0563"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0559"
+    },
+    "AM0165": {
+      "day": "3472-05-18",
+      "span": "3472-05-18 14:45 ~ 3472-05-18 14:56",
+      "source_codes": [
+        "AM0564",
+        "AM0565",
+        "AM0566",
+        "AM0567",
+        "AM0568"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0564"
+    },
+    "AM0166": {
+      "day": "3472-05-18",
+      "span": "3472-05-18 14:56 ~ 3472-05-18 16:15",
+      "source_codes": [
+        "AM0569",
+        "AM0570",
+        "AM0571",
+        "AM0572",
+        "AM0573"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0569"
+    },
+    "AM0167": {
+      "day": "3472-05-18",
+      "span": "3472-05-18 16:15 ~ 3472-05-19 06:00",
+      "source_codes": [
+        "AM0574",
+        "AM0575",
+        "AM0576"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0574"
+    },
+    "AM0168": {
+      "day": "3472-05-19",
+      "span": "3472-05-19 06:00 ~ 3472-05-19 06:25",
+      "source_codes": [
+        "AM0577",
+        "AM0578",
+        "AM0579",
+        "AM0580",
+        "AM0581"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0577"
+    },
+    "AM0170": {
+      "day": "3472-05-20",
+      "span": "3472-05-20 06:30 ~ 3472-05-20 06:50",
+      "source_codes": [
+        "AM0583",
+        "AM0584",
+        "AM0585",
+        "AM0586",
+        "AM0587"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0583"
+    },
+    "AM0171": {
+      "day": "3472-05-20",
+      "span": "3472-05-20 06:50 ~ 3472-05-20 07:20",
+      "source_codes": [
+        "AM0588",
+        "AM0589",
+        "AM0590",
+        "AM0591",
+        "AM0592"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0588"
+    },
+    "AM0172": {
+      "day": "3472-05-20",
+      "span": "3472-05-20 07:10 ~ 3472-05-20 14:30",
+      "source_codes": [
+        "AM0593",
+        "AM0594",
+        "AM0595",
+        "AM0596",
+        "AM0597"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0593"
+    },
+    "AM0173": {
+      "day": "3472-05-20",
+      "span": "3472-05-20 14:30 ~ 3472-05-20 17:44",
+      "source_codes": [
+        "AM0598",
+        "AM0599",
+        "AM0600",
+        "AM0601",
+        "AM0602"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0598"
+    },
+    "AM0174": {
+      "day": "3472-05-20",
+      "span": "3472-05-20 17:44 ~ 3472-05-20 18:35",
+      "source_codes": [
+        "AM0603",
+        "AM0604",
+        "AM0605",
+        "AM0606",
+        "AM0607"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0603"
+    },
+    "AM0175": {
+      "day": "3472-05-20",
+      "span": "3472-05-20 18:35 ~ 3472-05-21 01:00",
+      "source_codes": [
+        "AM0608",
+        "AM0609",
+        "AM0610",
+        "AM0611",
+        "AM0612"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0608"
+    },
+    "AM0176": {
+      "day": "3472-05-21",
+      "span": "3472-05-21 01:00 ~ 3472-05-21 07:45",
+      "source_codes": [
+        "AM0613",
+        "AM0614",
+        "AM0615",
+        "AM0616",
+        "AM0617"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0613"
+    },
+    "AM0177": {
+      "day": "3472-05-21",
+      "span": "3472-05-21 07:45 ~ 3472-05-21 10:50",
+      "source_codes": [
+        "AM0618",
+        "AM0619",
+        "AM0620",
+        "AM0621",
+        "AM0622"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0618"
+    },
+    "AM0178": {
+      "day": "3472-05-21",
+      "span": "3472-05-21 10:50 ~ 3472-05-26 10:15",
+      "source_codes": [
+        "AM0623",
+        "AM0624",
+        "AM0625"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0623"
+    },
+    "AM0179": {
+      "day": "3472-05-26",
+      "span": "3472-05-26 10:15 ~ 3472-05-26 10:35",
+      "source_codes": [
+        "AM0626",
+        "AM0627",
+        "AM0628",
+        "AM0629",
+        "AM0630"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0626"
+    },
+    "AM0180": {
+      "day": "3472-05-26",
+      "span": "3472-05-26 10:27 ~ 3472-05-26 10:46",
+      "source_codes": [
+        "AM0631",
+        "AM0632",
+        "AM0633",
+        "AM0634",
+        "AM0635"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0631"
+    },
+    "AM0181": {
+      "day": "3472-05-26",
+      "span": "3472-05-26 10:46 ~ 3472-05-26 21:20",
+      "source_codes": [
+        "AM0636",
+        "AM0637",
+        "AM0638",
+        "AM0639",
+        "AM0640"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0636"
+    },
+    "AM0182": {
+      "day": "3472-05-26",
+      "span": "3472-05-26 20:50 ~ 3472-05-26 21:45",
+      "source_codes": [
+        "AM0641",
+        "AM0642",
+        "AM0643",
+        "AM0644",
+        "AM0645"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0641"
+    },
+    "AM0183": {
+      "day": "3472-05-26",
+      "span": "3472-05-26 21:40 ~ 3472-05-26 22:10",
+      "source_codes": [
+        "AM0646",
+        "AM0647",
+        "AM0648",
+        "AM0649",
+        "AM0650"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0646"
+    },
+    "AM0184": {
+      "day": "3472-05-26",
+      "span": "3472-05-26 22:10 ~ 3472-05-26 22:20",
+      "source_codes": [
+        "AM0651",
+        "AM0652"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0651"
+    },
+    "AM0185": {
+      "day": "3472-05-27",
+      "span": "3472-05-27 06:05 ~ 3472-05-27 06:38",
+      "source_codes": [
+        "AM0653",
+        "AM0654",
+        "AM0655",
+        "AM0656",
+        "AM0657"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0653"
+    },
+    "AM0186": {
+      "day": "3472-05-27",
+      "span": "3472-05-27 06:38 ~ 3472-05-27 07:05",
+      "source_codes": [
+        "AM0658",
+        "AM0659",
+        "AM0660",
+        "AM0661",
+        "AM0662"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0658"
+    },
+    "AM0187": {
+      "day": "3472-05-27",
+      "span": "3472-05-27 07:05 ~ 3472-05-27 21:15",
+      "source_codes": [
+        "AM0663",
+        "AM0664",
+        "AM0665",
+        "AM0666",
+        "AM0667"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0663"
+    },
+    "AM0189": {
+      "day": "3472-05-28",
+      "span": "3472-05-28 07:15 ~ 3472-05-28 08:25",
+      "source_codes": [
+        "AM0669",
+        "AM0670",
+        "AM0671",
+        "AM0672",
+        "AM0673"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0669"
+    },
+    "AM0190": {
+      "day": "3472-05-28",
+      "span": "3472-05-28 08:25 ~ 3472-05-28 09:15",
+      "source_codes": [
+        "AM0674",
+        "AM0675",
+        "AM0676",
+        "AM0677",
+        "AM0678"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0674"
+    },
+    "AM0191": {
+      "day": "3472-05-28",
+      "span": "3472-05-28 09:15 ~ 3472-05-28 09:48",
+      "source_codes": [
+        "AM0679",
+        "AM0680",
+        "AM0681",
+        "AM0682",
+        "AM0683"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0679"
+    },
+    "AM0192": {
+      "day": "3472-05-28",
+      "span": "3472-05-28 09:48 ~ 3472-05-28 09:58",
+      "source_codes": [
+        "AM0684",
+        "AM0685",
+        "AM0686",
+        "AM0687",
+        "AM0688"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0684"
+    },
+    "AM0193": {
+      "day": "3472-05-28",
+      "span": "3472-05-28 10:00 ~ 3472-05-28 10:08",
+      "source_codes": [
+        "AM0689",
+        "AM0690"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0689"
+    },
+    "AM0194": {
+      "day": "3472-05-29",
+      "span": "3472-05-29 14:15 ~ 3472-05-29 23:45",
+      "source_codes": [
+        "AM0691",
+        "AM0692",
+        "AM0693",
+        "AM0694",
+        "AM0695"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0691"
+    },
+    "AM0196": {
+      "day": "3472-05-30",
+      "span": "3472-05-30 00:05 ~ 3472-05-30 06:00",
+      "source_codes": [
+        "AM0697",
+        "AM0698",
+        "AM0699",
+        "AM0700",
+        "AM0701"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0697"
+    },
+    "AM0197": {
+      "day": "3472-05-30",
+      "span": "3472-05-30 06:00 ~ 3472-05-30 18:30",
+      "source_codes": [
+        "AM0702",
+        "AM0703",
+        "AM0704",
+        "AM0705",
+        "AM0706"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0702"
+    },
+    "AM0198": {
+      "day": "3472-05-30",
+      "span": "3472-05-30 18:30 ~ 3472-05-30 20:09",
+      "source_codes": [
+        "AM0707",
+        "AM0708",
+        "AM0709",
+        "AM0710",
+        "AM0711"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0707"
+    },
+    "AM0199": {
+      "day": "3472-05-30",
+      "span": "3472-05-30 20:09 ~ 3472-05-30 23:15",
+      "source_codes": [
+        "AM0712",
+        "AM0713",
+        "AM0714",
+        "AM0715",
+        "AM0716"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0712"
+    },
+    "AM0200": {
+      "day": "3472-05-30",
+      "span": "3472-05-30 23:15 ~ 3472-05-31 00:15",
+      "source_codes": [
+        "AM0717",
+        "AM0718",
+        "AM0719",
+        "AM0720"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0717"
+    },
+    "AM0201": {
+      "day": "3472-06-03",
+      "span": "3472-06-03 08:15 ~ 3472-06-03 20:35",
+      "source_codes": [
+        "AM0721",
+        "AM0722",
+        "AM0723",
+        "AM0724",
+        "AM0725"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0721"
+    },
+    "AM0203": {
+      "day": "3472-06-04",
+      "span": "3472-06-04 08:30 ~ 3472-06-04 18:45",
+      "source_codes": [
+        "AM0727",
+        "AM0728",
+        "AM0729"
+      ],
+      "source_count": 3,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0727"
+    },
+    "AM0204": {
+      "day": "3472-06-08",
+      "span": "3472-06-08 14:15 ~ 3472-06-08 15:10",
+      "source_codes": [
+        "AM0730",
+        "AM0731",
+        "AM0732",
+        "AM0733",
+        "AM0734"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0730"
+    },
+    "AM0205": {
+      "day": "3472-06-08",
+      "span": "3472-06-08 14:26 ~ 3472-06-08 18:18",
+      "source_codes": [
+        "AM0734",
+        "AM0735",
+        "AM0736",
+        "AM0737",
+        "AM0738"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0734"
+    },
+    "AM0206": {
+      "day": "3472-06-08",
+      "span": "3472-06-08 18:18 ~ 3472-06-09 07:15",
+      "source_codes": [
+        "AM0739",
+        "AM0740"
+      ],
+      "source_count": 2,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0739"
+    },
+    "AM0207": {
+      "day": "3472-06-09",
+      "span": "3472-06-09 07:15 ~ 3472-06-11 14:25",
+      "source_codes": [
+        "AM0741",
+        "AM0742",
+        "AM0743",
+        "AM0744"
+      ],
+      "source_count": 4,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0741"
+    },
+    "AM0208": {
+      "day": "3472-06-11",
+      "span": "3472-06-11 14:25 ~ 3472-06-12 08:15",
+      "source_codes": [
+        "AM0745",
+        "AM0746",
+        "AM0747",
+        "AM0748",
+        "AM0749"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0745"
+    },
+    "AM0209": {
+      "day": "3472-06-12",
+      "span": "3472-06-12 09:00 ~ 3472-06-12 11:26",
+      "source_codes": [
+        "AM0750",
+        "AM0751",
+        "AM0752",
+        "AM0753",
+        "AM0754"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0750"
+    },
+    "AM0210": {
+      "day": "3472-06-12",
+      "span": "3472-06-12 11:26 ~ 3472-06-12 15:30",
+      "source_codes": [
+        "AM0755",
+        "AM0756",
+        "AM0757",
+        "AM0758",
+        "AM0759"
+      ],
+      "source_count": 5,
+      "run_id": "run_20261220_195450",
+      "compressed_at": "2026-12-20T19:54:50",
+      "original_anchor_code": "AM0755"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "run_20261220_195450",
+      "timestamp": "2026-12-20T19:54:50",
+      "rule": "同日最多 5 条合并为 1 条（拒答组原样保留；仅压缩 floor 2847 检查点）",
+      "before_total": 796,
+      "after_total": 246,
+      "merged_groups": 162,
+      "merged_source_rows": 712,
+      "skipped_groups": 6,
+      "singletons_untouched": 18,
+      "tail_inserts_untouched": 36
+    }
+  ],
+  "skipped_codes": {
+    "AM0033": {
+      "day": "3471-11-18",
+      "group_id": "G031",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0128"
+    },
+    "AM0034": {
+      "day": "3471-11-18",
+      "group_id": "G031",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0129"
+    },
+    "AM0035": {
+      "day": "3471-11-18",
+      "group_id": "G031",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0130"
+    },
+    "AM0036": {
+      "day": "3471-11-18",
+      "group_id": "G031",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0131"
+    },
+    "AM0037": {
+      "day": "3471-11-18",
+      "group_id": "G031",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0132"
+    },
+    "AM0038": {
+      "day": "3471-11-18",
+      "group_id": "G032",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0133"
+    },
+    "AM0039": {
+      "day": "3471-11-18",
+      "group_id": "G032",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0134"
+    },
+    "AM0040": {
+      "day": "3471-11-18",
+      "group_id": "G032",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0135"
+    },
+    "AM0041": {
+      "day": "3471-11-18",
+      "group_id": "G032",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0136"
+    },
+    "AM0042": {
+      "day": "3471-11-18",
+      "group_id": "G032",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0137"
+    },
+    "AM0043": {
+      "day": "3471-11-18",
+      "group_id": "G033",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0138"
+    },
+    "AM0044": {
+      "day": "3471-11-18",
+      "group_id": "G033",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0139"
+    },
+    "AM0045": {
+      "day": "3471-11-18",
+      "group_id": "G033",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0140"
+    },
+    "AM0046": {
+      "day": "3471-11-18",
+      "group_id": "G033",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0141"
+    },
+    "AM0047": {
+      "day": "3471-11-18",
+      "group_id": "G033",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0142"
+    },
+    "AM0048": {
+      "day": "3471-11-18",
+      "group_id": "G034",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0143"
+    },
+    "AM0049": {
+      "day": "3471-11-18",
+      "group_id": "G034",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0144"
+    },
+    "AM0050": {
+      "day": "3471-11-18",
+      "group_id": "G034",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0145"
+    },
+    "AM0051": {
+      "day": "3471-11-18",
+      "group_id": "G034",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0146"
+    },
+    "AM0052": {
+      "day": "3471-11-18",
+      "group_id": "G034",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0147"
+    },
+    "AM0053": {
+      "day": "3471-11-18",
+      "group_id": "G035",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0148"
+    },
+    "AM0054": {
+      "day": "3471-11-18",
+      "group_id": "G035",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0149"
+    },
+    "AM0055": {
+      "day": "3471-11-18",
+      "group_id": "G035",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0150"
+    },
+    "AM0056": {
+      "day": "3471-11-18",
+      "group_id": "G035",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0151"
+    },
+    "AM0057": {
+      "day": "3471-11-18",
+      "group_id": "G035",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0152"
+    },
+    "AM0058": {
+      "day": "3471-11-18",
+      "group_id": "G036",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0153"
+    },
+    "AM0059": {
+      "day": "3471-11-18",
+      "group_id": "G036",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0154"
+    },
+    "AM0060": {
+      "day": "3471-11-18",
+      "group_id": "G036",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0155"
+    },
+    "AM0061": {
+      "day": "3471-11-18",
+      "group_id": "G036",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0156"
+    },
+    "AM0062": {
+      "day": "3471-11-18",
+      "group_id": "G036",
+      "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留",
+      "recorded_at": "2026-12-20T19:54:50",
+      "original_code": "AM0157"
+    }
+  },
+  "watermark_code": "AM0210",
+  "watermark_floor": 2847,
+  "next_code": "AM0211",
+  "next_floor": 2849,
+  "last_total_code": "AM0246"
+}

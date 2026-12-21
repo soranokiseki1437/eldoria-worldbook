@@ -1,0 +1,677 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+scripts/polish_part1_via_api.py — 调用本机 SillyTavern 配置的 OpenAI 兼容 API
+严格串行执行第一部大纲【白话脱水去古风精修】与【独立挑刺+新禁词挖掘+定向返工】
+
+安全与工程保障：
+1. 密钥仅运行期从本机 SillyTavern settings.json / secrets.json 内存读取，绝不打印、绝不写日志或入库。
+2. 严格单线程串行调用，请求间强制冷却（--delay，默认 5 秒），遇 429/5xx 自动退避重试。
+3. 支持 SSE 假流式/流式解析（防长思考网关超时），自动兼容非流式 JSON 响应。
+4. 写盘前执行代码级硬校验：头部 7 字段零改动、占有欲确认清空、总情境数与编号严格一致、
+   保留首条时空标签、防截断检查、scan_part1_diseases.py 0 违规；不达标自动串行喂回重修，绝不写坏原文件。
+"""
+
+import os
+import sys
+import re
+import glob
+import json
+import time
+import tempfile
+import argparse
+import subprocess
+import urllib.request
+import urllib.error
+
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS_DIR = os.path.join(PROJECT_DIR, "docs")
+STORY_DIR = os.path.join(DOCS_DIR, "story")
+ST_USER_DIR = r"D:\Siegfried\SillyTavern\data\default-user"
+
+sys.path.insert(0, os.path.join(PROJECT_DIR, "scripts"))
+import scan_part1_diseases as sp1
+
+LOCKED_HEADERS = ("ID:", "名称:", "NSFW:", "性行为等级:", "阶段:", "第三者:", "黎恩知情:")
+
+
+def load_st_api_config(model_override=None, url_override=None):
+    """从本机 SillyTavern 配置安全加载 API 端点、模型与密钥（绝不输出密钥）"""
+    s_path = os.path.join(ST_USER_DIR, "settings.json")
+    sec_path = os.path.join(ST_USER_DIR, "secrets.json")
+    with open(s_path, "r", encoding="utf-8") as f:
+        settings = json.load(f)
+    with open(sec_path, "r", encoding="utf-8") as f:
+        secrets = json.load(f)
+
+    oai = settings.get("oai_settings", {})
+    raw_url = (url_override or oai.get("custom_url") or "").strip().rstrip("/")
+    model = (model_override or oai.get("custom_model") or "").strip()
+
+    keys = secrets.get("api_key_custom", [])
+    if isinstance(keys, list) and keys:
+        active = [x for x in keys if isinstance(x, dict) and x.get("active")]
+        key_obj = active[0] if active else keys[-1]
+        api_key = key_obj.get("value", "") if isinstance(key_obj, dict) else str(key_obj)
+    elif isinstance(keys, str):
+        api_key = keys
+    else:
+        api_key = ""
+
+    if not raw_url or not model or not api_key:
+        raise RuntimeError(f"SillyTavern Custom API 配置不完整: url={raw_url!r}, model={model!r}, has_key={bool(api_key)}")
+
+    endpoint = raw_url + ("/chat/completions" if raw_url.endswith("/v1") else "/v1/chat/completions")
+    return endpoint, model, api_key
+
+
+class SerialAPIClient:
+    """严格串行 OpenAI 兼容客户端，支持假流式 SSE 与退避重试"""
+
+    def __init__(self, endpoint, model, api_key, delay=5.0, timeout=240, use_stream=True):
+        self.endpoint = endpoint
+        self.model = model
+        self.api_key = api_key
+        self.delay = max(1.0, float(delay))
+        self.timeout = int(timeout)
+        self.use_stream = use_stream
+        self._last_call_ts = 0.0
+        self.total_calls = 0
+
+    def _wait_cooldown(self):
+        if self._last_call_ts > 0:
+            elapsed = time.time() - self._last_call_ts
+            if elapsed < self.delay:
+                time.sleep(self.delay - elapsed)
+
+    def chat(self, system_prompt, user_prompt, temperature=0.3, max_retries=3):
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        payload = json.dumps(
+            {
+                "model": self.model,
+                "messages": messages,
+                "temperature": temperature,
+                "stream": self.use_stream,
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+
+        for attempt in range(max_retries):
+            self._wait_cooldown()
+            req = urllib.request.Request(
+                self.endpoint,
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self.api_key}",
+                    "User-Agent": "SillyTavern/1.12",
+                    "Accept": "text/event-stream, application/json",
+                },
+                method="POST",
+            )
+            try:
+                t0 = time.time()
+                self.total_calls += 1
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    ctype = (resp.headers.get("Content-Type") or "").lower()
+                    if self.use_stream and ("event-stream" in ctype or "text/plain" in ctype):
+                        chunks = []
+                        for raw_line in resp:
+                            line = raw_line.decode("utf-8", errors="ignore").strip()
+                            if not line or line.startswith(":"):
+                                continue
+                            if line.startswith("data:"):
+                                data_str = line[5:].strip()
+                                if data_str == "[DONE]":
+                                    break
+                                try:
+                                    evt = json.loads(data_str)
+                                    choices = evt.get("choices") or []
+                                    if choices:
+                                        delta = choices[0].get("delta") or {}
+                                        piece = delta.get("content")
+                                        if piece:
+                                            chunks.append(piece)
+                                        elif not delta and "message" in choices[0]:
+                                            mc = choices[0]["message"].get("content")
+                                            if mc:
+                                                chunks.append(mc)
+                                except json.JSONDecodeError:
+                                    continue
+                        text = "".join(chunks).strip()
+                    else:
+                        body = resp.read().decode("utf-8", errors="ignore")
+                        if body.lstrip().startswith("data:"):
+                            # 某些反代响应头不是 event-stream 但包体是 SSE
+                            chunks = []
+                            for line in body.splitlines():
+                                line = line.strip()
+                                if line.startswith("data:"):
+                                    ds = line[5:].strip()
+                                    if ds == "[DONE]":
+                                        break
+                                    try:
+                                        evt = json.loads(ds)
+                                        choices = evt.get("choices") or []
+                                        if choices:
+                                            piece = (choices[0].get("delta") or {}).get("content") or (choices[0].get("message") or {}).get("content")
+                                            if piece:
+                                                chunks.append(piece)
+                                    except Exception:
+                                        pass
+                            text = "".join(chunks).strip()
+                        else:
+                            data = json.loads(body)
+                            text = (data["choices"][0]["message"].get("content") or "").strip()
+
+                self._last_call_ts = time.time()
+                dt = self._last_call_ts - t0
+                if not text:
+                    raise RuntimeError("API 返回空内容")
+                return text, dt
+
+            except urllib.error.HTTPError as e:
+                self._last_call_ts = time.time()
+                err_body = e.read().decode("utf-8", errors="ignore")[:300]
+                if e.code == 429 and ("usage limit" in err_body.lower() or "resets in" in err_body.lower()):
+                    raise RuntimeError(f"QUOTA_EXHAUSTED (HTTP 429): {err_body}")
+                if e.code in (429, 500, 502, 503, 504) and attempt < max_retries - 1:
+                    wait_s = 15 * (attempt + 1)
+                    print(f"    [退避重试] HTTP {e.code}，等待 {wait_s}s ({err_body[:100]})")
+                    time.sleep(wait_s)
+                    continue
+                raise RuntimeError(f"HTTP {e.code}: {err_body}")
+            except Exception as e:
+                self._last_call_ts = time.time()
+                if attempt < max_retries - 1:
+                    wait_s = 15 * (attempt + 1)
+                    print(f"    [退避重试] {type(e).__name__}: {e}，等待 {wait_s}s")
+                    time.sleep(wait_s)
+                    continue
+                raise
+
+
+def read_text(path, limit=None):
+    if not os.path.exists(path):
+        return ""
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        t = f.read()
+    return t[:limit] if limit else t
+
+
+def load_entity_cards():
+    cards = {}
+    for sub in ("character", "npc"):
+        for fp in sorted(glob.glob(os.path.join(DOCS_DIR, sub, "*.TXT"))):
+            name = os.path.splitext(os.path.basename(fp))[0]
+            if name.startswith("_"):
+                continue
+            key = "菲娜" if name == "Seraphina" else name
+            cards[key] = fp
+    return cards
+
+
+ENTITY_CARDS = load_entity_cards()
+EXEMPLAR_031 = read_text(os.path.join(STORY_DIR, "0：序章", "031：黄昏的剑术交流——八叶与亚尔赛德.TXT"))
+EXEMPLAR_257 = read_text(os.path.join(STORY_DIR, "3：渐进接触", "257：温泉的白雾——足尖的罗刹.TXT"))
+LEXICON_CORE = read_text(os.path.join(PROJECT_DIR, ".agents", "rules", "lexicon.md"), limit=5500)
+
+
+def build_entity_context(text):
+    blocks = []
+    for name, path in ENTITY_CARDS.items():
+        if name in text:
+            rel = os.path.relpath(path, PROJECT_DIR)
+            blocks.append(f"### 档案：{name} ({rel})\n{read_text(path, limit=1100)}")
+    return "\n\n".join(blocks)
+
+
+SYSTEM_BASE = f"""你是奇幻 JRPG 故事大纲白话脱水与去古风校对专家。严格遵守以下全部标准：
+
+【改写与审查统一标准】
+1. 白话大纲骨架，禁止扩写成小说：
+   - 去掉小说式慢镜头、环境氛围铺陈（月色/烛光/微风/窗帘）、纯空景抒情尾句、裸写肖像散文、逐项擦拭穿衣流程与厘米数值。
+   - 完整保留既有剧情节点、因果逻辑、简洁全角括号 `(……)` 标注的心理动因与视界差。
+2. 活人台词双向校准：
+   - 精彩台词直接保留直接引语，不强压成旁白；统一使用全角中文双引号 “”。
+   - 同时清除两类问题：一是古风、红楼、旧白话、古偶艳情、说书腔（XX道：）、中式度量衡/家具/器皿与儿化音；二是早期草稿僵硬装酷、不说人话的碎片短句。统一改为自然流畅的现代日式轻小说口语。
+   - 成人部位与动作直白写（肉棒/龟头/小穴/阴道/菊穴/乳房/乳头/屁股/臀部），严禁“私处/下身/花心/花径/甬道/花穴/花唇/花核/双乳/臀肉/欲根”等回避或艳情古词。
+3. 清除破壁元叙事：严禁出现“衔接下一章”“上一章”“前章”“本章节”等元叙事。
+4. 严格保护结构与硬设定：
+   - 严禁修改头部 7 字段（ID / 名称 / NSFW / 性行为等级 / 阶段 / 第三者 / 黎恩知情）的原值（一字不改）。
+   - `占有欲确认:` 字段必须保持彻底清空（若原文该字段下有缩进子行，必须把其中独有的关键情节或对白融入正文情境后再清空该字段）。
+   - `总情境数: N` 必须与正文 `  - 1.` ~ `  - N.` 实际编号条数严格一致（自由探索章节保持 `总情境数: 自由探索章节` 不变）。
+   - `  - 1.` 开头必须原样保留原文的 `【...】` 时空标签。
+   - 严格对齐注入的 `docs/character/` 与 `docs/npc/` 设定卡；旁白直呼角色本名，不用身份标签作主语，不在互动中用模糊“他”指代黎恩。
+   - 同步去古风化并精简末尾的 `核心:` 行。
+
+【示范样本】
+--- 常规大纲样本 (Ch031) ---
+{EXEMPLAR_031}
+
+--- 亲密大纲脱水样本 (Ch257) ---
+{EXEMPLAR_257}
+
+【词汇正向映射表摘录 (.agents/rules/lexicon.md)】
+{LEXICON_CORE}
+"""
+
+
+def strip_code_fences(text):
+    t = text.strip()
+    m = re.match(r"^```(?:[a-zA-Z0-9_-]*)\n([\s\S]*?)\n```$", t)
+    if m:
+        return m.group(1).strip()
+    # 兼容前后有少量寒暄但中间包着完整 ID: 块
+    idx = t.find("ID:")
+    if idx > 0 and idx < 200:
+        t = t[idx:]
+    if t.endswith("```"):
+        t = t[:-3].rstrip()
+    return t.strip()
+
+
+def extract_headers(txt):
+    out = {}
+    for line in txt.splitlines():
+        for k in LOCKED_HEADERS:
+            if line.startswith(k):
+                out[k] = line.strip()
+    return out
+
+
+def extract_first_tag(txt):
+    m = re.search(r"^\s*-\s*(?:1\.\s*)?(【[^】]+】)", txt, re.M)
+    return m.group(1) if m else None
+
+
+def validate_candidate(orig_text, cand_text, orig_filepath):
+    """代码级硬校验：全部通过返回 []，否则返回精确错误列表"""
+    errors = []
+    if not cand_text or len(cand_text) < 120:
+        return ["输出内容过短或为空，疑似被截断或拒答"]
+
+    # 1. 防异常截断（低于原文 30% 视为异常）
+    if len(orig_text) > 500 and len(cand_text) < len(orig_text) * 0.30:
+        errors.append(f"候选字数({len(cand_text)})低于原文({len(orig_text)})的 30%，疑似漏写或截断")
+
+    # 2. 头部 7 字段逐字锁死
+    oh = extract_headers(orig_text)
+    nh = extract_headers(cand_text)
+    for k in LOCKED_HEADERS:
+        if oh.get(k) != nh.get(k):
+            errors.append(f"锁定头部字段 {k} 被改动：原='{oh.get(k)}' -> 现='{nh.get(k)}'，必须逐字恢复原值")
+
+    # 3. 占有欲确认必须彻底清空
+    lines = cand_text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("占有欲确认:"):
+            if line.split(":", 1)[1].strip():
+                errors.append("占有欲确认字段必须彻底清空（同一行不得残留内容）")
+            if i + 1 < len(lines) and lines[i + 1].startswith((" ", "\t", "-")):
+                errors.append("占有欲确认字段下方不得残留缩进子行（请将独有情节并入正文情境后清空）")
+            break
+    else:
+        errors.append("缺少 `占有欲确认:` 字段行")
+
+    # 4. 总情境数与编号条数严格一致
+    m_cnt = re.search(r"^总情境数:\s*(.+)$", cand_text, re.M)
+    if not m_cnt:
+        errors.append("缺少 `总情境数:` 字段")
+    else:
+        cnt_val = m_cnt.group(1).strip()
+        if cnt_val != "自由探索章节":
+            if not cnt_val.isdigit():
+                errors.append(f"总情境数格式非法: {cnt_val}")
+            else:
+                n = int(cnt_val)
+                nums = [int(x) for x in re.findall(r"^\s*-\s*(\d+)\.\s+", cand_text, re.M)]
+                expected = list(range(1, n + 1))
+                if nums != expected:
+                    errors.append(f"总情境数={n}，但正文实际编号为 {nums}，必须严格为 1..{n} 连续编号")
+
+    # 5. 首条时空标签校验
+    orig_tag = extract_first_tag(orig_text)
+    cand_tag = extract_first_tag(cand_text)
+    if orig_tag and orig_tag != cand_tag:
+        errors.append(f"首条时空标签被改动：原='{orig_tag}' -> 现='{cand_tag}'，必须原样保留")
+
+    # 6. 核心行存在性
+    if not re.search(r"^核心:\s*\S+", cand_text, re.M):
+        errors.append("缺少末尾 `核心:` 字段或为空")
+
+    # 7. scan_part1_diseases 0 违规门禁（写入同目录临时文件以精确触发 story 路径规则）
+    tmp_dir = os.path.dirname(orig_filepath)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".TXT", prefix="_tmp_api_check_", dir=tmp_dir, delete=False, newline="") as tf:
+            tf.write(cand_text + "\n")
+            tmp_path = tf.name
+        _, radar_issues = sp1.audit_part1_file(tmp_path)
+        for cat, desc in radar_issues:
+            errors.append(f"[雷达违规] {cat} {desc}")
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+    return errors
+
+
+def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False):
+    rel = os.path.relpath(filepath, PROJECT_DIR)
+    orig_text = read_text(filepath)
+    _, orig_issues = sp1.audit_part1_file(filepath)
+    entity_ctx = build_entity_context(orig_text)
+
+    radar_summary = "\n".join(f"  - {c} {d}" for c, d in orig_issues) if orig_issues else "  (无雷达报错，请重点做白话脱水与隐性古风排查)"
+
+    user_prompt = f"""请将以下第一部大纲文件重构为完美的现代白话大纲（仅输出完整的新 `.TXT` 文件纯文本内容，从 `ID:` 开始到 `核心:` 结束，不要输出任何解释、说明或 Markdown 代码块围栏）。
+
+【文件路径】{rel}
+
+【本篇涉及的角色与NPC档案】
+{entity_ctx or "(无特定档案)"}
+
+【本篇当前雷达命中清单】
+{radar_summary}
+
+【待重构原文】
+{orig_text}
+"""
+    print(f"\n▶ [Polish] {rel} (原 {len(orig_text)} 字 | 雷达命中 {len(orig_issues)} 处)")
+
+    cand = None
+    last_errors = []
+    for rnd in range(max_fix_rounds + 1):
+        if rnd == 0:
+            raw, dt = client.chat(SYSTEM_BASE, user_prompt, temperature=0.35)
+        else:
+            err_block = "\n".join(f"  {i+1}. {e}" for i, e in enumerate(last_errors))
+            fix_prompt = f"""你刚才输出的改写版本未通过自动化硬校验，请精准修复以下全部问题，并重新输出完整的 `.TXT` 文件纯文本（从 `ID:` 到 `核心:`，不要输出任何额外说明或代码块围栏）：
+
+【必须修复的校验报错】
+{err_block}
+
+【原文件锁定参考（头部7字段与首条时空标签必须逐字一致）】
+{orig_text[:600]}
+
+【你上一轮输出的待修正稿】
+{cand}
+"""
+            raw, dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.2)
+
+        cand = strip_code_fences(raw)
+        last_errors = validate_candidate(orig_text, cand, filepath)
+        print(f"    第 {rnd+1} 轮 ({dt:.1f}s): 候选 {len(cand)} 字 | 硬校验报错 {len(last_errors)} 条")
+        if not last_errors:
+            pct = (len(cand) - len(orig_text)) / len(orig_text) * 100 if orig_text else 0
+            if not dry_run:
+                with open(filepath, "w", encoding="utf-8", newline="") as f:
+                    f.write(cand.rstrip() + "\n")
+            print(f"    ✅ 通过全部硬校验{'(dry-run未写盘)' if dry_run else '并已落盘'} | 字数 {len(orig_text)} -> {len(cand)} ({pct:+.1f}%)")
+            return True, []
+        else:
+            if len(cand) < 350:
+                print(f"       [候选原文预览]: {cand[:160]!r}")
+            for e in last_errors[:5]:
+                print(f"       ✗ {e[:110]}")
+            # 快速识别安全拒答，避免白费后续重试调用
+            if len(cand) < 350 and "ID:" not in cand and any(k in cand for k in ("抱歉", "无法", "不能", "安全", "拒绝", "sorry", "cannot")):
+                print("    ⏭️ 检测到模型安全拒答，快速跳过并保留原文件（不浪费重试次数）")
+                return False, ["MODEL_REFUSED: " + cand[:120]]
+
+    print(f"    ❌ 连续 {max_fix_rounds+1} 轮未通过硬校验，保留原文件未改动！")
+    return False, last_errors
+
+
+def parse_json_from_text(text):
+    t = text.strip()
+    m = re.search(r"```(?:json)?\s*([\s\S]*?)```", t)
+    if m:
+        t = m.group(1).strip()
+    start = t.find("{")
+    end = t.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return json.loads(t[start : end + 1])
+    return json.loads(t)
+
+
+def review_one_file(client, filepath, auto_fix=True, dry_run=False):
+    rel = os.path.relpath(filepath, PROJECT_DIR)
+    cur_text = read_text(filepath)
+    entity_ctx = build_entity_context(cur_text)
+    try:
+        head_text = subprocess.check_output(
+            ["git", "show", f"HEAD:{rel.replace(os.sep, '/')}"],
+            cwd=PROJECT_DIR,
+        ).decode("utf-8", errors="ignore")
+    except Exception:
+        head_text = ""
+
+    review_prompt = f"""你是零记忆污染的独立文本审查官，持有与精修者完全一致的评判标准。请审查以下第一部大纲当前版本（必要时对照改前基线核查是否漏损剧情/心理/精彩台词）。
+
+严格检查 5 项：
+1. 隐性古风/红楼/武侠/旧白话/儿化音残留（把值得永久加入禁词脚本的新词放入 new_gufeng_terms 数组）；
+2. 破壁元叙事（衔接下一章/上一章等）；
+3. 小说化膨胀风险（未脱干净的环境氛围铺陈、纯空景抒情尾句、逐项擦拭流程、厘米数值）；
+4. 剧情/心理/精彩活人台词漏损；
+5. 角色设定卡冲突（外貌/服装/瞳色/武器/生理特征）与格式问题。
+
+【文件路径】{rel}
+
+【本篇涉及的角色与NPC档案】
+{entity_ctx or "(无特定档案)"}
+
+【改前基线参考（用于防剧情漏损核对）】
+{head_text[:3000] if head_text else "(无)"}
+
+【当前待审全文】
+{cur_text}
+
+请仅输出一个严格合法的 JSON 对象（不要输出其他文字）：
+{{
+  "passed": true或false,
+  "issues": ["具体问题1（注明段落号与改法）", ...],
+  "new_gufeng_terms": ["值得加入禁词表的新古风词1", ...],
+  "comment": "一句话总评"
+}}
+"""
+    print(f"\n🔍 [Review] {rel}")
+    raw, dt = client.chat(SYSTEM_BASE, review_prompt, temperature=0.2)
+    try:
+        res = parse_json_from_text(raw)
+    except Exception as e:
+        print(f"    ⚠️ 审查 JSON 解析失败 ({dt:.1f}s): {e} | 原始前120字: {raw[:120]!r}")
+        return False, [], []
+
+    passed = bool(res.get("passed"))
+    issues = [str(x).strip() for x in (res.get("issues") or []) if str(x).strip()]
+    new_terms = [str(x).strip() for x in (res.get("new_gufeng_terms") or []) if str(x).strip()]
+    print(f"    审查完成 ({dt:.1f}s): passed={passed} | 问题 {len(issues)} 条 | 新挖禁词 {new_terms} | {res.get('comment','')[:80]}")
+    for it in issues:
+        print(f"       • {it[:120]}")
+
+    if (not passed or issues) and auto_fix:
+        # 串行定向返工
+        issue_lines = "\n".join(f"  {i+1}. {it}" for i, it in enumerate(issues))
+        fix_prompt = f"""请严格针对独立审查官指出的以下问题，对这份第一部大纲做精准定向修改（不改动没问题的段落，严禁改头部 7 字段与首条时空标签），仅输出完整的新 `.TXT` 文件纯文本（从 `ID:` 到 `核心:`，不要输出额外说明或代码块围栏）：
+
+【独立审查官指出的问题】
+{issue_lines}
+
+【当前原文】
+{cur_text}
+"""
+        cand = cur_text
+        last_errs = []
+        for rnd in range(2):
+            if rnd == 0:
+                f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.25)
+            else:
+                eb = "\n".join(f"  {i+1}. {e}" for i, e in enumerate(last_errs))
+                f_raw, f_dt = client.chat(
+                    SYSTEM_BASE,
+                    f"上一轮定向返工未通过硬校验，请修复以下报错并重新输出完整 `.TXT`（不要代码块围栏）：\n{eb}\n\n【上一轮输出】\n{cand}",
+                    temperature=0.15,
+                )
+            cand = strip_code_fences(f_raw)
+            last_errs = validate_candidate(cur_text, cand, filepath)
+            print(f"    [返工第 {rnd+1} 轮 {f_dt:.1f}s] 硬校验报错 {len(last_errs)} 条")
+            if not last_errs:
+                if not dry_run:
+                    with open(filepath, "w", encoding="utf-8", newline="") as f:
+                        f.write(cand.rstrip() + "\n")
+                print(f"    ✅ 定向返工通过硬校验{'(dry-run)' if dry_run else '并已落盘'}")
+                return True, issues, new_terms
+            for e in last_errs[:4]:
+                print(f"       ✗ {e[:110]}")
+        print("    ❌ 定向返工未通过硬校验，保留原文件")
+        return False, issues, new_terms
+
+    return True, issues, new_terms
+
+
+def collect_targets(args):
+    if args.files:
+        out = []
+        for f in args.files:
+            p = f if os.path.isabs(f) else os.path.join(PROJECT_DIR, f)
+            if os.path.exists(p):
+                out.append(p)
+            else:
+                print(f"⚠️ 文件不存在已跳过: {f}")
+        return out
+
+    stages = args.stages or []
+    files = []
+    for st in stages:
+        for fp in sorted(glob.glob(os.path.join(STORY_DIR, st, "*.TXT"))):
+            if os.path.basename(fp).startswith("_"):
+                continue
+            if args.only_hits:
+                _, iss = sp1.audit_part1_file(fp)
+                if not iss:
+                    continue
+            files.append(fp)
+    if args.limit and args.limit > 0:
+        files = files[: args.limit]
+    return files
+
+
+def main():
+    parser = argparse.ArgumentParser(description="调用酒馆 API 严格串行精修/挑刺第一部大纲")
+    parser.add_argument("--mode", choices=["polish", "review", "both"], default="both", help="polish=精修 | review=独立挑刺+返工 | both=先精修再挑刺")
+    parser.add_argument("--stages", nargs="+", help="按阶段目录筛选，例如 6：放纵 5：享受和掌控")
+    parser.add_argument("--files", nargs="+", help="指定具体文件路径（相对项目根或绝对路径）")
+    parser.add_argument("--only-hits", action="store_true", help="仅处理 scan_part1_diseases.py 命中的文件")
+    parser.add_argument("--limit", type=int, default=0, help="最多处理前 N 篇（0=不限）")
+    parser.add_argument("--model", type=str, default=None, help="覆盖模型名（默认读取酒馆当前 custom_model）")
+    parser.add_argument("--delay", type=float, default=5.0, help="串行请求冷却秒数（默认 5.0）")
+    parser.add_argument("--timeout", type=int, default=240, help="单次请求超时秒数（默认 240）")
+    parser.add_argument("--no-stream", action="store_true", help="禁用 SSE 流式解析")
+    parser.add_argument("--dry-run", action="store_true", help="试跑校验但不写回原文件")
+    parser.add_argument("--state-file", type=str, default=None, help="断点续跑进度文件路径（自动跳过已成功篇目）")
+    parser.add_argument("--report-out", type=str, default=None, help="输出汇总 JSON 报告路径（含新挖禁词与失败列表）")
+    args = parser.parse_args()
+
+    endpoint, model, api_key = load_st_api_config(model_override=args.model)
+    print("=" * 70)
+    print(f" 第一部大纲酒馆 API 严格串行作业 | 模式={args.mode} | 冷却={args.delay}s")
+    print(f" 端点={endpoint} | 模型={model} | 流式={'关' if args.no_stream else '开'}")
+    print("=" * 70)
+
+    targets = collect_targets(args)
+    state = {"polish_done": [], "review_done": [], "new_gufeng_terms": [], "failed": []}
+    if args.state_file and os.path.exists(args.state_file):
+        try:
+            with open(args.state_file, "r", encoding="utf-8") as sf:
+                state.update(json.load(sf))
+        except Exception:
+            pass
+
+    def save_state():
+        if not args.state_file:
+            return
+        os.makedirs(os.path.dirname(os.path.abspath(args.state_file)), exist_ok=True)
+        with open(args.state_file, "w", encoding="utf-8") as sf:
+            json.dump(state, sf, ensure_ascii=False, indent=2)
+
+    print(f"锁定目标文件: {len(targets)} 篇 (已有断点记录: polish={len(state['polish_done'])}, review={len(state['review_done'])})")
+    if not targets:
+        return
+
+    client = SerialAPIClient(endpoint, model, api_key, delay=args.delay, timeout=args.timeout, use_stream=not args.no_stream)
+
+    ok_polish, fail_polish = [], []
+    ok_review, fail_review = [], []
+    all_new_terms = list(state.get("new_gufeng_terms", []))
+
+    for idx, fp in enumerate(targets, 1):
+        rel = os.path.relpath(fp, PROJECT_DIR)
+        print(f"\n[{idx}/{len(targets)}] ─────────────────────────────────────────────")
+        if args.mode in ("polish", "both"):
+            if rel in state["polish_done"]:
+                print(f"⏭️ [Polish] 已在断点记录中完成，跳过: {rel}")
+                ok_polish.append(rel)
+            else:
+                ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run)
+                if ok:
+                    ok_polish.append(rel)
+                    state["polish_done"].append(rel)
+                    save_state()
+                else:
+                    fail_polish.append({"file": rel, "errors": errs})
+                    state["failed"].append({"mode": "polish", "file": rel, "errors": errs[:3]})
+                    save_state()
+                    if args.mode == "both":
+                        continue
+        if args.mode in ("review", "both"):
+            if rel in state["review_done"]:
+                print(f"⏭️ [Review] 已在断点记录中完成，跳过: {rel}")
+                ok_review.append(rel)
+            else:
+                ok, issues, new_terms = review_one_file(client, fp, auto_fix=True, dry_run=args.dry_run)
+                all_new_terms.extend(new_terms)
+                state["new_gufeng_terms"] = sorted(set(all_new_terms))
+                if ok:
+                    ok_review.append(rel)
+                    state["review_done"].append(rel)
+                else:
+                    fail_review.append({"file": rel, "issues": issues})
+                    state["failed"].append({"mode": "review", "file": rel, "issues": issues[:3]})
+                save_state()
+
+    uniq_terms = sorted(set(t for t in all_new_terms if t))
+    print("\n" + "=" * 70)
+    print(f" 串行作业完成 | API 总调用: {client.total_calls} 次")
+    if args.mode in ("polish", "both"):
+        print(f"   精修: 成功 {len(ok_polish)} 篇 | 失败 {len(fail_polish)} 篇")
+    if args.mode in ("review", "both"):
+        print(f"   挑刺: 成功 {len(ok_review)} 篇 | 失败 {len(fail_review)} 篇")
+        print(f"   新挖禁词 ({len(uniq_terms)} 个): {uniq_terms}")
+    print("=" * 70)
+
+    if args.report_out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.report_out)), exist_ok=True)
+        with open(args.report_out, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "model": model,
+                    "total_calls": client.total_calls,
+                    "ok_polish": ok_polish,
+                    "fail_polish": fail_polish,
+                    "ok_review": ok_review,
+                    "fail_review": fail_review,
+                    "new_gufeng_terms": uniq_terms,
+                },
+                f,
+                ensure_ascii=False,
+                indent=2,
+            )
+
+
+if __name__ == "__main__":
+    main()

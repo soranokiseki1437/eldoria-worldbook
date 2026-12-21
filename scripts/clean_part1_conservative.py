@@ -124,6 +124,47 @@ RULES = [
     ('低声问道：→低声问：', re.compile(r'低声问道(?=[：:"“])'), '低声问', None),
     ('叹道：→叹了口气说：', re.compile(r'(?<![轻长低微感])叹道(?=[：:"“])'), '叹了口气说', None),
     ('轻叹道：→轻叹一声说：', re.compile(r'轻叹道(?=[：:"“])'), '轻叹一声说', None),
+    ('娇嗔道：→娇嗔着说：', re.compile(r'娇嗔道(?=[：:"“])'), '娇嗔着说', None),
+
+    # 6. 第二/三批沉淀的无歧义古风/古偶/艳情/儿化音词（100% 语境安全）
+    ('卧房→卧室', re.compile(r'卧房'), '卧室', None),
+    ('布巾→毛巾', re.compile(r'布巾'), '毛巾', None),
+    ('唇瓣→嘴唇', re.compile(r'唇瓣'), '嘴唇', None),
+    ('双唇微启→嘴唇微张', re.compile(r'双唇微启'), '嘴唇微张', None),
+    ('腰肢→腰部', re.compile(r'腰肢'), '腰部', None),
+    ('腰际→腰上', re.compile(r'腰际'), '腰上', None),
+    ('耳畔→耳边', re.compile(r'耳畔'), '耳边', None),
+    ('眸色→眼色', re.compile(r'眸色'), '眼色', None),
+    ('眸中→眼里', re.compile(r'眸中'), '眼里', None),
+    ('侧眸→侧眼', re.compile(r'侧眸'), '侧眼', None),
+    ('愈发→越发', re.compile(r'愈发'), '越发', None),
+    ('宛若→仿佛', re.compile(r'宛若'), '仿佛', None),
+    ('倏地→猛地', re.compile(r'倏地'), '猛地', None),
+    ('猝然→突然', re.compile(r'猝然'), '突然', None),
+    ('尽皆→全都', re.compile(r'尽皆'), '全都', None),
+    ('除却→除了', re.compile(r'除却'), '除了', None),
+    ('只余下→只剩下', re.compile(r'只余下'), '只剩下', None),
+    ('那日→那天', re.compile(r'那日'), '那天', None),
+    ('话音刚落→话刚说完', re.compile(r'话音刚落'), '话刚说完', None),
+    ('恰在此时→刚好这时', re.compile(r'恰在此时'), '刚好这时', None),
+    ('恰在这时→刚好这时', re.compile(r'恰在这时'), '刚好这时', None),
+    ('道了句→说了句', re.compile(r'道了句'), '说了句', None),
+    ('这会儿→现在', re.compile(r'这会儿'), '现在', None),
+    ('这儿→这里', re.compile(r'这儿'), '这里', None),
+    ('水汽氤氲→水汽弥漫', re.compile(r'水汽氤氲'), '水汽弥漫', None),
+    ('青筋虬结→青筋暴起', re.compile(r'青筋虬结'), '青筋暴起', None),
+    ('生理性的→本能的', re.compile(r'生理性的'), '本能的', None),
+    ('生理性→本能', re.compile(r'生理性'), '本能', None),
+    ('花穴→小穴', re.compile(r'花穴'), '小穴', None),
+    ('花唇→阴唇', re.compile(r'花唇'), '阴唇', None),
+    ('花核→阴蒂', re.compile(r'花核'), '阴蒂', None),
+    ('蕊核→阴蒂', re.compile(r'蕊核'), '阴蒂', None),
+    ('花壁→阴道内壁', re.compile(r'花壁'), '阴道内壁', None),
+    ('花液→爱液', re.compile(r'花液'), '爱液', None),
+    ('欲根→肉棒', re.compile(r'欲根'), '肉棒', None),
+    ('肉柱→肉棒', re.compile(r'肉柱'), '肉棒', None),
+    ('幽径→阴道', re.compile(r'幽径'), '阴道', None),
+    ('狭道(性语境)→阴道', re.compile(r'狭道'), '阴道', lambda l, r: not any(k in l for k in ['穴', '肉棒', '龟头', '抽', '插', '湿', '紧', '顶', '射'])),
 ]
 
 def process_file(filepath, apply=False):
@@ -136,8 +177,8 @@ def process_file(filepath, apply=False):
     samples = []
 
     for idx, line in enumerate(lines, 1):
-        # 跳过纯元数据键值行（只保护 ID/阶段/依赖/前置/解锁等，核心与情境行正常清理）
-        if line.startswith(('ID:', '阶段:', '解锁:', '依赖:', '前置:', '分支:', '触发:', '主要人物:', '涉及地点:', '性行为等级:', '自由探索:', '爱意值:', '占有欲确认:')):
+        # 跳过纯元数据键值行（保护 ID/名称/阶段/依赖/前置/解锁等，核心与情境行正常清理）
+        if line.startswith(('ID:', '名称:', '阶段:', '解锁:', '依赖:', '前置:', '分支:', '触发:', '主要人物:', '涉及地点:', '性行为等级:', '自由探索:', '爱意值:', '占有欲确认:')):
             new_lines.append(line)
             continue
 

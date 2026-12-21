@@ -1,0 +1,74 @@
+{
+  "G031": {
+    "group_id": "G031",
+    "day": "3471-11-18",
+    "source_codes": [
+      "AM0128",
+      "AM0129",
+      "AM0130",
+      "AM0131",
+      "AM0132"
+    ],
+    "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留"
+  },
+  "G032": {
+    "group_id": "G032",
+    "day": "3471-11-18",
+    "source_codes": [
+      "AM0133",
+      "AM0134",
+      "AM0135",
+      "AM0136",
+      "AM0137"
+    ],
+    "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留"
+  },
+  "G033": {
+    "group_id": "G033",
+    "day": "3471-11-18",
+    "source_codes": [
+      "AM0138",
+      "AM0139",
+      "AM0140",
+      "AM0141",
+      "AM0142"
+    ],
+    "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留"
+  },
+  "G034": {
+    "group_id": "G034",
+    "day": "3471-11-18",
+    "source_codes": [
+      "AM0143",
+      "AM0144",
+      "AM0145",
+      "AM0146",
+      "AM0147"
+    ],
+    "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留"
+  },
+  "G035": {
+    "group_id": "G035",
+    "day": "3471-11-18",
+    "source_codes": [
+      "AM0148",
+      "AM0149",
+      "AM0150",
+      "AM0151",
+      "AM0152"
+    ],
+    "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留"
+  },
+  "G036": {
+    "group_id": "G036",
+    "day": "3471-11-18",
+    "source_codes": [
+      "AM0153",
+      "AM0154",
+      "AM0155",
+      "AM0156",
+      "AM0157"
+    ],
+    "reason": "REFUSED: 上一轮 batch 1/20 已遭上游拒答，直接跳过原样保留"
+  }
+}

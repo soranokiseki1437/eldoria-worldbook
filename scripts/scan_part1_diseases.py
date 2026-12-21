@@ -108,6 +108,8 @@ def audit_part1_file(filepath):
         w = m.group(1) if m else ''
         if itype == '【第一部字段/内容污染】' and w in PART1_LEGIT_META:
             continue
+        if '名称:' in idesc and re.search(r'行 [1-5]:', idesc):
+            continue
         if w == '残影' and '第三者:' in idesc:
             continue
         if w == '小的':
@@ -129,7 +131,7 @@ def audit_part1_file(filepath):
             continue
         else:
             in_zhanyouyu = False
-        if stripped.startswith(('ID:', '阶段:', '解锁:', '依赖:', '前置:', '分支:', '触发:', '主要人物:', '涉及地点:', '性行为等级:', '自由探索:', '爱意值:', '占有欲确认:')):
+        if stripped.startswith(('ID:', '名称:', '阶段:', '解锁:', '依赖:', '前置:', '分支:', '触发:', '主要人物:', '涉及地点:', '性行为等级:', '自由探索:', '爱意值:', '占有欲确认:')):
             if stripped.startswith('占有欲确认:'):
                 if len(stripped.split(':', 1)[1].strip()) > 0:
                     add('【元数据残留】', f'行 {idx}: 占有欲确认字段应保持清空 -> {stripped[:60]}')
