@@ -129,7 +129,7 @@ RULES = [
     # 6. 第二/三批沉淀的无歧义古风/古偶/艳情/儿化音词（100% 语境安全）
     ('卧房→卧室', re.compile(r'卧房'), '卧室', None),
     ('布巾→毛巾', re.compile(r'布巾'), '毛巾', None),
-    ('唇瓣→嘴唇', re.compile(r'唇瓣'), '嘴唇', None),
+    ('唇瓣→嘴唇', re.compile(r'唇瓣'), '嘴唇', lambda l, r: any(k in l for k in ['底裆', '内裤', '腿间', '掰开', '拨开', '花唇', '阴唇'])),
     ('双唇微启→嘴唇微张', re.compile(r'双唇微启'), '嘴唇微张', None),
     ('腰肢→腰部', re.compile(r'腰肢'), '腰部', None),
     ('腰际→腰上', re.compile(r'腰际'), '腰上', None),

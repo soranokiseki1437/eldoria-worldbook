@@ -590,7 +590,8 @@ def review_one_file(client, filepath, auto_fix=True, dry_run=False, light_model=
     return True, issues, new_terms
 
 
-def collect_targets(args):
+def collect_targets(args, skip_set=None):
+    skip_set = skip_set or set()
     if args.files:
         out = []
         for f in args.files:
@@ -603,6 +604,7 @@ def collect_targets(args):
 
     stages = args.stages or []
     files = []
+    skipped_refused = 0
     for st in stages:
         for fp in sorted(glob.glob(os.path.join(STORY_DIR, st, "*.TXT"))):
             if os.path.basename(fp).startswith("_"):
@@ -610,11 +612,17 @@ def collect_targets(args):
             # 严格遵守《第一部大纲读者审读工作流与提示词.md》：自由探索章节直接跳过，绝不送进 AI 重写
             if "自由探索——" in os.path.basename(fp) or "总情境数: 自由探索章节" in read_text(fp, limit=400):
                 continue
+            rel = os.path.relpath(fp, PROJECT_DIR)
+            if rel in skip_set:
+                skipped_refused += 1
+                continue
             if args.only_hits:
                 _, iss = sp1.audit_part1_file(fp)
                 if not iss:
                     continue
             files.append(fp)
+    if skipped_refused:
+        print(f"已从断点自动跳过此前拒答文件 {skipped_refused} 篇（传 --retry-refused 可重跑）")
     if args.limit and args.limit > 0:
         files = files[: args.limit]
     return files
@@ -646,7 +654,6 @@ def main():
     print(f" 端点={endpoint} | 主力={model} | 轻量={light_model or '关闭'} | 流式={'关' if args.no_stream else '开'}")
     print("=" * 70)
 
-    targets = collect_targets(args)
     state = {"polish_done": [], "review_done": [], "new_gufeng_terms": [], "failed": []}
     if args.state_file and os.path.exists(args.state_file):
         try:
@@ -669,14 +676,7 @@ def main():
             if any("MODEL_REFUSED" in str(e) for e in errs):
                 refused_set.add(item.get("file"))
 
-    if refused_set:
-        before_n = len(targets)
-        targets = [fp for fp in targets if os.path.relpath(fp, PROJECT_DIR) not in refused_set]
-        if args.limit and args.limit > 0:
-            # 重新按 --limit 补足真实待跑篇数（在 collect_targets 之前过滤更准，这里若未满也没关系，优先跳过已拒答）
-            pass
-        print(f"已从断点自动跳过此前拒答文件 {before_n - len(targets)} 篇（传 --retry-refused 可重跑）")
-
+    targets = collect_targets(args, skip_set=refused_set)
     print(f"锁定目标文件: {len(targets)} 篇 (已有断点记录: polish={len(state['polish_done'])}, review={len(state['review_done'])})")
     if not targets:
         return
