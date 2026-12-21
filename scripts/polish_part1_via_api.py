@@ -233,9 +233,10 @@ def build_entity_context(text):
 SYSTEM_BASE = f"""你是奇幻 JRPG 故事大纲白话脱水与去古风校对专家。严格遵守以下全部标准：
 
 【改写与审查统一标准】
-1. 白话大纲骨架，禁止扩写成小说：
+1. 白话大纲骨架，严禁扩写成小说、严禁脑补新台词：
    - 去掉小说式慢镜头、环境氛围铺陈（月色/烛光/微风/窗帘）、纯空景抒情尾句、裸写肖像散文、逐项擦拭穿衣流程与厘米数值。
    - 完整保留既有剧情节点、因果逻辑、简洁全角括号 `(……)` 标注的心理动因与视界差。
+   - **绝对禁止凭空脑补原文没有的新台词、大笑打趣或多余动作**；改写后的总字数严禁高于原文字数（原紧凑短章必须保持简洁原味，不得注水变长）。
 2. 活人台词双向校准：
    - 精彩台词直接保留直接引语，不强压成旁白；统一使用全角中文双引号 “”。
    - 同时清除两类问题：一是古风、红楼、旧白话、古偶艳情、说书腔（XX道：）、中式度量衡/家具/器皿与儿化音；二是早期草稿僵硬装酷、不说人话的碎片短句。统一改为自然流畅的现代日式轻小说口语。
@@ -289,15 +290,42 @@ def extract_first_tag(txt):
     return m.group(1) if m else None
 
 
+def get_zhanyouyu_payload_len(txt):
+    """估算原文占有欲确认字段内需要并入正文的实质文字长度（忽略无/否）"""
+    total = 0
+    in_z = False
+    for line in txt.splitlines():
+        if line.startswith("占有欲确认:"):
+            v = line.split(":", 1)[1].strip()
+            if v and v not in ("无", "否", "空"):
+                total += len(v)
+            in_z = True
+        elif in_z:
+            if line.startswith((" ", "\t", "-")):
+                s = line.strip().lstrip("-").strip()
+                if s and s not in ("无", "否", "空"):
+                    total += len(s)
+            else:
+                in_z = False
+    return total
+
+
 def validate_candidate(orig_text, cand_text, orig_filepath):
     """代码级硬校验：全部通过返回 []，否则返回精确错误列表"""
     errors = []
     if not cand_text or len(cand_text) < 120:
         return ["输出内容过短或为空，疑似被截断或拒答"]
 
-    # 1. 防异常截断（低于原文 30% 视为异常）
+    # 1. 防异常截断（低于原文 30%）与防扩写字数天花板（严格禁止扩写成小说）
     if len(orig_text) > 500 and len(cand_text) < len(orig_text) * 0.30:
         errors.append(f"候选字数({len(cand_text)})低于原文({len(orig_text)})的 30%，疑似漏写或截断")
+
+    zyy_len = get_zhanyouyu_payload_len(orig_text)
+    max_allowed = int((len(orig_text) + zyy_len) * 1.02) + 15
+    if len(cand_text) > max_allowed:
+        errors.append(
+            f"检测到扩写膨胀：候选字数({len(cand_text)})超过上限({max_allowed}，原文={len(orig_text)}，原占有欲={zyy_len})！请删去脑补的新台词和多余描写，严格保持紧凑白话大纲骨架。"
+        )
 
     # 2. 头部 7 字段逐字锁死
     oh = extract_headers(orig_text)
@@ -367,13 +395,29 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
     _, orig_issues = sp1.audit_part1_file(filepath)
     entity_ctx = build_entity_context(orig_text)
 
-    # 中低复杂度任务（命中 <= 4 且篇幅 <= 2200 字）自动分流至轻量模型（假流式-pg-gemini-helium），重灾长章走主力 neon
+    # 双模式分流：紧凑低命中章走“原位微创”，重灾/膨胀章走“白话脱水”
+    is_micro_patch = len(orig_issues) <= 3 and len(orig_text) <= 1300
     is_simple = bool(light_model) and len(orig_issues) <= 4 and len(orig_text) <= 2200
     first_model = light_model if is_simple else None
 
     radar_summary = "\n".join(f"  - {c} {d}" for c, d in orig_issues) if orig_issues else "  (无雷达报错，请重点做白话脱水与隐性古风排查)"
 
-    user_prompt = f"""请将以下第一部大纲文件重构为完美的现代白话大纲（仅输出完整的新 `.TXT` 文件纯文本内容，从 `ID:` 开始到 `核心:` 结束，不要输出任何解释、说明或 Markdown 代码块围栏）。
+    if is_micro_patch:
+        mode_instruction = (
+            "【重要：本篇属于已成型的紧凑短章，强制采用原位微创模式】\n"
+            "仅对下方雷达命中词、显隐古风词和纯空景抒情尾句做原位最小化修改；\n"
+            "严禁重写原本已经自然紧凑的正常句子，严禁编造任何原文没有的新台词或新动作，改后字数不得高于原文。"
+        )
+    else:
+        mode_instruction = (
+            "【本篇采用白话脱水重构模式】\n"
+            "去除古风、红楼、武侠与小说式慢镜头/纯空景抒情尾句，压紧大纲骨架；\n"
+            "完整保留原有剧情节点、心理动因与精彩台词，但严禁凭空编造原文没有的新台词或扩写细节，改后字数必须小于等于原文。"
+        )
+
+    user_prompt = f"""请处理以下第一部大纲文件（仅输出完整的新 `.TXT` 文件纯文本内容，从 `ID:` 开始到 `核心:` 结束，不要输出任何解释、说明或 Markdown 代码块围栏）。
+
+{mode_instruction}
 
 【文件路径】{rel}
 
@@ -383,10 +427,11 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
 【本篇当前雷达命中清单】
 {radar_summary}
 
-【待重构原文】
+【待处理原文】
 {orig_text}
 """
-    print(f"\n▶ [Polish] {rel} (原 {len(orig_text)} 字 | 雷达命中 {len(orig_issues)} 处 | 模型={first_model or client.model})")
+    tag = "微创" if is_micro_patch else "脱水"
+    print(f"\n▶ [Polish·{tag}] {rel} (原 {len(orig_text)} 字 | 雷达命中 {len(orig_issues)} 处 | 模型={first_model or client.model})")
 
     cand = None
     last_errors = []
@@ -561,6 +606,9 @@ def collect_targets(args):
     for st in stages:
         for fp in sorted(glob.glob(os.path.join(STORY_DIR, st, "*.TXT"))):
             if os.path.basename(fp).startswith("_"):
+                continue
+            # 严格遵守《第一部大纲读者审读工作流与提示词.md》：自由探索章节直接跳过，绝不送进 AI 重写
+            if "自由探索——" in os.path.basename(fp) or "总情境数: 自由探索章节" in read_text(fp, limit=400):
                 continue
             if args.only_hits:
                 _, iss = sp1.audit_part1_file(fp)
