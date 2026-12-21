@@ -179,6 +179,12 @@ class SerialAPIClient:
                 err_body = e.read().decode("utf-8", errors="ignore")[:300]
                 if e.code == 429 and ("usage limit" in err_body.lower() or "resets in" in err_body.lower()):
                     raise RuntimeError(f"QUOTA_EXHAUSTED (HTTP 429): {err_body}")
+                if e.code == 503 and "浏览器执行器" in err_body:
+                    if attempt == 0:
+                        print(f"    [退避重试] HTTP 503 执行器重连中，等待 15s")
+                        time.sleep(15)
+                        continue
+                    raise RuntimeError(f"EXECUTOR_DISCONNECTED (HTTP 503): {err_body}")
                 if e.code in (429, 500, 502, 503, 504) and attempt < max_retries - 1:
                     wait_s = 15 * (attempt + 1)
                     print(f"    [退避重试] HTTP {e.code}，等待 {wait_s}s ({err_body[:100]})")
@@ -466,12 +472,12 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
             print(f"    ✅ 通过全部硬校验{'(dry-run未写盘)' if dry_run else '并已落盘'} | 字数 {len(orig_text)} -> {len(cand)} ({pct:+.1f}%)")
             return True, []
         else:
-            if len(cand) < 350:
-                print(f"       [候选原文预览]: {cand[:160]!r}")
+            if len(cand) < 800 and "ID:" not in cand:
+                print(f"       [候选原文预览]: {cand[:200]!r}")
             for e in last_errors[:5]:
                 print(f"       ✗ {e[:110]}")
             # 快速识别安全拒答，避免白费后续重试调用
-            if len(cand) < 350 and "ID:" not in cand and any(k in cand for k in ("抱歉", "无法", "不能", "安全", "拒绝", "sorry", "cannot")):
+            if len(cand) < 800 and "ID:" not in cand and any(k in cand.lower() for k in ("抱歉", "无法", "不能", "安全", "拒绝", "政策", "准则", "sorry", "cannot", "unable", "policy", "inappropriate")):
                 print("    ⏭️ 检测到模型安全拒答，快速跳过并保留原文件（不浪费重试次数）")
                 return False, ["MODEL_REFUSED: " + cand[:120]]
 
@@ -686,6 +692,7 @@ def main():
     ok_polish, fail_polish = [], []
     ok_review, fail_review = [], []
     all_new_terms = list(state.get("new_gufeng_terms", []))
+    consecutive_empty = 0
 
     for idx, fp in enumerate(targets, 1):
         if args.stop_file and os.path.exists(args.stop_file):
@@ -698,7 +705,22 @@ def main():
                 print(f"⏭️ [Polish] 已在断点记录中完成，跳过: {rel}")
                 ok_polish.append(rel)
             else:
-                ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
+                try:
+                    ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
+                    consecutive_empty = 0
+                except RuntimeError as e:
+                    msg = str(e)
+                    if "API 返回空内容" in msg:
+                        consecutive_empty += 1
+                        print(f"    ⏭️ 单篇连续返回空内容（疑似静默拦截或通道波动），跳过并保留原文件: {rel}")
+                        ok, errs = False, ["CHANNEL_EMPTY: API返回空内容"]
+                        if consecutive_empty >= 2:
+                            print("    🛑 连续 2 篇返回空内容，疑似上游通道异常，安全中止批次（不标记永久拒答）！")
+                            fail_polish.append({"file": rel, "errors": errs})
+                            save_state()
+                            break
+                    else:
+                        raise
                 if ok:
                     ok_polish.append(rel)
                     state["polish_done"].append(rel)
