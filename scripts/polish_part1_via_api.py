@@ -487,7 +487,9 @@ def review_one_file(client, filepath, auto_fix=True, dry_run=False, light_model=
 }}
 """
     print(f"\n🔍 [Review] {rel}")
-    raw, dt = client.chat(SYSTEM_BASE, review_prompt, temperature=0.2)
+    is_free_explore = "总情境数: 自由探索章节" in cur_text
+    rev_model = light_model if (light_model and is_free_explore) else None
+    raw, dt = client.chat(SYSTEM_BASE, review_prompt, temperature=0.2, model_override=rev_model)
     try:
         res = parse_json_from_text(raw)
     except Exception as e:
@@ -584,6 +586,7 @@ def main():
     parser.add_argument("--no-stream", action="store_true", help="禁用 SSE 流式解析")
     parser.add_argument("--dry-run", action="store_true", help="试跑校验但不写回原文件")
     parser.add_argument("--state-file", type=str, default=None, help="断点续跑进度文件路径（自动跳过已成功篇目）")
+    parser.add_argument("--retry-refused", action="store_true", help="强制重试此前记录为 MODEL_REFUSED 的文件（默认跳过）")
     parser.add_argument("--stop-file", type=str, default=None, help="优雅停止标志文件：若存在则在当前单篇完成后立即退出")
     parser.add_argument("--report-out", type=str, default=None, help="输出汇总 JSON 报告路径（含新挖禁词与失败列表）")
     args = parser.parse_args()
@@ -610,6 +613,21 @@ def main():
         os.makedirs(os.path.dirname(os.path.abspath(args.state_file)), exist_ok=True)
         with open(args.state_file, "w", encoding="utf-8") as sf:
             json.dump(state, sf, ensure_ascii=False, indent=2)
+
+    refused_set = set()
+    if not args.retry_refused:
+        for item in state.get("failed", []):
+            errs = item.get("errors") or []
+            if any("MODEL_REFUSED" in str(e) for e in errs):
+                refused_set.add(item.get("file"))
+
+    if refused_set:
+        before_n = len(targets)
+        targets = [fp for fp in targets if os.path.relpath(fp, PROJECT_DIR) not in refused_set]
+        if args.limit and args.limit > 0:
+            # 重新按 --limit 补足真实待跑篇数（在 collect_targets 之前过滤更准，这里若未满也没关系，优先跳过已拒答）
+            pass
+        print(f"已从断点自动跳过此前拒答文件 {before_n - len(targets)} 篇（传 --retry-refused 可重跑）")
 
     print(f"锁定目标文件: {len(targets)} 篇 (已有断点记录: polish={len(state['polish_done'])}, review={len(state['review_done'])})")
     if not targets:

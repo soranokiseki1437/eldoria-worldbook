@@ -597,7 +597,7 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "t2_reverse_kneel_front",
-      "name": "男方单膝跪地正面クンニ",
+      "name": "男方单膝跪地正面舔阴",
       "category": "reverse_finger",
       "unlocked_only": false,
       "scene_fit": [
@@ -607,12 +607,12 @@ const ELDORIA_NSFW_POOL = {
         "床榻",
         "箱旁"
       ],
-      "desc": "男方撩起裙摆褪下内裤、单膝跪在腿间，用舌尖挑开花唇绕着阴蒂吸吮クンニ",
+      "desc": "男方撩起裙摆褪下内裤、单膝跪在腿间，用舌尖挑开花唇绕着阴蒂吸吮舔阴",
       "weight": 0.8
     },
     {
       "id": "t2_reverse_table_sit",
-      "name": "抱坐桌面/高台正面クンニ",
+      "name": "抱坐桌面/高台正面舔阴",
       "category": "reverse_finger",
       "unlocked_only": false,
       "scene_fit": [
@@ -622,12 +622,12 @@ const ELDORIA_NSFW_POOL = {
         "木箱",
         "室内"
       ],
-      "desc": "把女方抱坐上书桌、工作台或木箱边缘，双腿架在男方肩头被仰头细致クンニ",
+      "desc": "把女方抱坐上书桌、工作台或木箱边缘，双腿架在男方肩头被仰头细致舔阴",
       "weight": 0.8
     },
     {
       "id": "t2_reverse_rear_bend",
-      "name": "俯身桌沿/床沿从后クンニ与指交",
+      "name": "俯身桌沿/床沿从后舔阴与指交",
       "category": "reverse_finger",
       "unlocked_only": false,
       "scene_fit": [
@@ -636,7 +636,7 @@ const ELDORIA_NSFW_POOL = {
         "木箱",
         "窄空间"
       ],
-      "desc": "女方微倾俯身扶住桌沿或床沿，男方从后方分开臀瓣温柔クンニ并探指抠挖",
+      "desc": "女方微倾俯身扶住桌沿或床沿，男方从后方分开臀瓣温柔舔阴并探指抠挖",
       "weight": 0.8
     },
     {
@@ -669,7 +669,7 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "t2_reverse_side_knee_clamp",
-      "name": "女方侧卧弓腰クンニ",
+      "name": "女方侧卧弓腰舔阴",
       "category": "reverse_finger",
       "unlocked_only": false,
       "scene_fit": [
@@ -677,12 +677,12 @@ const ELDORIA_NSFW_POOL = {
         "软垫",
         "沙发"
       ],
-      "desc": "女方侧卧在床榻上微微弓腰、双膝轻夹男方头部，承受男方从腿间细细クンニ",
+      "desc": "女方侧卧在床榻上微微弓腰、双膝轻夹男方头部，承受男方从腿间细细舔阴",
       "weight": 0.7
     },
     {
       "id": "t2_reverse_facesit_pussy",
-      "name": "女方跨坐男方脸上クンニ",
+      "name": "女方跨坐男方脸上舔阴",
       "category": "reverse_finger",
       "unlocked_only": true,
       "scene_fit": [
@@ -690,12 +690,12 @@ const ELDORIA_NSFW_POOL = {
         "软垫",
         "沙发"
       ],
-      "desc": "男方仰躺，女方撑住床头或墙面跨坐其脸上，由男方捧住大腿仰头细致クンニ",
+      "desc": "男方仰躺，女方撑住床头或墙面跨坐其脸上，由男方捧住大腿仰头细致舔阴",
       "weight": 0.5
     },
     {
       "id": "t2_reverse_tongue_finger",
-      "name": "クンニ与指交双重伺候",
+      "name": "舔阴与指交双重伺候",
       "category": "reverse_finger",
       "unlocked_only": true,
       "scene_fit": [
@@ -874,14 +874,14 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "t2_sil_cunnilingus",
-      "name": "剪影クンニ",
+      "name": "剪影舔阴",
       "category": "silhouette_nonpen",
       "unlocked_only": false,
       "scene_fit": [
         "逆光盲区",
         "室内"
       ],
-      "desc": "剪影里清晰可见男方低头埋首在女方腿间クンニ，女方微仰后倾的摇曳轮廓",
+      "desc": "剪影里清晰可见男方低头埋首在女方腿间舔阴，女方微仰后倾的摇曳轮廓",
       "weight": 0.35
     }
   ],
@@ -1523,10 +1523,10 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "mo_oral_and_cunnilingus",
-      "name": "前方口交 + 后/下クンニ指交",
+      "name": "前方口交 + 后/下舔阴指交",
       "category": "nonpen_combo",
       "require_penetrated": false,
-      "desc": "嘴里正含着一人吞吐，身后或腿间同时由另一人拨开内裤细细クンニ指交"
+      "desc": "嘴里正含着一人吞吐，身后或腿间同时由另一人拨开内裤细细舔阴指交"
     },
     {
       "id": "mo_paizuri_plus_hand_kiss",
@@ -1537,10 +1537,10 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "mo_double_foreplay_service",
-      "name": "双人上下同时爱抚（上吻乳+下クンニ指交）",
+      "name": "双人上下同时爱抚（上吻乳+下舔阴指交）",
       "category": "nonpen_combo",
       "require_penetrated": false,
-      "desc": "一人在上方深吻吮乳，另一人在下方クンニ与指交，双线齐攻"
+      "desc": "一人在上方深吻吮乳，另一人在下方舔阴与指交，双线齐攻"
     },
     {
       "id": "mo_frottage_plus_oral",
@@ -1600,10 +1600,10 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "mo_rear_hold_plus_front_lick",
-      "name": "背后托抱结合 + 前方另一人クンニ或吮乳",
+      "name": "背后托抱结合 + 前方另一人舔阴或吮乳",
       "category": "back_sandwich",
       "require_penetrated": true,
-      "desc": "一人从后托抱结合，另一人在前方蹲跪轻吻胸乳或クンニ"
+      "desc": "一人从后托抱结合，另一人在前方蹲跪轻吻胸乳或舔阴"
     },
     {
       "id": "mo_one_entry_one_back_caress",
@@ -1642,10 +1642,10 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "mo_anal_plus_front_cunnilingus",
-      "name": "后方入菊穴 + 前方クンニ",
+      "name": "后方入菊穴 + 前方舔阴",
       "category": "back_sandwich",
       "require_penetrated": true,
-      "desc": "一人从后方进入后穴抽送，另一人蹲跪在女方身前仰头细致クンニ"
+      "desc": "一人从后方进入后穴抽送，另一人蹲跪在女方身前仰头细致舔阴"
     },
     {
       "id": "mo_table_front_plus_head_oral",
@@ -1794,11 +1794,11 @@ const ELDORIA_NSFW_POOL = {
     },
     {
       "id": "mo_ffm_facesit_plus_ride_or_oral",
-      "name": "二女一男：一女跨坐脸上クンニ + 另一女下方骑乘或口交",
+      "name": "二女一男：一女跨坐脸上舔阴 + 另一女下方骑乘或口交",
       "category": "ffm_combo",
       "require_penetrated": true,
       "weight": 0.7,
-      "desc": "男方仰躺，一女跨坐其脸上承受仰头クンニ，另一女同时在男方胯间跨坐骑乘或俯身口交"
+      "desc": "男方仰躺，一女跨坐其脸上承受仰头舔阴，另一女同时在男方胯间跨坐骑乘或俯身口交"
     },
     {
       "id": "mo_sil_spitroast",
@@ -1987,9 +1987,9 @@ function compactIntimacyAct(raw) {
     let s = String(raw || '').trim();
     if (!s) return '';
 
-    // 统一“女方被口 / 舔穴 / 舔阴”等表述为日语标准词 クンニ
+    // 统一“女方被口 / 舔穴 / クンニ”等表述为 舔阴
     s = s
-        .replace(/女方被口交|女方被口|女被男舔穴|女被男舔|被男方舔穴|被舔穴|被舔阴|跪舔前穴阴蒂|跪舔阴蒂|跪舔花唇|舔穴|舔阴/g, 'クンニ')
+        .replace(/クンニリングス|クンニ|くんに|女方被口交|女方被口|女被男舔穴|女被男舔|被男方舔穴|被舔穴|被舔阴|跪舔前穴阴蒂|跪舔阴蒂|跪舔花唇|舔穴/g, '舔阴')
         .replace(/[（(][^（）()]*[）)]/g, '')
         .replace(/[\[\]【】「」『』“”"'‘’《》]/g, '')
         .replace(/^[：:\s]+/, '')
@@ -2004,19 +2004,19 @@ function compactIntimacyAct(raw) {
     if (chars.length > INTIMACY_ACT_MAX_LEN) {
         const parts = s.split(/[，,。；;+、与和及并\/／—\-]+/).filter(Boolean);
         if (parts.length > 1) {
-            const best = parts.find(p => p.includes('クンニ') && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
-                || parts.find(p => p.includes('クンニ'))
+            const best = parts.find(p => p.includes('舔阴') && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
+                || parts.find(p => p.includes('舔阴'))
                 || parts.find(p => Array.from(p).length >= 2 && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
                 || parts[0];
             s = best;
             chars = Array.from(s);
         }
         if (chars.length > INTIMACY_ACT_MAX_LEN) {
-            const kIdx = s.indexOf('クンニ');
-            if (kIdx !== -1 && kIdx + 3 > INTIMACY_ACT_MAX_LEN) {
+            const kIdx = s.indexOf('舔阴');
+            if (kIdx !== -1 && kIdx + 2 > INTIMACY_ACT_MAX_LEN) {
                 const preChars = Array.from(s.slice(0, kIdx));
-                const take = Math.max(0, INTIMACY_ACT_MAX_LEN - 3);
-                s = preChars.slice(Math.max(0, preChars.length - take)).join('') + 'クンニ';
+                const take = Math.max(0, INTIMACY_ACT_MAX_LEN - 2);
+                s = preChars.slice(Math.max(0, preChars.length - take)).join('') + '舔阴';
             } else {
                 s = chars.slice(0, INTIMACY_ACT_MAX_LEN).join('');
             }
