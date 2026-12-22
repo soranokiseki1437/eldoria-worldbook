@@ -1,4 +1,4 @@
-// 自动生成于: 2026-12-22T15:46:17.716245
+// 自动生成于: 2026-12-22T18:09:57.285272
 // 数据源: docs/story/*.TXT
 // 生成器: scripts/generate_chapter_browser.py
 
@@ -2477,7 +2477,7 @@ const EVENTS = [
   },
   {
     "id": "310",
-    "title": "未锁的暗室——看乔治什么时候能发现",
+    "title": "未锁的暗室——看黎恩什么时候能发现",
     "route": "shared",
     "chapter": "跨线",
     "summary": "",

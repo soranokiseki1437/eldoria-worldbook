@@ -511,23 +511,35 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
 
 def is_high_risk_refusal(text):
     """识别易触发安全拒答的高敏章，合批时自动单独隔离跑，避免连累搭档章"""
-    head = text[:350]
-    if "性行为等级: 10" in head:
+    meta_lines = []
+    for line in text.splitlines()[:18]:
+        if line.startswith(("名称:", "NSFW:", "性行为等级:", "第三者:")):
+            meta_lines.append(line)
+    meta = "\n".join(meta_lines)
+    if "性行为等级: 10" in meta:
         return True
-    if "NSFW: 是" in head and any(n in head for n in ("玲", "亚尔缇娜", "爱丽榭")):
+    if "NSFW: 是" in meta and any(n in meta for n in ("玲", "亚尔缇娜", "爱丽榭")):
         return True
     return any(k in text for k in ("轮奸", "强迫口交", "强迫手交", "强奸"))
 
 
 def build_single_mode_instruction(orig_text, orig_issues):
-    is_micro_patch = len(orig_issues) <= 3 and len(orig_text) <= 1300
+    beats = re.findall(r"^\s*-\s*\d+\.\s*(.+)$", orig_text, re.M)
+    avg_beat = (sum(len(b) for b in beats) / len(beats)) if beats else len(orig_text)
+    max_beat = max((len(b) for b in beats), default=0)
+    is_micro_patch = (
+        len(orig_issues) <= 3
+        and len(orig_text) <= 1100
+        and avg_beat <= 135
+        and max_beat <= 185
+    )
     if is_micro_patch:
         return True, (
             "【本篇采用原位微创模式】仅对雷达命中词、显隐古风词和纯空景抒情尾句做原位最小化修改；"
             "严禁重写已自然紧凑的正常句子，严禁编造原文没有的新台词或新动作，改后字数不得高于原文。"
         )
     return False, (
-        "【本篇采用白话脱水重构模式】去除古风、红楼、武侠与小说式慢镜头/纯空景抒情尾句，压紧大纲骨架；"
+        "【本篇采用白话脱水重构模式】去除古风、红楼、武侠与小说式慢镜头/纯空景抒情尾句，压紧大纲骨架（单条情境尽量凝练，去掉冗余环境描写与旁白心理总结）；"
         "完整保留原有剧情节点、亲密诱因与精彩台词，严禁编造新台词或扩写细节，改后字数必须小于等于原文。"
     )
 
@@ -871,7 +883,7 @@ def review_batch_files(client, fps, auto_fix=True, dry_run=False, light_model=No
                 f"\n【当前原文】\n{texts[idx_i]}"
                 for j, (idx_i, iss_i) in enumerate(chunk)
             )
-            fix_prompt = f"""请严格针对独立审查官指出的问题，对以下 {k} 篇第一部大纲做精准定向修改（不改动无问题的段落，严禁改头部 7 字段与首条时空标签，严禁扩写或脑补新台词）。
+            fix_prompt = f"""请严格针对独立审查官指出的问题，对以下 {k} 篇第一部大纲做精准定向修改（不改动无问题的段落，严禁改头部 7 字段与首条时空标签，严禁扩写、严禁脑补新台词或长句心理过渡；修复跨章矛盾时只用半句客观事实补齐，顺手压掉小说式慢镜头与旁白结论）。
 必须用下列标记包裹每篇完整新 `.TXT` 纯文本（从 `ID:` 到 `核心:`，不要代码块围栏）：
 
 {markers}
@@ -1169,7 +1181,20 @@ def main():
                 print(f"⏭️ [Review] 已在断点记录中完成，跳过: {rel}")
                 ok_review.append(rel)
             else:
-                ok, issues, new_terms = review_one_file(client, fp, auto_fix=True, dry_run=args.dry_run, light_model=light_model)
+                try:
+                    ok, issues, new_terms = review_one_file(client, fp, auto_fix=True, dry_run=args.dry_run, light_model=light_model)
+                    consecutive_empty = 0
+                except RuntimeError as e:
+                    if "API 返回空内容" in str(e):
+                        consecutive_empty += 1
+                        print(f"    ⏭️ 单篇挑刺连续返回空内容，跳过并保留原文件: {rel}")
+                        fail_review.append({"file": rel, "issues": ["CHANNEL_EMPTY: API返回空内容"]})
+                        if consecutive_empty >= 2:
+                            print("    🛑 连续 2 篇返回空内容，疑似上游通道异常，安全中止批次！")
+                            save_state()
+                            break
+                        continue
+                    raise
                 all_new_terms.extend(new_terms)
                 state["new_gufeng_terms"] = sorted(set(all_new_terms))
                 if ok:
