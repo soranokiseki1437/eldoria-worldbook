@@ -214,6 +214,8 @@ def audit_part1_file(filepath):
             add('【角色武器常识违规】', f"行 {idx}: 双枪剑无刀鞘/剑鞘/开鞘，应改为拔出枪套/上膛声 -> {stripped[:60]}")
         if re.search(r'菲娜[^\n，。！？]{0,8}法杖', line):
             add('【角色武器常识违规】', f"行 {idx}: 菲娜双手祈祷释放圣光，无任何法杖装备 -> {stripped[:60]}")
+        if ('docs\\story\\' in rel or 'docs/story/' in rel) and re.search(r'[A-Fa-f]罩杯', line):
+            add('【正文照搬罩杯字母】', f"行 {idx}: 严禁将档案罩杯字母照搬进章节正文 -> {stripped[:60]}")
 
     return rel, findings
 
