@@ -509,82 +509,80 @@ def build_single_mode_instruction(orig_text, orig_issues):
     )
 
 
-def polish_pair_files(client, fp1, fp2, max_fix_rounds=2, dry_run=False, light_model=None):
-    """单次 API 调用同时精修两篇（独立硬校验，谁过谁落盘，失败篇自动单篇补修/降级）"""
-    fps = [fp1, fp2]
+def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model=None):
+    """单次 API 调用同时精修 2~3 篇（独立硬校验，谁过谁落盘，失败篇自动单篇补修/降级）"""
+    n = len(fps)
     rels = [os.path.relpath(p, PROJECT_DIR) for p in fps]
     origs = [read_text(p) for p in fps]
     issues_list = [sp1.audit_part1_file(p)[1] for p in fps]
 
-    # 高敏章或合批总字数超过 4200 字时，自动降级为单篇逐一处理保精度
-    if any(is_high_risk_refusal(t) for t in origs) or sum(len(t) for t in origs) > 4200:
-        reason = "含高敏章隔离" if any(is_high_risk_refusal(t) for t in origs) else f"合批过长({sum(len(t) for t in origs)}字>4200)"
-        print(f"    ℹ️ 触发安全独跑({reason})，拆为单篇逐一处理")
-        results = []
-        for p in fps:
-            results.append(polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model))
-        return results
-
-    modes = [build_single_mode_instruction(origs[i], issues_list[i]) for i in range(2)]
-    entity_ctx = build_entity_context(origs[0] + "\n" + origs[1])
+    modes = [build_single_mode_instruction(origs[i], issues_list[i]) for i in range(n)]
+    entity_ctx = build_entity_context("\n".join(origs))
     use_model = light_model if light_model else None
 
     def fmt_radar(iss):
         return "\n".join(f"  - {c} {d}" for c, d in iss) if iss else "  (无雷达报错，重点做白话脱水与隐性古风排查)"
 
-    tags = ["微创" if modes[i][0] else "脱水" for i in range(2)]
-    print(f"\n▶ [Polish·合批×2] ({tags[0]} {len(origs[0])}字/{len(issues_list[0])}处) + ({tags[1]} {len(origs[1])}字/{len(issues_list[1])}处) | 模型={use_model or client.model}")
-    print(f"   #1 {rels[0]}")
-    print(f"   #2 {rels[1]}")
+    tags = ["微创" if modes[i][0] else "脱水" for i in range(n)]
+    summary_parts = " + ".join(f"({tags[i]} {len(origs[i])}字/{len(issues_list[i])}处)" for i in range(n))
+    print(f"\n▶ [Polish·合批×{n}] {summary_parts} | 模型={use_model or client.model}")
+    for i in range(n):
+        print(f"   #{i+1} {rels[i]}")
 
-    pair_prompt = f"""请一次处理以下两篇第一部大纲文件，严格按各自模式独立改写，不得串味或互相遗漏。
-【输出格式铁律】必须严格用下列标记包裹两篇完整的新 `.TXT` 纯文本内容（每篇均从 `ID:` 开始到 `核心:` 结束，不要输出任何额外解释或 Markdown 代码块围栏）：
+    markers_block = "\n\n".join(
+        f"<<<CHAPTER_{i+1}_START>>>\n（这里放第 {i+1} 篇完整新文本）\n<<<CHAPTER_{i+1}_END>>>"
+        for i in range(n)
+    )
+    chapters_block = "\n\n".join(
+        f"""==================== 第 {i+1} 篇 ====================
+【文件路径】{rels[i]}
+{modes[i][1]}
+【第 {i+1} 篇雷达命中清单】
+{fmt_radar(issues_list[i])}
+【第 {i+1} 篇待处理原文】
+{origs[i]}"""
+        for i in range(n)
+    )
 
-<<<CHAPTER_1_START>>>
-（这里放第 1 篇完整新文本）
-<<<CHAPTER_1_END>>>
+    batch_prompt = f"""请一次处理以下 {n} 篇第一部大纲文件，严格按各自模式独立改写，严禁篇间串味、严禁对靠后的篇目偷懒过度缩略或遗漏台词。
+【输出格式铁律】必须严格用下列标记包裹全部 {n} 篇完整的新 `.TXT` 纯文本内容（每篇均从 `ID:` 开始到 `核心:` 结束，不要输出任何额外解释或 Markdown 代码块围栏）：
 
-<<<CHAPTER_2_START>>>
-（这里放第 2 篇完整新文本）
-<<<CHAPTER_2_END>>>
+{markers_block}
 
-【两篇涉及的角色与NPC档案（已合并去重）】
+【本批涉及的角色与NPC档案（已合并去重）】
 {entity_ctx or "(无特定档案)"}
 
-==================== 第 1 篇 ====================
-【文件路径】{rels[0]}
-{modes[0][1]}
-【第 1 篇雷达命中清单】
-{fmt_radar(issues_list[0])}
-【第 1 篇待处理原文】
-{origs[0]}
-
-==================== 第 2 篇 ====================
-【文件路径】{rels[1]}
-{modes[1][1]}
-【第 2 篇雷达命中清单】
-{fmt_radar(issues_list[1])}
-【第 2 篇待处理原文】
-{origs[1]}
+{chapters_block}
 """
 
-    raw, dt = client.chat(SYSTEM_BASE, pair_prompt, temperature=0.35, model_override=use_model)
-    m1 = re.search(r"<<<CHAPTER_1_START>>>([\s\S]*?)<<<CHAPTER_1_END>>>", raw)
-    m2 = re.search(r"<<<CHAPTER_2_START>>>([\s\S]*?)<<<CHAPTER_2_END>>>", raw)
+    raw, dt = client.chat(SYSTEM_BASE, batch_prompt, temperature=0.35, model_override=use_model)
+    matches = [
+        re.search(rf"<<<CHAPTER_{i+1}_START>>>([\s\S]*?)<<<CHAPTER_{i+1}_END>>>", raw)
+        for i in range(n)
+    ]
 
-    if not m1 or not m2:
+    if not any(matches):
         print(f"    ⚠️ 合批返回 ({dt:.1f}s, {len(raw)}字) 缺少定界标记，自动降级为单篇逐一处理")
-        results = []
-        for p in fps:
-            results.append(polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model))
-        return results
+        return [
+            polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model)
+            for p in fps
+        ]
 
-    cands = [strip_code_fences(m1.group(1)), strip_code_fences(m2.group(1))]
-    print(f"    合批首轮 ({dt:.1f}s): #1={len(cands[0])}字 | #2={len(cands[1])}字")
+    parsed_info = " | ".join(
+        f"#{i+1}={len(strip_code_fences(matches[i].group(1)))}字" if matches[i] else f"#{i+1}=缺失"
+        for i in range(n)
+    )
+    print(f"    合批首轮 ({dt:.1f}s): {parsed_info}")
 
     results = []
-    for i in range(2):
-        fp, rel, orig, cand = fps[i], rels[i], origs[i], cands[i]
+    for i in range(n):
+        fp, rel, orig = fps[i], rels[i], origs[i]
+        if not matches[i]:
+            print(f"    ⚠️ [#{i+1}] 标记缺失，降级单篇重跑 ({os.path.basename(fp)[:24]})")
+            results.append(polish_one_file(client, fp, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model))
+            continue
+
+        cand = strip_code_fences(matches[i].group(1))
         errs = validate_candidate(orig, cand, fp)
         if not errs:
             pct = (len(cand) - len(orig)) / len(orig) * 100 if orig else 0
@@ -597,7 +595,6 @@ def polish_pair_files(client, fp1, fp2, max_fix_rounds=2, dry_run=False, light_m
             print(f"    ⚠️ [#{i+1}] 硬校验报错 {len(errs)} 条，转单篇定向微修 ({os.path.basename(fp)[:24]})")
             for e in errs[:4]:
                 print(f"       ✗ {e[:110]}")
-            # 利用已有候选直接做定向返工，省去重头生成
             fixed_ok = False
             cur_cand, cur_errs = cand, errs
             for rnd in range(max_fix_rounds):
@@ -789,7 +786,7 @@ def main():
     parser.add_argument("--files", nargs="+", help="指定具体文件路径（相对项目根或绝对路径）")
     parser.add_argument("--only-hits", action="store_true", help="仅处理 scan_part1_diseases.py 命中的文件")
     parser.add_argument("--limit", type=int, default=0, help="最多处理前 N 篇（0=不限）")
-    parser.add_argument("--batch-size", type=int, choices=[1, 2], default=1, help="单次 API 调用处理篇数（1=单篇，2=两篇合批提速，仅 polish 阶段生效）")
+    parser.add_argument("--batch-size", type=int, choices=[1, 2, 3], default=1, help="单次 API 调用处理篇数（1=单篇，2~3=智能合批提速，仅 polish 阶段生效）")
     parser.add_argument("--reasoning-effort", type=str, default="high", help="思考档位参数（默认 high；传空字符串则不发该字段）")
     parser.add_argument("--model", type=str, default=None, help="覆盖主力模型名（默认读取酒馆当前 custom_model）")
     parser.add_argument("--light-model", type=str, default="假流式-pg-gemini-helium", help="简单任务分流用的轻量模型名（设为空字符串禁用）")
@@ -851,26 +848,43 @@ def main():
             print(f"\n🛑 检测到优雅停止标志文件 {args.stop_file}，在发起新请求前安全退出。")
             break
 
-        # 双篇合批模式（仅在 polish 模式且还有 >=2 篇未完成时启用）
-        if args.mode == "polish" and args.batch_size == 2 and pos + 1 < total_n:
-            fp1, fp2 = targets[pos], targets[pos + 1]
-            rel1, rel2 = os.path.relpath(fp1, PROJECT_DIR), os.path.relpath(fp2, PROJECT_DIR)
-            if rel1 not in state["polish_done"] and rel2 not in state["polish_done"]:
-                print(f"\n[{pos+1}-{pos+2}/{total_n}] ─────────────────────────────────────────────")
+        # 智能多篇合批模式（2~3篇，自动按字数上限与高敏隔离贪心成组）
+        if args.mode == "polish" and args.batch_size >= 2:
+            max_chars = 4200 if args.batch_size == 2 else 5400
+            group_fps, group_rels = [], []
+            acc_chars = 0
+            k = pos
+            while k < total_n and len(group_fps) < args.batch_size:
+                cand_fp = targets[k]
+                cand_rel = os.path.relpath(cand_fp, PROJECT_DIR)
+                if cand_rel in state["polish_done"]:
+                    break
+                cand_txt = read_text(cand_fp)
+                if is_high_risk_refusal(cand_txt):
+                    break
+                if group_fps and acc_chars + len(cand_txt) > max_chars:
+                    break
+                group_fps.append(cand_fp)
+                group_rels.append(cand_rel)
+                acc_chars += len(cand_txt)
+                k += 1
+
+            if len(group_fps) >= 2:
+                print(f"\n[{pos+1}-{pos+len(group_fps)}/{total_n}] ─────────────────────────────────────────────")
                 try:
-                    pair_res = polish_pair_files(client, fp1, fp2, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
+                    batch_res = polish_batch_files(client, group_fps, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
                     consecutive_empty = 0
                 except RuntimeError as e:
                     if "API 返回空内容" in str(e):
                         consecutive_empty += 1
-                        print(f"    ⏭️ 合批连续返回空内容，跳过本对并保留原文件")
+                        print(f"    ⏭️ 合批连续返回空内容，跳过本组并保留原文件")
                         if consecutive_empty >= 2:
                             print("    🛑 连续 2 次返回空内容，疑似上游通道异常，安全中止批次！")
                             break
-                        pos += 2
+                        pos += len(group_fps)
                         continue
                     raise
-                for rel_i, (ok_i, errs_i) in zip((rel1, rel2), pair_res):
+                for rel_i, (ok_i, errs_i) in zip(group_rels, batch_res):
                     if ok_i:
                         ok_polish.append(rel_i)
                         state["polish_done"].append(rel_i)
@@ -878,7 +892,7 @@ def main():
                         fail_polish.append({"file": rel_i, "errors": errs_i})
                         state["failed"].append({"mode": "polish", "file": rel_i, "errors": errs_i[:3]})
                 save_state()
-                pos += 2
+                pos += len(group_fps)
                 continue
 
         fp = targets[pos]
