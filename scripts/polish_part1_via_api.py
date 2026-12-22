@@ -68,13 +68,14 @@ def load_st_api_config(model_override=None, url_override=None):
 class SerialAPIClient:
     """严格串行 OpenAI 兼容客户端，支持假流式 SSE 与退避重试"""
 
-    def __init__(self, endpoint, model, api_key, delay=5.0, timeout=240, use_stream=True):
+    def __init__(self, endpoint, model, api_key, delay=5.0, timeout=240, use_stream=True, reasoning_effort="high"):
         self.endpoint = endpoint
         self.model = model
         self.api_key = api_key
         self.delay = max(1.0, float(delay))
         self.timeout = int(timeout)
         self.use_stream = use_stream
+        self.reasoning_effort = (reasoning_effort or "").strip() or None
         self._last_call_ts = 0.0
         self.total_calls = 0
 
@@ -90,15 +91,15 @@ class SerialAPIClient:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        payload = json.dumps(
-            {
-                "model": use_model,
-                "messages": messages,
-                "temperature": temperature,
-                "stream": self.use_stream,
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
+        body_dict = {
+            "model": use_model,
+            "messages": messages,
+            "temperature": temperature,
+            "stream": self.use_stream,
+        }
+        if self.reasoning_effort:
+            body_dict["reasoning_effort"] = self.reasoning_effort
+        payload = json.dumps(body_dict, ensure_ascii=False).encode("utf-8")
 
         for attempt in range(max_retries):
             self._wait_cooldown()
@@ -241,12 +242,13 @@ SYSTEM_BASE = f"""你是奇幻 JRPG 故事大纲白话脱水与去古风校对�
 【改写与审查统一标准】
 1. 白话大纲骨架，严禁扩写成小说、严禁脑补新台词：
    - 去掉小说式慢镜头、环境氛围铺陈（月色/烛光/微风/窗帘）、纯空景抒情尾句、裸写肖像散文、逐项擦拭穿衣流程与厘米数值。
-   - 完整保留既有剧情节点、因果逻辑、简洁全角括号 `(……)` 标注的心理动因与视界差。
+   - 完整保留既有剧情节点、因果逻辑、亲密/NSFW 的前置诱因与空间动线闭环（严禁脱水成无由发车）、简洁全角括号 `(……)` 标注的心理动因与视界差。
    - **绝对禁止凭空脑补原文没有的新台词、大笑打趣或多余动作**；改写后的总字数严禁高于原文字数（原紧凑短章必须保持简洁原味，不得注水变长）。
 2. 活人台词双向校准：
    - 精彩台词直接保留直接引语，不强压成旁白；统一使用全角中文双引号 “”。
    - 同时清除两类问题：一是古风、红楼、旧白话、古偶艳情、说书腔（XX道：）、中式度量衡/家具/器皿与儿化音；二是早期草稿僵硬装酷、不说人话的碎片短句。统一改为自然流畅的现代日式轻小说口语。
-   - 成人部位与动作直白写（肉棒/龟头/小穴/阴道/菊穴/乳房/乳头/屁股/臀部），严禁“私处/下身/花心/花径/甬道/花穴/花唇/花核/双乳/臀肉/欲根”等回避或艳情古词。
+   - 成人部位与动作直白写（肉棒/龟头/小穴/阴唇/阴蒂/阴道/菊穴/乳房/乳头/乳晕/屁股/臀部），严禁“私处/下身/顶端(代龟头)/硬块(代肉棒)/幽秘/花心/花径/甬道/花穴/花唇/花核/双乳/臀肉/欲根”等回避或艳情古词。
+   - 严禁出现女性“喉结”等生理硬伤；除正式报号“代号黑兔”外，旁白与同伴严禁拿“黑兔”称呼亚尔缇娜。
 3. 清除破壁元叙事：严禁出现“衔接下一章”“上一章”“前章”“本章节”等元叙事。
 4. 严格保护结构与硬设定：
    - 严禁修改头部 7 字段（ID / 名称 / NSFW / 性行为等级 / 阶段 / 第三者 / 黎恩知情）的原值（一字不改）。
@@ -485,6 +487,152 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
     return False, last_errors
 
 
+def is_high_risk_refusal(text):
+    """识别易触发安全拒答的高敏章，合批时自动单独隔离跑，避免连累搭档章"""
+    if "性行为等级: 10" in text[:300]:
+        return True
+    if ("第三者: 玲" in text[:300] or "玲与" in text[:120] or "与玲" in text[:120]) and re.search(r"性行为等级:\s*(?:[6-9]|10)\b", text[:300]):
+        return True
+    return any(k in text for k in ("轮奸", "强迫口交", "强迫手交", "强奸"))
+
+
+def build_single_mode_instruction(orig_text, orig_issues):
+    is_micro_patch = len(orig_issues) <= 3 and len(orig_text) <= 1300
+    if is_micro_patch:
+        return True, (
+            "【本篇采用原位微创模式】仅对雷达命中词、显隐古风词和纯空景抒情尾句做原位最小化修改；"
+            "严禁重写已自然紧凑的正常句子，严禁编造原文没有的新台词或新动作，改后字数不得高于原文。"
+        )
+    return False, (
+        "【本篇采用白话脱水重构模式】去除古风、红楼、武侠与小说式慢镜头/纯空景抒情尾句，压紧大纲骨架；"
+        "完整保留原有剧情节点、亲密诱因与精彩台词，严禁编造新台词或扩写细节，改后字数必须小于等于原文。"
+    )
+
+
+def polish_pair_files(client, fp1, fp2, max_fix_rounds=2, dry_run=False, light_model=None):
+    """单次 API 调用同时精修两篇（独立硬校验，谁过谁落盘，失败篇自动单篇补修/降级）"""
+    fps = [fp1, fp2]
+    rels = [os.path.relpath(p, PROJECT_DIR) for p in fps]
+    origs = [read_text(p) for p in fps]
+    issues_list = [sp1.audit_part1_file(p)[1] for p in fps]
+
+    # 高敏章或合批总字数超过 4200 字时，自动降级为单篇逐一处理保精度
+    if any(is_high_risk_refusal(t) for t in origs) or sum(len(t) for t in origs) > 4200:
+        reason = "含高敏章隔离" if any(is_high_risk_refusal(t) for t in origs) else f"合批过长({sum(len(t) for t in origs)}字>4200)"
+        print(f"    ℹ️ 触发安全独跑({reason})，拆为单篇逐一处理")
+        results = []
+        for p in fps:
+            results.append(polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model))
+        return results
+
+    modes = [build_single_mode_instruction(origs[i], issues_list[i]) for i in range(2)]
+    entity_ctx = build_entity_context(origs[0] + "\n" + origs[1])
+    use_model = light_model if light_model else None
+
+    def fmt_radar(iss):
+        return "\n".join(f"  - {c} {d}" for c, d in iss) if iss else "  (无雷达报错，重点做白话脱水与隐性古风排查)"
+
+    tags = ["微创" if modes[i][0] else "脱水" for i in range(2)]
+    print(f"\n▶ [Polish·合批×2] ({tags[0]} {len(origs[0])}字/{len(issues_list[0])}处) + ({tags[1]} {len(origs[1])}字/{len(issues_list[1])}处) | 模型={use_model or client.model}")
+    print(f"   #1 {rels[0]}")
+    print(f"   #2 {rels[1]}")
+
+    pair_prompt = f"""请一次处理以下两篇第一部大纲文件，严格按各自模式独立改写，不得串味或互相遗漏。
+【输出格式铁律】必须严格用下列标记包裹两篇完整的新 `.TXT` 纯文本内容（每篇均从 `ID:` 开始到 `核心:` 结束，不要输出任何额外解释或 Markdown 代码块围栏）：
+
+<<<CHAPTER_1_START>>>
+（这里放第 1 篇完整新文本）
+<<<CHAPTER_1_END>>>
+
+<<<CHAPTER_2_START>>>
+（这里放第 2 篇完整新文本）
+<<<CHAPTER_2_END>>>
+
+【两篇涉及的角色与NPC档案（已合并去重）】
+{entity_ctx or "(无特定档案)"}
+
+==================== 第 1 篇 ====================
+【文件路径】{rels[0]}
+{modes[0][1]}
+【第 1 篇雷达命中清单】
+{fmt_radar(issues_list[0])}
+【第 1 篇待处理原文】
+{origs[0]}
+
+==================== 第 2 篇 ====================
+【文件路径】{rels[1]}
+{modes[1][1]}
+【第 2 篇雷达命中清单】
+{fmt_radar(issues_list[1])}
+【第 2 篇待处理原文】
+{origs[1]}
+"""
+
+    raw, dt = client.chat(SYSTEM_BASE, pair_prompt, temperature=0.35, model_override=use_model)
+    m1 = re.search(r"<<<CHAPTER_1_START>>>([\s\S]*?)<<<CHAPTER_1_END>>>", raw)
+    m2 = re.search(r"<<<CHAPTER_2_START>>>([\s\S]*?)<<<CHAPTER_2_END>>>", raw)
+
+    if not m1 or not m2:
+        print(f"    ⚠️ 合批返回 ({dt:.1f}s, {len(raw)}字) 缺少定界标记，自动降级为单篇逐一处理")
+        results = []
+        for p in fps:
+            results.append(polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model))
+        return results
+
+    cands = [strip_code_fences(m1.group(1)), strip_code_fences(m2.group(1))]
+    print(f"    合批首轮 ({dt:.1f}s): #1={len(cands[0])}字 | #2={len(cands[1])}字")
+
+    results = []
+    for i in range(2):
+        fp, rel, orig, cand = fps[i], rels[i], origs[i], cands[i]
+        errs = validate_candidate(orig, cand, fp)
+        if not errs:
+            pct = (len(cand) - len(orig)) / len(orig) * 100 if orig else 0
+            if not dry_run:
+                with open(fp, "w", encoding="utf-8", newline="") as f:
+                    f.write(cand.rstrip() + "\n")
+            print(f"    ✅ [#{i+1}] 通过全部硬校验{'(dry-run未写盘)' if dry_run else '并已落盘'} | {os.path.basename(fp)[:24]} | {len(orig)} -> {len(cand)} ({pct:+.1f}%)")
+            results.append((True, []))
+        else:
+            print(f"    ⚠️ [#{i+1}] 硬校验报错 {len(errs)} 条，转单篇定向微修 ({os.path.basename(fp)[:24]})")
+            for e in errs[:4]:
+                print(f"       ✗ {e[:110]}")
+            # 利用已有候选直接做定向返工，省去重头生成
+            fixed_ok = False
+            cur_cand, cur_errs = cand, errs
+            for rnd in range(max_fix_rounds):
+                err_block = "\n".join(f"  {k+1}. {e}" for k, e in enumerate(cur_errs))
+                fix_prompt = f"""你刚才输出的改写版本未通过自动化硬校验，请精准修复以下全部问题，并重新输出完整的 `.TXT` 文件纯文本（从 `ID:` 到 `核心:`，不要输出任何额外说明或代码块围栏）：
+
+【必须修复的校验报错】
+{err_block}
+
+【原文件锁定参考（头部7字段与首条时空标签必须逐字一致）】
+{orig[:600]}
+
+【待修正稿】
+{cur_cand}
+"""
+                fix_model = light_model if (light_model and len(cur_errs) <= 2) else None
+                f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.2, model_override=fix_model)
+                cur_cand = strip_code_fences(f_raw)
+                cur_errs = validate_candidate(orig, cur_cand, fp)
+                print(f"       [#{i+1} 补修第 {rnd+1} 轮 {f_dt:.1f}s] 候选 {len(cur_cand)} 字 | 报错 {len(cur_errs)} 条")
+                if not cur_errs:
+                    pct = (len(cur_cand) - len(orig)) / len(orig) * 100 if orig else 0
+                    if not dry_run:
+                        with open(fp, "w", encoding="utf-8", newline="") as f:
+                            f.write(cur_cand.rstrip() + "\n")
+                    print(f"       ✅ [#{i+1}] 补修通过并已落盘 | {len(orig)} -> {len(cur_cand)} ({pct:+.1f}%)")
+                    fixed_ok = True
+                    break
+                if len(cur_cand) < 800 and "ID:" not in cur_cand and any(k in cur_cand.lower() for k in ("抱歉", "无法", "不能", "安全", "拒绝", "政策", "sorry", "cannot")):
+                    cur_errs = ["MODEL_REFUSED: " + cur_cand[:120]]
+                    break
+            results.append((fixed_ok, [] if fixed_ok else cur_errs))
+    return results
+
+
 def parse_json_from_text(text):
     t = text.strip()
     m = re.search(r"```(?:json)?\s*([\s\S]*?)```", t)
@@ -641,6 +789,8 @@ def main():
     parser.add_argument("--files", nargs="+", help="指定具体文件路径（相对项目根或绝对路径）")
     parser.add_argument("--only-hits", action="store_true", help="仅处理 scan_part1_diseases.py 命中的文件")
     parser.add_argument("--limit", type=int, default=0, help="最多处理前 N 篇（0=不限）")
+    parser.add_argument("--batch-size", type=int, choices=[1, 2], default=1, help="单次 API 调用处理篇数（1=单篇，2=两篇合批提速，仅 polish 阶段生效）")
+    parser.add_argument("--reasoning-effort", type=str, default="high", help="思考档位参数（默认 high；传空字符串则不发该字段）")
     parser.add_argument("--model", type=str, default=None, help="覆盖主力模型名（默认读取酒馆当前 custom_model）")
     parser.add_argument("--light-model", type=str, default="假流式-pg-gemini-helium", help="简单任务分流用的轻量模型名（设为空字符串禁用）")
     parser.add_argument("--delay", type=float, default=5.0, help="串行请求冷却秒数（默认 5.0）")
@@ -656,7 +806,7 @@ def main():
     endpoint, model, api_key = load_st_api_config(model_override=args.model)
     light_model = (args.light_model or "").strip() or None
     print("=" * 70)
-    print(f" 第一部大纲酒馆 API 严格串行作业 | 模式={args.mode} | 冷却={args.delay}s")
+    print(f" 第一部大纲酒馆 API 严格串行作业 | 模式={args.mode} | 合批={args.batch_size} | 思考档位={args.reasoning_effort or '默认'} | 冷却={args.delay}s")
     print(f" 端点={endpoint} | 主力={model} | 轻量={light_model or '关闭'} | 流式={'关' if args.no_stream else '开'}")
     print("=" * 70)
 
@@ -687,19 +837,55 @@ def main():
     if not targets:
         return
 
-    client = SerialAPIClient(endpoint, model, api_key, delay=args.delay, timeout=args.timeout, use_stream=not args.no_stream)
+    client = SerialAPIClient(endpoint, model, api_key, delay=args.delay, timeout=args.timeout, use_stream=not args.no_stream, reasoning_effort=args.reasoning_effort)
 
     ok_polish, fail_polish = [], []
     ok_review, fail_review = [], []
     all_new_terms = list(state.get("new_gufeng_terms", []))
     consecutive_empty = 0
 
-    for idx, fp in enumerate(targets, 1):
+    pos = 0
+    total_n = len(targets)
+    while pos < total_n:
         if args.stop_file and os.path.exists(args.stop_file):
             print(f"\n🛑 检测到优雅停止标志文件 {args.stop_file}，在发起新请求前安全退出。")
             break
+
+        # 双篇合批模式（仅在 polish 模式且还有 >=2 篇未完成时启用）
+        if args.mode == "polish" and args.batch_size == 2 and pos + 1 < total_n:
+            fp1, fp2 = targets[pos], targets[pos + 1]
+            rel1, rel2 = os.path.relpath(fp1, PROJECT_DIR), os.path.relpath(fp2, PROJECT_DIR)
+            if rel1 not in state["polish_done"] and rel2 not in state["polish_done"]:
+                print(f"\n[{pos+1}-{pos+2}/{total_n}] ─────────────────────────────────────────────")
+                try:
+                    pair_res = polish_pair_files(client, fp1, fp2, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
+                    consecutive_empty = 0
+                except RuntimeError as e:
+                    if "API 返回空内容" in str(e):
+                        consecutive_empty += 1
+                        print(f"    ⏭️ 合批连续返回空内容，跳过本对并保留原文件")
+                        if consecutive_empty >= 2:
+                            print("    🛑 连续 2 次返回空内容，疑似上游通道异常，安全中止批次！")
+                            break
+                        pos += 2
+                        continue
+                    raise
+                for rel_i, (ok_i, errs_i) in zip((rel1, rel2), pair_res):
+                    if ok_i:
+                        ok_polish.append(rel_i)
+                        state["polish_done"].append(rel_i)
+                    else:
+                        fail_polish.append({"file": rel_i, "errors": errs_i})
+                        state["failed"].append({"mode": "polish", "file": rel_i, "errors": errs_i[:3]})
+                save_state()
+                pos += 2
+                continue
+
+        fp = targets[pos]
+        idx = pos + 1
+        pos += 1
         rel = os.path.relpath(fp, PROJECT_DIR)
-        print(f"\n[{idx}/{len(targets)}] ─────────────────────────────────────────────")
+        print(f"\n[{idx}/{total_n}] ─────────────────────────────────────────────")
         if args.mode in ("polish", "both"):
             if rel in state["polish_done"]:
                 print(f"⏭️ [Polish] 已在断点记录中完成，跳过: {rel}")
