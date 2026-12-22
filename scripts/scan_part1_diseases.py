@@ -80,7 +80,7 @@ DIALOGUE_GUFENG_RE = re.compile(
 )
 
 # 第一部专属：性器官回避词（仅检测作为名词回避时明显违规的词）
-EVASIVE_ORGAN_RE = re.compile(r'(?:私处|幽秘|尖核|顶端渗出|吮吸顶端|(?:滚烫|粗大|粗硬|坚硬|硬挺)的前端)')
+EVASIVE_ORGAN_RE = re.compile(r'(?:私处|幽秘|尖核|顶端渗出|吮吸顶端|(?:肉棒|肉茎|鸡巴)(?:顶端|前端)|(?:滚烫|粗大|粗硬|坚硬|硬挺)的前端)')
 
 # 第一部专属：旧 scan_narrative_diseases 规则
 META_CHECKLIST_RE = re.compile(r'先是(?:足|脚|手|胸|口|嘴|阴|穴|舌).*?然后')
