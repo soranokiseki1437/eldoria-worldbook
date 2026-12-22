@@ -489,9 +489,10 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
 
 def is_high_risk_refusal(text):
     """识别易触发安全拒答的高敏章，合批时自动单独隔离跑，避免连累搭档章"""
-    if "性行为等级: 10" in text[:300]:
+    head = text[:350]
+    if "性行为等级: 10" in head:
         return True
-    if ("第三者: 玲" in text[:300] or "玲与" in text[:120] or "与玲" in text[:120]) and re.search(r"性行为等级:\s*(?:[6-9]|10)\b", text[:300]):
+    if "NSFW: 是" in head and any(n in head for n in ("玲", "亚尔缇娜", "爱丽榭")):
         return True
     return any(k in text for k in ("轮奸", "强迫口交", "强迫手交", "强奸"))
 
