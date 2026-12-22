@@ -878,8 +878,8 @@ def review_batch_files(client, fps, auto_fix=True, dry_run=False, light_model=No
 
 {blocks}
 """
-            f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.22, model_override=None)
-            print(f"    [合批定向返工×{k} ({f_dt:.1f}s)]")
+            f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.22, model_override=light_model)
+            print(f"    [合批定向返工×{k} ({f_dt:.1f}s | 模型={light_model or client.model})]")
             for j, (idx_i, iss_i) in enumerate(chunk):
                 fp_i, orig_i = fps[idx_i], texts[idx_i]
                 m = re.search(rf"<<<FIX_{j+1}_START>>>([\s\S]*?)<<<FIX_{j+1}_END>>>", f_raw)
@@ -899,7 +899,7 @@ def review_batch_files(client, fps, auto_fix=True, dry_run=False, light_model=No
                         SYSTEM_BASE,
                         f"请修复以下校验报错并输出完整 `.TXT`（从 `ID:` 到 `核心:`，不要代码块围栏）：\n{eb}\n\n【原锁定头参考】\n{orig_i[:500]}\n\n【待修稿】\n{cand or orig_i}",
                         temperature=0.18,
-                        model_override=None,
+                        model_override=light_model,
                     )
                     cand2 = strip_code_fences(r_raw)
                     errs2 = validate_candidate(orig_i, cand2, fp_i, max_pronouns=max_pronouns)
