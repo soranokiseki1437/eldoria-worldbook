@@ -853,8 +853,8 @@ def review_batch_files(client, fps, auto_fix=True, dry_run=False, light_model=No
             per_file.append((True, [], new_terms if i == 0 else []))
         else:
             print(f"    ⚠️ [#{i+1}] 发现 {len(issues)} 处问题 | {os.path.basename(fps[i])[:26]}")
-            for iss in issues[:5]:
-                print(f"       • {iss[:115]}")
+            for iss in (issues if not auto_fix else issues[:5]):
+                print(f"       • {iss if not auto_fix else iss[:115]}")
             per_file.append(None)
             need_fix.append((i, issues))
 
@@ -985,6 +985,7 @@ def main():
     parser.add_argument("--delay", type=float, default=5.0, help="串行请求冷却秒数（默认 5.0）")
     parser.add_argument("--timeout", type=int, default=240, help="单次请求超时秒数（默认 240）")
     parser.add_argument("--no-stream", action="store_true", help="禁用 SSE 流式解析")
+    parser.add_argument("--no-auto-fix", action="store_true", help="独立挑刺仅诊断不调模型自动返工（省去返工 API 额度）")
     parser.add_argument("--dry-run", action="store_true", help="试跑校验但不写回原文件")
     parser.add_argument("--state-file", type=str, default=None, help="断点续跑进度文件路径（自动跳过已成功篇目）")
     parser.add_argument("--retry-refused", action="store_true", help="强制重试此前记录为 MODEL_REFUSED 的文件（默认跳过）")
@@ -1115,7 +1116,7 @@ def main():
             if len(group_fps) >= 2:
                 print(f"\n[{pos+1}-{pos+len(group_fps)}/{total_n}] ─────────────────────────────────────────────")
                 try:
-                    rev_res = review_batch_files(client, group_fps, auto_fix=True, dry_run=args.dry_run, light_model=light_model, max_pronouns=args.max_pronouns)
+                    rev_res = review_batch_files(client, group_fps, auto_fix=not args.no_auto_fix, dry_run=args.dry_run, light_model=light_model, max_pronouns=args.max_pronouns)
                     consecutive_empty = 0
                 except RuntimeError as e:
                     if "API 返回空内容" in str(e):
@@ -1135,7 +1136,8 @@ def main():
                         state["review_done"].append(rel_i)
                     else:
                         fail_review.append({"file": rel_i, "issues": issues_i})
-                        state["failed"].append({"mode": "review", "file": rel_i, "issues": issues_i[:3]})
+                        if not args.no_auto_fix:
+                            state["failed"].append({"mode": "review", "file": rel_i, "issues": issues_i[:3]})
                 save_state()
                 pos += len(group_fps)
                 continue
@@ -1182,7 +1184,7 @@ def main():
                 ok_review.append(rel)
             else:
                 try:
-                    ok, issues, new_terms = review_one_file(client, fp, auto_fix=True, dry_run=args.dry_run, light_model=light_model)
+                    ok, issues, new_terms = review_one_file(client, fp, auto_fix=not args.no_auto_fix, dry_run=args.dry_run, light_model=light_model)
                     consecutive_empty = 0
                 except RuntimeError as e:
                     if "API 返回空内容" in str(e):
