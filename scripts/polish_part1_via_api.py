@@ -255,7 +255,7 @@ SYSTEM_BASE = f"""你是奇幻 JRPG 故事大纲白话脱水与去古风校对�
    - `占有欲确认:` 字段必须保持彻底清空（若原文该字段下有缩进子行，必须把其中独有的关键情节或对白融入正文情境后再清空该字段）。
    - `总情境数: N` 必须与正文 `  - 1.` ~ `  - N.` 实际编号条数严格一致（自由探索章节保持 `总情境数: 自由探索章节` 不变）。
    - `  - 1.` 开头必须原样保留原文的 `【...】` 时空标签。
-   - 严格对齐注入的 `docs/character/` 与 `docs/npc/` 设定卡；旁白直呼角色本名，不用身份标签作主语，不在互动中用模糊“他”指代黎恩。
+   - 严格对齐注入的 `docs/character/` 与 `docs/npc/` 设定卡；旁白直呼角色本名，严禁把原文已经写清的本名改回“他/她”造成代词泛滥，严禁在互动中用模糊“他”指代黎恩；严禁把档案里的罩杯字母（如 C/D/G 罩杯）生硬照搬进正文。
    - 同步去古风化并精简末尾的 `核心:` 行。
 
 【示范样本】
@@ -318,7 +318,7 @@ def get_zhanyouyu_payload_len(txt):
     return total
 
 
-def validate_candidate(orig_text, cand_text, orig_filepath):
+def validate_candidate(orig_text, cand_text, orig_filepath, max_pronouns=-1):
     """代码级硬校验：全部通过返回 []，否则返回精确错误列表"""
     errors = []
     if not cand_text or len(cand_text) < 120:
@@ -380,6 +380,22 @@ def validate_candidate(orig_text, cand_text, orig_filepath):
     if not re.search(r"^核心:\s*\S+", cand_text, re.M):
         errors.append("缺少末尾 `核心:` 字段或为空")
 
+    # 6.5 旁白代词回潮硬校验 + 严禁私自照搬设定卡罩杯字母
+    quote_strip_re = re.compile(r'[\u201c\u300c"][^\u201d\u300d"\n]*[\u201d\u300d"]')
+    p_orig = len(re.findall(r"[他她]", quote_strip_re.sub("", orig_text)))
+    p_cand = len(re.findall(r"[他她]", quote_strip_re.sub("", cand_text)))
+    if max_pronouns >= 0:
+        if p_cand > max_pronouns:
+            errors.append(
+                f"旁白代词超标违规：当前引号外仍有 {p_cand} 处“他/她”（上限 {max_pronouns} 处）！旁白与核心行必须直呼角色本名，严禁使用模糊“他/她”。"
+            )
+    elif p_cand >= 4 and p_cand > p_orig + 2:
+        errors.append(
+            f"旁白代词回潮违规：原文引号外仅 {p_orig} 处“他/她”，改后暴增至 {p_cand} 处！旁白必须直呼角色本名（如黎恩/菲娜/奥蕾莉亚/艾玛等），严禁把本名改成“他/她”。"
+        )
+    if re.search(r"[A-H]罩杯", cand_text) and not re.search(r"[A-H]罩杯", orig_text):
+        errors.append("严禁把角色档案中的罩杯字母（如 G罩杯/D罩杯）生硬照搬进正文，请改回“丰满/饱满”等自然描写。")
+
     # 7. scan_part1_diseases 0 违规门禁（写入同目录临时文件以精确触发 story 路径规则）
     tmp_dir = os.path.dirname(orig_filepath)
     tmp_path = None
@@ -397,7 +413,7 @@ def validate_candidate(orig_text, cand_text, orig_filepath):
     return errors
 
 
-def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_model=None):
+def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_model=None, max_pronouns=-1):
     rel = os.path.relpath(filepath, PROJECT_DIR)
     orig_text = read_text(filepath)
     _, orig_issues = sp1.audit_part1_file(filepath)
@@ -423,9 +439,15 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
             "完整保留原有剧情节点、心理动因与精彩台词，但严禁凭空编造原文没有的新台词或扩写细节，改后字数必须小于等于原文。"
         )
 
+    extra_pronoun_rule = (
+        f"\n【专项本名正位硬要求】将正文旁白与核心行中引号外的模糊代词“他/她”全部还原为准确角色本名（全篇引号外“他/她”不得超过 {max_pronouns} 处），保留全部剧情与台词，并顺手清理任何残余隐性古风或生硬措辞。"
+        if max_pronouns >= 0
+        else ""
+    )
+
     user_prompt = f"""请处理以下第一部大纲文件（仅输出完整的新 `.TXT` 文件纯文本内容，从 `ID:` 开始到 `核心:` 结束，不要输出任何解释、说明或 Markdown 代码块围栏）。
 
-{mode_instruction}
+{mode_instruction}{extra_pronoun_rule}
 
 【文件路径】{rel}
 
@@ -464,7 +486,7 @@ def polish_one_file(client, filepath, max_fix_rounds=2, dry_run=False, light_mod
             raw, dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.2, model_override=fix_model)
 
         cand = strip_code_fences(raw)
-        last_errors = validate_candidate(orig_text, cand, filepath)
+        last_errors = validate_candidate(orig_text, cand, filepath, max_pronouns=max_pronouns)
         print(f"    第 {rnd+1} 轮 ({dt:.1f}s): 候选 {len(cand)} 字 | 硬校验报错 {len(last_errors)} 条")
         if not last_errors:
             pct = (len(cand) - len(orig_text)) / len(orig_text) * 100 if orig_text else 0
@@ -510,7 +532,7 @@ def build_single_mode_instruction(orig_text, orig_issues):
     )
 
 
-def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model=None):
+def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model=None, max_pronouns=-1):
     """单次 API 调用同时精修 2~3 篇（独立硬校验，谁过谁落盘，失败篇自动单篇补修/降级）"""
     n = len(fps)
     rels = [os.path.relpath(p, PROJECT_DIR) for p in fps]
@@ -545,7 +567,13 @@ def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model
         for i in range(n)
     )
 
-    batch_prompt = f"""请一次处理以下 {n} 篇第一部大纲文件，严格按各自模式独立改写，严禁篇间串味、严禁对靠后的篇目偷懒过度缩略或遗漏台词。
+    extra_pronoun_rule = (
+        f"\n【专项本名正位硬要求】每篇正文旁白与核心行中引号外的模糊代词“他/她”均必须还原为准确角色本名（每篇引号外“他/她”不得超过 {max_pronouns} 处），完整保留原剧情与台词，同时顺手清理残余隐性古风与生硬短句。"
+        if max_pronouns >= 0
+        else ""
+    )
+
+    batch_prompt = f"""请一次处理以下 {n} 篇第一部大纲文件，严格按各自模式独立改写，严禁篇间串味、严禁对靠后的篇目偷懒过度缩略或遗漏台词。{extra_pronoun_rule}
 【输出格式铁律】必须严格用下列标记包裹全部 {n} 篇完整的新 `.TXT` 纯文本内容（每篇均从 `ID:` 开始到 `核心:` 结束，不要输出任何额外解释或 Markdown 代码块围栏）：
 
 {markers_block}
@@ -565,7 +593,7 @@ def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model
     if not any(matches):
         print(f"    ⚠️ 合批返回 ({dt:.1f}s, {len(raw)}字) 缺少定界标记，自动降级为单篇逐一处理")
         return [
-            polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model)
+            polish_one_file(client, p, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model, max_pronouns=max_pronouns)
             for p in fps
         ]
 
@@ -580,11 +608,11 @@ def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model
         fp, rel, orig = fps[i], rels[i], origs[i]
         if not matches[i]:
             print(f"    ⚠️ [#{i+1}] 标记缺失，降级单篇重跑 ({os.path.basename(fp)[:24]})")
-            results.append(polish_one_file(client, fp, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model))
+            results.append(polish_one_file(client, fp, max_fix_rounds=max_fix_rounds, dry_run=dry_run, light_model=light_model, max_pronouns=max_pronouns))
             continue
 
         cand = strip_code_fences(matches[i].group(1))
-        errs = validate_candidate(orig, cand, fp)
+        errs = validate_candidate(orig, cand, fp, max_pronouns=max_pronouns)
         if not errs:
             pct = (len(cand) - len(orig)) / len(orig) * 100 if orig else 0
             if not dry_run:
@@ -614,7 +642,7 @@ def polish_batch_files(client, fps, max_fix_rounds=2, dry_run=False, light_model
                 fix_model = light_model if (light_model and len(cur_errs) <= 2) else None
                 f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.2, model_override=fix_model)
                 cur_cand = strip_code_fences(f_raw)
-                cur_errs = validate_candidate(orig, cur_cand, fp)
+                cur_errs = validate_candidate(orig, cur_cand, fp, max_pronouns=max_pronouns)
                 print(f"       [#{i+1} 补修第 {rnd+1} 轮 {f_dt:.1f}s] 候选 {len(cur_cand)} 字 | 报错 {len(cur_errs)} 条")
                 if not cur_errs:
                     pct = (len(cur_cand) - len(orig)) / len(orig) * 100 if orig else 0
@@ -742,6 +770,155 @@ def review_one_file(client, filepath, auto_fix=True, dry_run=False, light_model=
     return True, issues, new_terms
 
 
+def review_batch_files(client, fps, auto_fix=True, dry_run=False, light_model=None, max_pronouns=-1):
+    """单次 API 调用独立挑刺 2~6 篇（仅输出紧凑 JSON，未通过篇目再合批定向返工，大幅省调用次数）"""
+    n = len(fps)
+    rels = [os.path.relpath(p, PROJECT_DIR) for p in fps]
+    texts = [read_text(p) for p in fps]
+    entity_ctx = build_entity_context("\n".join(texts))
+
+    chapters_block = "\n\n".join(
+        f"==================== 第 {i+1} 篇：{rels[i]} ====================\n{texts[i]}"
+        for i in range(n)
+    )
+
+    review_prompt = f"""你是零记忆污染的独立文本审查官，持有与精修者完全一致的评判标准。请逐篇严格审查以下 {n} 篇第一部大纲（连贯章节请同时核查衔接一致性）。
+
+每篇严格检查 6 项（只报真实硬伤或明显违背规范的问题，不要吹毛求疵，更不要写正面夸奖）：
+1. 隐性古风/红楼/武侠/旧白话/说书腔（XX道：）/儿化音残留（把值得永久加入禁词脚本的新词统一汇总进顶层 new_gufeng_terms）；
+2. 破壁元叙事（衔接下一章/上一章等）与残留字段；
+3. 小说化膨胀风险（未脱干净的纯空景抒情尾句、逐项擦拭流程、厘米数值、私自照搬档案罩杯字母）；
+4. 旁白引号外模糊代词“他/她”泛滥（正常应直呼角色本名，避免指代混乱）；
+5. 角色设定冲突（外貌/服装/瞳色/武器/体型/称谓层级/生理常识如女性绝无喉结、男主绝不间接吞精、菲娜无任何法杖、矮人三兄弟平辈称大哥二哥）；
+6. 亲密/NSFW 前置诱因、空间动线穿帮，或相邻章节之间明显的剧情/状态矛盾。
+
+【本批涉及的角色与NPC档案（已合并去重）】
+{entity_ctx or "(无特定档案)"}
+
+{chapters_block}
+
+请仅输出一个严格合法的 JSON 对象（不要输出其他文字）：
+{{
+  "results": [
+    {{"index": 1, "passed": true, "issues": []}},
+    ...共 {n} 项，按 1..{n} 顺序对应全部 {n} 篇
+  ],
+  "new_gufeng_terms": ["值得永久加入禁词脚本的新古风/红楼/儿化音词（无则空数组）"]
+}}
+"""
+    print(f"\n🔍 [Review·合批×{n}] " + " | ".join(os.path.basename(p)[:18] for p in fps))
+    raw, dt = client.chat(SYSTEM_BASE, review_prompt, temperature=0.2, model_override=None)
+    try:
+        res = parse_json_from_text(raw)
+    except Exception as e:
+        print(f"    ⚠️ 合批审查 JSON 解析失败 ({dt:.1f}s): {e} | 降级单篇逐一审查")
+        out = []
+        for p in fps:
+            out.append(review_one_file(client, p, auto_fix=auto_fix, dry_run=dry_run, light_model=light_model))
+        return out
+
+    new_terms = [str(x).strip() for x in (res.get("new_gufeng_terms") or []) if str(x).strip()]
+    items_by_idx = {}
+    for item in (res.get("results") or []):
+        try:
+            items_by_idx[int(item.get("index"))] = item
+        except Exception:
+            pass
+
+    print(f"    合批审查完成 ({dt:.1f}s) | 新挖禁词: {new_terms}")
+    per_file = []
+    need_fix = []
+    for i in range(n):
+        it = items_by_idx.get(i + 1)
+        if not it:
+            print(f"    ⚠️ [#{i+1}] 缺少审查条目，降级单篇审查: {rels[i]}")
+            per_file.append(review_one_file(client, fps[i], auto_fix=auto_fix, dry_run=dry_run, light_model=light_model))
+            continue
+        passed = bool(it.get("passed"))
+        issues = [str(x).strip() for x in (it.get("issues") or []) if str(x).strip()]
+        if passed and not issues:
+            print(f"    ✅ [#{i+1}] 通过 | {os.path.basename(fps[i])[:26]}")
+            per_file.append((True, [], new_terms if i == 0 else []))
+        else:
+            print(f"    ⚠️ [#{i+1}] 发现 {len(issues)} 处问题 | {os.path.basename(fps[i])[:26]}")
+            for iss in issues[:5]:
+                print(f"       • {iss[:115]}")
+            per_file.append(None)
+            need_fix.append((i, issues))
+
+    if need_fix and auto_fix:
+        # 将未通过的篇目合批返工（每次最多 3 篇且合计 <= 4500 字）
+        f_pos = 0
+        while f_pos < len(need_fix):
+            chunk = []
+            acc = 0
+            while f_pos < len(need_fix) and len(chunk) < 3:
+                idx_i, iss_i = need_fix[f_pos]
+                if chunk and acc + len(texts[idx_i]) > 4500:
+                    break
+                chunk.append((idx_i, iss_i))
+                acc += len(texts[idx_i])
+                f_pos += 1
+
+            k = len(chunk)
+            markers = "\n\n".join(
+                f"<<<FIX_{j+1}_START>>>\n（第 {j+1} 篇完整修正后纯文本）\n<<<FIX_{j+1}_END>>>"
+                for j in range(k)
+            )
+            blocks = "\n\n".join(
+                f"==================== 待修第 {j+1} 篇：{rels[idx_i]} ====================\n"
+                f"【必须精准修复的问题】\n" + "\n".join(f"  - {x}" for x in iss_i) +
+                f"\n【当前原文】\n{texts[idx_i]}"
+                for j, (idx_i, iss_i) in enumerate(chunk)
+            )
+            fix_prompt = f"""请严格针对独立审查官指出的问题，对以下 {k} 篇第一部大纲做精准定向修改（不改动无问题的段落，严禁改头部 7 字段与首条时空标签，严禁扩写或脑补新台词）。
+必须用下列标记包裹每篇完整新 `.TXT` 纯文本（从 `ID:` 到 `核心:`，不要代码块围栏）：
+
+{markers}
+
+{blocks}
+"""
+            f_raw, f_dt = client.chat(SYSTEM_BASE, fix_prompt, temperature=0.22, model_override=None)
+            print(f"    [合批定向返工×{k} ({f_dt:.1f}s)]")
+            for j, (idx_i, iss_i) in enumerate(chunk):
+                fp_i, orig_i = fps[idx_i], texts[idx_i]
+                m = re.search(rf"<<<FIX_{j+1}_START>>>([\s\S]*?)<<<FIX_{j+1}_END>>>", f_raw)
+                cand = strip_code_fences(m.group(1)) if m else ""
+                errs = validate_candidate(orig_i, cand, fp_i, max_pronouns=max_pronouns) if cand else ["缺少定界标记"]
+                if not errs:
+                    if not dry_run:
+                        with open(fp_i, "w", encoding="utf-8", newline="") as f:
+                            f.write(cand.rstrip() + "\n")
+                    print(f"       ✅ [#{idx_i+1}] 返工通过并落盘 | {os.path.basename(fp_i)[:24]} | {len(orig_i)} -> {len(cand)}")
+                    per_file[idx_i] = (True, iss_i, new_terms if idx_i == 0 else [])
+                else:
+                    print(f"       ⚠️ [#{idx_i+1}] 返工报错 {len(errs)} 条，转单篇补修")
+                    # 单篇再补 1 轮
+                    eb = "\n".join(f"  {t+1}. {e}" for t, e in enumerate(errs))
+                    r_raw, r_dt = client.chat(
+                        SYSTEM_BASE,
+                        f"请修复以下校验报错并输出完整 `.TXT`（从 `ID:` 到 `核心:`，不要代码块围栏）：\n{eb}\n\n【原锁定头参考】\n{orig_i[:500]}\n\n【待修稿】\n{cand or orig_i}",
+                        temperature=0.18,
+                        model_override=None,
+                    )
+                    cand2 = strip_code_fences(r_raw)
+                    errs2 = validate_candidate(orig_i, cand2, fp_i, max_pronouns=max_pronouns)
+                    if not errs2:
+                        if not dry_run:
+                            with open(fp_i, "w", encoding="utf-8", newline="") as f:
+                                f.write(cand2.rstrip() + "\n")
+                        print(f"       ✅ [#{idx_i+1}] 二轮补修通过 ({r_dt:.1f}s) | {len(orig_i)} -> {len(cand2)}")
+                        per_file[idx_i] = (True, iss_i, new_terms if idx_i == 0 else [])
+                    else:
+                        print(f"       ❌ [#{idx_i+1}] 返工未过硬校验，保留原文件: {errs2[0][:90]}")
+                        per_file[idx_i] = (False, iss_i, new_terms if idx_i == 0 else [])
+    else:
+        for idx_i, iss_i in need_fix:
+            per_file[idx_i] = (False, iss_i, new_terms if idx_i == 0 else [])
+
+    return per_file
+
+
 def collect_targets(args, skip_set=None):
     skip_set = skip_set or set()
     if args.files:
@@ -787,8 +964,10 @@ def main():
     parser.add_argument("--files", nargs="+", help="指定具体文件路径（相对项目根或绝对路径）")
     parser.add_argument("--only-hits", action="store_true", help="仅处理 scan_part1_diseases.py 命中的文件")
     parser.add_argument("--limit", type=int, default=0, help="最多处理前 N 篇（0=不限）")
-    parser.add_argument("--batch-size", type=int, choices=[1, 2, 3], default=1, help="单次 API 调用处理篇数（1=单篇，2~3=智能合批提速，仅 polish 阶段生效）")
+    parser.add_argument("--batch-size", type=int, choices=[1, 2, 3], default=1, help="精修单次 API 调用处理篇数（1=单篇，2~3=智能合批提速）")
+    parser.add_argument("--review-batch-size", type=int, choices=range(1, 13), default=1, help="独立挑刺单次 API 调用审查篇数（1=单篇，支持 2~12 阶梯实测）")
     parser.add_argument("--reasoning-effort", type=str, default="high", help="思考档位参数（默认 high；传空字符串则不发该字段）")
+    parser.add_argument("--max-pronouns", type=int, default=-1, help="旁白引号外“他/她”硬上限（-1=仅拦截比原文增超2处；>=0=强制全篇<=N处）")
     parser.add_argument("--model", type=str, default=None, help="覆盖主力模型名（默认读取酒馆当前 custom_model）")
     parser.add_argument("--light-model", type=str, default="假流式-pg-gemini-helium", help="简单任务分流用的轻量模型名（设为空字符串禁用）")
     parser.add_argument("--delay", type=float, default=5.0, help="串行请求冷却秒数（默认 5.0）")
@@ -829,6 +1008,10 @@ def main():
             errs = item.get("errors") or []
             if any("MODEL_REFUSED" in str(e) for e in errs):
                 refused_set.add(item.get("file"))
+    if args.mode == "review" and not args.files:
+        refused_set.update(state.get("review_done", []))
+    elif args.mode == "polish" and not args.files:
+        refused_set.update(state.get("polish_done", []))
 
     targets = collect_targets(args, skip_set=refused_set)
     print(f"锁定目标文件: {len(targets)} 篇 (已有断点记录: polish={len(state['polish_done'])}, review={len(state['review_done'])})")
@@ -873,7 +1056,7 @@ def main():
             if len(group_fps) >= 2:
                 print(f"\n[{pos+1}-{pos+len(group_fps)}/{total_n}] ─────────────────────────────────────────────")
                 try:
-                    batch_res = polish_batch_files(client, group_fps, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
+                    batch_res = polish_batch_files(client, group_fps, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model, max_pronouns=args.max_pronouns)
                     consecutive_empty = 0
                 except RuntimeError as e:
                     if "API 返回空内容" in str(e):
@@ -896,6 +1079,55 @@ def main():
                 pos += len(group_fps)
                 continue
 
+        # 智能多篇合批独立挑刺模式（仅在 review 模式且 review_batch_size >= 2 时启用）
+        if args.mode == "review" and args.review_batch_size >= 2:
+            max_rev_chars = max(7800, 1550 * args.review_batch_size)
+            group_fps, group_rels = [], []
+            acc_chars = 0
+            k = pos
+            while k < total_n and len(group_fps) < args.review_batch_size:
+                cand_fp = targets[k]
+                cand_rel = os.path.relpath(cand_fp, PROJECT_DIR)
+                if cand_rel in state["review_done"]:
+                    break
+                cand_txt = read_text(cand_fp)
+                if is_high_risk_refusal(cand_txt):
+                    break
+                if group_fps and acc_chars + len(cand_txt) > max_rev_chars:
+                    break
+                group_fps.append(cand_fp)
+                group_rels.append(cand_rel)
+                acc_chars += len(cand_txt)
+                k += 1
+
+            if len(group_fps) >= 2:
+                print(f"\n[{pos+1}-{pos+len(group_fps)}/{total_n}] ─────────────────────────────────────────────")
+                try:
+                    rev_res = review_batch_files(client, group_fps, auto_fix=True, dry_run=args.dry_run, light_model=light_model, max_pronouns=args.max_pronouns)
+                    consecutive_empty = 0
+                except RuntimeError as e:
+                    if "API 返回空内容" in str(e):
+                        consecutive_empty += 1
+                        print("    ⏭️ 合批挑刺返回空内容，跳过本组")
+                        if consecutive_empty >= 2:
+                            print("    🛑 连续 2 次返回空内容，疑似上游通道异常，安全中止批次！")
+                            break
+                        pos += len(group_fps)
+                        continue
+                    raise
+                for rel_i, (ok_i, issues_i, terms_i) in zip(group_rels, rev_res):
+                    all_new_terms.extend(terms_i)
+                    state["new_gufeng_terms"] = sorted(set(all_new_terms))
+                    if ok_i:
+                        ok_review.append(rel_i)
+                        state["review_done"].append(rel_i)
+                    else:
+                        fail_review.append({"file": rel_i, "issues": issues_i})
+                        state["failed"].append({"mode": "review", "file": rel_i, "issues": issues_i[:3]})
+                save_state()
+                pos += len(group_fps)
+                continue
+
         fp = targets[pos]
         idx = pos + 1
         pos += 1
@@ -907,7 +1139,7 @@ def main():
                 ok_polish.append(rel)
             else:
                 try:
-                    ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model)
+                    ok, errs = polish_one_file(client, fp, max_fix_rounds=2, dry_run=args.dry_run, light_model=light_model, max_pronouns=args.max_pronouns)
                     consecutive_empty = 0
                 except RuntimeError as e:
                     msg = str(e)
