@@ -2,8 +2,7 @@
 // Viridia 时间驱动状态机引擎 v1.0.0
 // (圣光历 12×30 时间轴驱动 + 末剧情点首时间预告/过结束时间单步切章
 //  + 三态自由探索阀门 + 重生成/划卡/删楼精准回退
-//  + 菲娜不允许插入时间解锁锁(朱利安/莫尔茨/科林)
-//  + 全员NSFW全局近期8次冷却 + 真随机玩法洗牌袋)
+//  + 菲娜允许/不允许插入时间枚举锁 + 全员NSFW全局近期8次冷却 + 真随机玩法洗牌袋)
 // ====================================================================
 
 // <<<VIRIDIA_TIMELINE_START>>>
@@ -2600,7 +2599,7 @@ function extractTimeFromMessageText(text) {
 }
 
 // --------------------------------------------------------------------
-// 章节时间表索引 & 菲娜不允许插入时间解锁表（朱利安/莫尔茨/科林）
+// 章节时间表索引 & 菲娜允许/不允许插入时间枚举表
 // --------------------------------------------------------------------
 const VIRIDIA_CHAPTER_MAP = {};
 const VIRIDIA_TOTAL_CHAPTERS = (VIRIDIA_TIMELINE && Array.isArray(VIRIDIA_TIMELINE.chapters))
@@ -2613,12 +2612,21 @@ if (VIRIDIA_TIMELINE && Array.isArray(VIRIDIA_TIMELINE.chapters)) {
     }
 }
 
-// 仅管控朱利安、莫尔茨、科林三人；到达对应解锁时刻即从“菲娜不允许插入”名单中自动消失
-const VIRIDIA_DISALLOWED_TARGETS = [
-    { name: '朱利安', unlockTime: '3477-11-17 23:00' },
+// 参照第一部枚举模式：unlockTime 为 null 表示承接第一部开局即允许；其余按圣光历时刻自动从不允许移入允许
+const VIRIDIA_PARTNER_UNLOCKS = [
+    { name: '凯尔',   unlockTime: null },
+    { name: '乔治',   unlockTime: null },
+    { name: '雷恩',   unlockTime: null },
+    { name: '艾德里安', unlockTime: null },
+    { name: '多尔金', unlockTime: null },
+    { name: '哈根',   unlockTime: null },
+    { name: '罗恩',   unlockTime: '3476-12-30 23:00' },
+    { name: '科林',   unlockTime: '3477-04-04 00:00' },
     { name: '莫尔茨', unlockTime: '3477-04-13 00:00' },
-    { name: '科林',   unlockTime: '3477-04-04 00:00' }
+    { name: '卢卡斯', unlockTime: '3477-08-22 15:00' },
+    { name: '朱利安', unlockTime: '3477-11-17 23:00' }
 ];
+const VIRIDIA_DISALLOWED_TARGETS = VIRIDIA_PARTNER_UNLOCKS.filter(item => item.unlockTime !== null);
 
 function getChapterMeta(chapNum) {
     const c = parseInt(chapNum, 10) || 1;
@@ -2701,7 +2709,7 @@ function toBool(val) {
 }
 
 // --------------------------------------------------------------------
-// A. 菲娜不允许插入时间锁 & 全员全局近期 8 次冷却随机玩法引擎
+// A. 菲娜允许/不允许插入时间枚举锁 & 全员全局近期 8 次冷却随机玩法引擎
 // --------------------------------------------------------------------
 const INTIMACY_ACT_MAX_LEN = 8;
 
@@ -2795,28 +2803,30 @@ function deriveGlobalRecentFromHistory(chat, maxIdx) {
 }
 
 /**
- * 渲染「菲娜不允许插入」名单（仅朱利安/莫尔茨/科林，随时间自动解锁消失）
+ * 渲染「菲娜允许/不允许插入」枚举名单（参照第一部格式，按圣光历时间自动解锁）
  */
 function formatIntimacyLedger(currentTimeIso) {
     const parsed = parseHolyTime(currentTimeIso) || parseHolyTime(INITIAL_HOLY_TIME);
     const curIso = parsed.iso;
 
+    const allowed = [];
     const disallowed = [];
-    for (const item of VIRIDIA_DISALLOWED_TARGETS) {
-        if (curIso < item.unlockTime) {
+    for (const item of VIRIDIA_PARTNER_UNLOCKS) {
+        if (!item.unlockTime || curIso >= item.unlockTime) {
+            allowed.push(item.name);
+        } else {
             disallowed.push(item.name);
         }
     }
 
-    if (disallowed.length > 0) {
-        return [
-            '【菲娜插入限制】（名单外已登场对象均允许插入；其他女生自主判断是否愿意插入）',
-            `- 菲娜不允许插入：${disallowed.join('、')}`
-        ].join('\n');
-    }
+    const disallowedText = disallowed.length > 0
+        ? `${disallowed.join('、')}（及未列名男性）`
+        : '未列名男性';
+
     return [
-        '【菲娜插入限制】（当前已全部解锁；其他女生自主判断是否愿意插入）',
-        '- 菲娜不允许插入：无'
+        '【菲娜插入许可】（其他女生自主判断是否愿意插入）',
+        `- 菲娜允许插入：${allowed.length > 0 ? allowed.join('、') : '无'}`,
+        `- 菲娜不允许插入：${disallowedText}`
     ].join('\n');
 }
 
@@ -3849,6 +3859,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         VIRIDIA_TIMELINE,
         VIRIDIA_NSFW_POOL,
+        VIRIDIA_PARTNER_UNLOCKS,
         VIRIDIA_DISALLOWED_TARGETS,
         buildHolyTimeObj,
         parseHolyTime,
