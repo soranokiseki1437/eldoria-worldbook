@@ -1,4 +1,4 @@
-// 自动生成于: 2026-12-23T11:26:06.043538
+// 自动生成于: 2026-12-23T11:31:03.518273
 // 数据源: docs/story/*.TXT
 // 生成器: scripts/generate_chapter_browser.py
 
