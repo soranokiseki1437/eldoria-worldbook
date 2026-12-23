@@ -1,16 +1,24 @@
 // ====================================================================
-// Eldoria 状态机引擎 v1.7.1 (精简版)
+// Eldoria 状态机引擎 v1.8.1 (精简版)
 // (自动余韵推导 + 下一章剧本始终预载 + 三态自由探索阀门 + 重生成精准回退
-//  + 菲娜允许/不允许插入机械锁 + 全员NSFW全局近期8次冷却 + 真随机玩法洗牌袋
-//  + 切聊天自愈就绪 + MESSAGE_RECEIVED/GENERATION_ENDED/MESSAGE_EDITED 兜底同步)
+//  + 菲娜允许/不允许插入机械锁 + 本地精确ID/大类双级归类与滑窗动态调权
+//  + 静默防重(零近期列表注入) + 森林静默双二次方危险状态机 + 切聊天自愈就绪)
 // ====================================================================
 
 // <<<ELDORIA_NSFW_POOL_START>>>
 const ELDORIA_NSFW_POOL = {
-  "version": "5.3.0",
-  "description": "Eldoria 真随机情趣玩法洗牌池 v5.3（新增背面火车便当三池联动与羞耻展示、正面/骑乘踩脸踩胸足控本番、脚踝交叉/二郎腿/侧卧托腮足交、侧卧剪刀位、后穴扩张、十字仰卧左右开弓/双穴/三穴/群交剪影等高阶群交体位，全局近期8次冷却）",
+  "version": "5.4.0",
+  "description": "Eldoria 真随机情趣玩法洗牌池 v5.4（本地精确ID/大类双级归类 + 滑窗频次指数衰减与自动弹性恢复 + 静默防重不向AI暴露近期列表）",
   "shuffle_rules": {
-    "global_recent_max": 8,
+    "global_recent_max": 40,
+    "item_cooldown_recent": 8,
+    "tier2_window": 15,
+    "tier3_window": 12,
+    "multi_window": 10,
+    "hard_recent_categories": 2,
+    "hard_recent_multiplier": 0.08,
+    "category_decay_factor": 0.45,
+    "starve_boost_factor": 1.4,
     "avoid_same_category_in_row": true,
     "non_penetrative_candidates": 3,
     "penetrative_position_candidates": 4,
@@ -1904,6 +1912,811 @@ const ELDORIA_NSFW_POOL = {
 };
 // <<<ELDORIA_NSFW_POOL_END>>>
 
+// <<<ELDORIA_DANGER_POOL_START>>>
+const ELDORIA_DANGER_POOL = {
+  "version": "1.1.0",
+  "description": "Eldoria 森林静默危险状态机事件池（双二次方加速 + 两层无放回配额牌堆）",
+  "rules": {
+    "min_active_chapter": 2,
+    "freeze_in_afterglow": true,
+    "minor_cooldown": 6,
+    "minor_quad_coeff": 0.005,
+    "major_cooldown": 20,
+    "major_quad_coeff": 0.001,
+    "major_resets_minor": true,
+    "snapshot_keep_max": 60,
+    "hint_prefix": "森林突发事件："
+  },
+  "minor_schedule": {
+    "sub_rounds": [
+      {
+        "fantasy": 3,
+        "weather": 1,
+        "terrain": 1
+      },
+      {
+        "fantasy": 2,
+        "weather": 2,
+        "terrain": 1
+      },
+      {
+        "fantasy": 2,
+        "weather": 2,
+        "terrain": 1
+      },
+      {
+        "fantasy": 2,
+        "weather": 1,
+        "terrain": 2
+      }
+    ]
+  },
+  "minor_groups": {
+    "fantasy": {
+      "label": "奇幻生态",
+      "items": [
+        {
+          "id": "min_shadowfang",
+          "min_chapter": 2,
+          "title": "成群影牙兽"
+        },
+        {
+          "id": "min_corrupt_mist",
+          "min_chapter": 2,
+          "title": "腐化紫雾"
+        },
+        {
+          "id": "min_wild_beast",
+          "min_chapter": 2,
+          "title": "原生猛兽领地摩擦"
+        },
+        {
+          "id": "min_magic_turbulence",
+          "min_chapter": 2,
+          "title": "严重魔力乱流"
+        },
+        {
+          "id": "min_holy_pollen",
+          "min_chapter": 16,
+          "title": "圣光花花粉泛滥"
+        },
+        {
+          "id": "min_corrupt_slime",
+          "min_chapter": 100,
+          "title": "成群腐化史莱姆"
+        },
+        {
+          "id": "min_whisperer",
+          "min_chapter": 112,
+          "title": "低语者围困"
+        },
+        {
+          "id": "min_corrupt_vine",
+          "min_chapter": 154,
+          "title": "腐化藤蔓突袭"
+        },
+        {
+          "id": "min_mirage_ape",
+          "min_chapter": 504,
+          "title": "幻猿"
+        }
+      ]
+    },
+    "weather": {
+      "label": "天气",
+      "items": [
+        {
+          "id": "min_heavy_rain",
+          "min_chapter": 2,
+          "title": "大雨"
+        },
+        {
+          "id": "min_thunderstorm",
+          "min_chapter": 2,
+          "title": "雷暴"
+        },
+        {
+          "id": "min_gale",
+          "min_chapter": 2,
+          "title": "狂风"
+        },
+        {
+          "id": "min_unnatural_cold",
+          "min_chapter": 2,
+          "title": "异寒"
+        },
+        {
+          "id": "min_dense_fog",
+          "min_chapter": 2,
+          "title": "浓雾"
+        },
+        {
+          "id": "min_hail",
+          "min_chapter": 2,
+          "title": "冰雹"
+        }
+      ]
+    },
+    "terrain": {
+      "label": "地形",
+      "items": [
+        {
+          "id": "min_landslide",
+          "min_chapter": 2,
+          "title": "滑坡"
+        },
+        {
+          "id": "min_cave_in",
+          "min_chapter": 2,
+          "title": "塌方"
+        },
+        {
+          "id": "min_rockfall",
+          "min_chapter": 2,
+          "title": "落石"
+        },
+        {
+          "id": "min_mire_pit",
+          "min_chapter": 2,
+          "title": "泥潭陷坑"
+        },
+        {
+          "id": "min_tree_fall",
+          "min_chapter": 2,
+          "title": "古木倒塌"
+        },
+        {
+          "id": "min_stream_swell",
+          "min_chapter": 2,
+          "title": "溪流涨水"
+        }
+      ]
+    }
+  },
+  "major_schedule": {
+    "cycle_rounds": 2
+  },
+  "major_groups": [
+    {
+      "id": "maj_patrol_mia",
+      "min_chapter": 2,
+      "count_per_cycle": 2,
+      "title_template": "巡逻同伴失联/求援（{variant}）",
+      "variants": [
+        {
+          "id": "maj_patrol_mia:reen",
+          "name": "黎恩",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_patrol_mia:fina",
+          "name": "菲娜",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_patrol_mia:alisa",
+          "name": "亚莉莎",
+          "min_chapter": 5
+        },
+        {
+          "id": "maj_patrol_mia:elise",
+          "name": "爱丽榭",
+          "min_chapter": 5
+        },
+        {
+          "id": "maj_patrol_mia:laura",
+          "name": "劳拉",
+          "min_chapter": 6
+        },
+        {
+          "id": "maj_patrol_mia:george",
+          "name": "乔治",
+          "min_chapter": 6
+        },
+        {
+          "id": "maj_patrol_mia:emma",
+          "name": "艾玛",
+          "min_chapter": 7
+        },
+        {
+          "id": "maj_patrol_mia:fie",
+          "name": "菲",
+          "min_chapter": 7
+        },
+        {
+          "id": "maj_patrol_mia:renne",
+          "name": "玲",
+          "min_chapter": 36
+        },
+        {
+          "id": "maj_patrol_mia:altina",
+          "name": "亚尔缇娜",
+          "min_chapter": 42
+        },
+        {
+          "id": "maj_patrol_mia:aurelia",
+          "name": "奥蕾莉亚",
+          "min_chapter": 46
+        },
+        {
+          "id": "maj_patrol_mia:adrian",
+          "name": "艾德里安",
+          "min_chapter": 49
+        },
+        {
+          "id": "maj_patrol_mia:rain",
+          "name": "雷恩",
+          "min_chapter": 52
+        },
+        {
+          "id": "maj_patrol_mia:kyle",
+          "name": "凯尔",
+          "min_chapter": 53
+        }
+      ]
+    },
+    {
+      "id": "maj_barrier_breach",
+      "min_chapter": 2,
+      "count_per_cycle": 2,
+      "title_template": "营地结界缺口（{variant}）",
+      "variants": [
+        {
+          "id": "maj_barrier_breach:shadowfang",
+          "name": "影牙兽",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_barrier_breach:corrupt_slime",
+          "name": "腐化史莱姆",
+          "min_chapter": 100
+        },
+        {
+          "id": "maj_barrier_breach:whisperer",
+          "name": "低语者",
+          "min_chapter": 112
+        },
+        {
+          "id": "maj_barrier_breach:corrupt_vine",
+          "name": "腐化藤蔓",
+          "min_chapter": 154
+        },
+        {
+          "id": "maj_barrier_breach:mirage_ape",
+          "name": "幻猿",
+          "min_chapter": 504
+        },
+        {
+          "id": "maj_barrier_breach:corrupt_python",
+          "name": "腐化巨蟒",
+          "min_chapter": 160
+        },
+        {
+          "id": "maj_barrier_breach:shadowfang_alpha",
+          "name": "影牙兽首领",
+          "min_chapter": 200
+        }
+      ]
+    },
+    {
+      "id": "maj_water_poison",
+      "min_chapter": 2,
+      "count_per_cycle": 1,
+      "title": "伙伴水源中毒"
+    },
+    {
+      "id": "maj_black_miasma",
+      "min_chapter": 2,
+      "count_per_cycle": 2,
+      "title": "腐化黑雾封林"
+    },
+    {
+      "id": "maj_north_invasion",
+      "min_chapter": 2,
+      "count_per_cycle": 2,
+      "title_template": "极北之地（{variant}）入侵",
+      "variants": [
+        {
+          "id": "maj_north_invasion:white_walker",
+          "name": "异鬼",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_north_invasion:frost_giant",
+          "name": "霜巨人",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_north_invasion:cryo_golem",
+          "name": "冰晶魔像",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_north_invasion:frost_siren",
+          "name": "霜妖",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_north_invasion:frost_wyvern",
+          "name": "冰霜亚龙",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_north_invasion:frost_scarab",
+          "name": "噬寒虫群",
+          "min_chapter": 2
+        },
+        {
+          "id": "maj_north_invasion:ice_wolf",
+          "name": "白鳞冰狼",
+          "min_chapter": 2
+        }
+      ]
+    }
+  ]
+};
+// <<<ELDORIA_DANGER_POOL_END>>>
+
+// --------------------------------------------------------------------
+// 静默森林危险状态机纯函数引擎 (双二次方加速 + 两层无放回配额牌堆)
+// --------------------------------------------------------------------
+function cloneIdMap(map) {
+    const out = {};
+    if (!map || typeof map !== 'object') return out;
+    for (const k of Object.keys(map)) {
+        if (Array.isArray(map[k])) {
+            out[k] = map[k].map((x) => String(x));
+        }
+    }
+    return out;
+}
+
+function cloneStringMap(map) {
+    const out = {};
+    if (!map || typeof map !== 'object') return out;
+    for (const k of Object.keys(map)) {
+        out[k] = String(map[k] || '');
+    }
+    return out;
+}
+
+function createEmptyDangerSnapshot() {
+    return {
+        minor_turns: 0,
+        major_turns: 0,
+        minor_cat_queue: [],
+        last_minor_category: '',
+        minor_used_by_group: {},
+        minor_last_id_by_group: {},
+        major_group_queue: [],
+        last_major_group: '',
+        major_used_by_group: {},
+        major_last_id_by_group: {},
+        triggered: null,
+        triggered_id: null,
+        forest_danger_hint: ''
+    };
+}
+
+function cloneDangerSnapshot(snap) {
+    const base = (snap && typeof snap === 'object') ? snap : {};
+    return {
+        minor_turns: Math.max(0, parseInt(base.minor_turns, 10) || 0),
+        major_turns: Math.max(0, parseInt(base.major_turns, 10) || 0),
+        minor_cat_queue: Array.isArray(base.minor_cat_queue) ? base.minor_cat_queue.map((x) => String(x)) : [],
+        last_minor_category: String(base.last_minor_category || ''),
+        minor_used_by_group: cloneIdMap(base.minor_used_by_group),
+        minor_last_id_by_group: cloneStringMap(base.minor_last_id_by_group),
+        major_group_queue: Array.isArray(base.major_group_queue) ? base.major_group_queue.map((x) => String(x)) : [],
+        last_major_group: String(base.last_major_group || ''),
+        major_used_by_group: cloneIdMap(base.major_used_by_group),
+        major_last_id_by_group: cloneStringMap(base.major_last_id_by_group),
+        triggered: base.triggered === 'minor' || base.triggered === 'major' ? base.triggered : null,
+        triggered_id: base.triggered_id ? String(base.triggered_id) : null,
+        forest_danger_hint: String(base.forest_danger_hint || '')
+    };
+}
+
+function computeQuadraticDangerProb(turns, cooldown, coeff) {
+    const t = parseInt(turns, 10) || 0;
+    const cd = parseInt(cooldown, 10) || 0;
+    const c = Number(coeff) || 0;
+    if (t <= cd || c <= 0) return 0;
+    const delta = t - cd;
+    return Math.min(1, c * delta * delta);
+}
+
+function pickUniformRandom(arr, rng = Math.random) {
+    if (!Array.isArray(arr) || arr.length === 0) return null;
+    const r = typeof rng === 'function' ? rng() : Math.random();
+    const idx = Math.max(0, Math.min(arr.length - 1, Math.floor(r * arr.length)));
+    return arr[idx];
+}
+
+function shuffleArrayInPlace(arr, rng = Math.random) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const r = typeof rng === 'function' ? rng() : Math.random();
+        const j = Math.max(0, Math.min(i, Math.floor(r * (i + 1))));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+    }
+    return arr;
+}
+
+function enumerateNoAdjacentPerms(countsObj) {
+    const keys = Object.keys(countsObj).filter((k) => (parseInt(countsObj[k], 10) || 0) > 0);
+    const total = keys.reduce((acc, k) => acc + (parseInt(countsObj[k], 10) || 0), 0);
+    const rem = {};
+    for (const k of keys) rem[k] = parseInt(countsObj[k], 10) || 0;
+    const results = [];
+    const current = [];
+
+    function dfs(prev) {
+        if (current.length === total) {
+            results.push(current.slice());
+            return;
+        }
+        for (const k of keys) {
+            if (rem[k] <= 0 || k === prev) continue;
+            rem[k] -= 1;
+            current.push(k);
+            dfs(k);
+            current.pop();
+            rem[k] += 1;
+        }
+    }
+
+    dfs('');
+    return results;
+}
+
+function buildMinorCategoryQueue(subRoundsConfig, lastCategory = '', rng = Math.random) {
+    const defaultRounds = [
+        { fantasy: 3, weather: 1, terrain: 1 },
+        { fantasy: 2, weather: 2, terrain: 1 },
+        { fantasy: 2, weather: 2, terrain: 1 },
+        { fantasy: 2, weather: 1, terrain: 2 }
+    ];
+    const rounds = (Array.isArray(subRoundsConfig) && subRoundsConfig.length > 0) ? subRoundsConfig : defaultRounds;
+
+    const roundInfos = rounds.map((cfg) => {
+        const perms = enumerateNoAdjacentPerms(cfg);
+        const startSet = new Set(perms.map((p) => p[0]));
+        const forcedStart = startSet.size === 1 ? Array.from(startSet)[0] : '';
+        return { cfg, perms, forcedStart };
+    });
+
+    const indices = roundInfos.map((_, idx) => idx);
+    let chosenOrder = null;
+    for (let attempt = 0; attempt < 24; attempt++) {
+        const trial = shuffleArrayInPlace(indices.slice(), rng);
+        const firstInfo = roundInfos[trial[0]];
+        if (lastCategory && firstInfo.forcedStart && firstInfo.forcedStart === lastCategory) {
+            continue;
+        }
+        let hasAdjacentForcedConflict = false;
+        for (let i = 0; i < trial.length - 1; i++) {
+            const cur = roundInfos[trial[i]];
+            const nxt = roundInfos[trial[i + 1]];
+            if (nxt.forcedStart) {
+                const canLink = cur.perms.some((p) => p[p.length - 1] !== nxt.forcedStart);
+                if (!canLink) {
+                    hasAdjacentForcedConflict = true;
+                    break;
+                }
+            }
+        }
+        if (!hasAdjacentForcedConflict) {
+            chosenOrder = trial;
+            break;
+        }
+    }
+    if (!chosenOrder) {
+        chosenOrder = indices.slice();
+        if (lastCategory && roundInfos[chosenOrder[0]].forcedStart === lastCategory) {
+            const swapIdx = chosenOrder.findIndex((idx) => roundInfos[idx].forcedStart !== lastCategory);
+            if (swapIdx > 0) {
+                const tmp = chosenOrder[0];
+                chosenOrder[0] = chosenOrder[swapIdx];
+                chosenOrder[swapIdx] = tmp;
+            }
+        }
+    }
+
+    const queue = [];
+    let prevCat = String(lastCategory || '');
+    for (let i = 0; i < chosenOrder.length; i++) {
+        const info = roundInfos[chosenOrder[i]];
+        const nextInfo = (i + 1 < chosenOrder.length) ? roundInfos[chosenOrder[i + 1]] : null;
+        let cands = info.perms.filter((p) => p[0] !== prevCat);
+        if (nextInfo && nextInfo.forcedStart) {
+            const lookahead = cands.filter((p) => p[p.length - 1] !== nextInfo.forcedStart);
+            if (lookahead.length > 0) cands = lookahead;
+        }
+        if (cands.length === 0) cands = info.perms;
+        const pickedPerm = pickUniformRandom(cands, rng) || [];
+        for (const cat of pickedPerm) {
+            queue.push(cat);
+        }
+        if (pickedPerm.length > 0) {
+            prevCat = pickedPerm[pickedPerm.length - 1];
+        }
+    }
+    return queue;
+}
+
+function buildMajorGroupQueue(majorGroups, currentChapter, cycleRounds = 2, lastGroupId = '', rng = Math.random) {
+    if (!Array.isArray(majorGroups) || majorGroups.length === 0) return [];
+    const chap = parseInt(currentChapter, 10) || 1;
+    const roundsCount = Math.max(1, parseInt(cycleRounds, 10) || 2);
+
+    const availGroups = majorGroups.filter((g) => {
+        if (!g) return false;
+        const gMin = parseInt(g.min_chapter, 10) || 1;
+        if (gMin > chap) return false;
+        if (Array.isArray(g.variants) && g.variants.length > 0) {
+            return g.variants.some((v) => v && (parseInt(v.min_chapter, 10) || gMin) <= chap);
+        }
+        return true;
+    });
+    if (availGroups.length === 0) return [];
+
+    const roundBags = Array.from({ length: roundsCount }, () => []);
+    const roundIndices = Array.from({ length: roundsCount }, (_, idx) => idx);
+
+    for (const g of availGroups) {
+        const count = Math.max(1, parseInt(g.count_per_cycle, 10) || roundsCount);
+        if (count >= roundsCount) {
+            for (let r = 0; r < roundsCount; r++) {
+                roundBags[r].push(String(g.id));
+            }
+        } else {
+            const pickedRounds = shuffleArrayInPlace(roundIndices.slice(), rng).slice(0, count);
+            for (const r of pickedRounds) {
+                roundBags[r].push(String(g.id));
+            }
+        }
+    }
+
+    const queue = [];
+    let prev = String(lastGroupId || '');
+    for (const bag of roundBags) {
+        if (bag.length === 0) continue;
+        shuffleArrayInPlace(bag, rng);
+        if (bag.length > 1 && prev && bag[0] === prev) {
+            const swapPos = 1 + Math.max(0, Math.min(bag.length - 2, Math.floor((typeof rng === 'function' ? rng() : Math.random()) * (bag.length - 1))));
+            const tmp = bag[0];
+            bag[0] = bag[swapPos];
+            bag[swapPos] = tmp;
+        }
+        for (const gid of bag) {
+            queue.push(gid);
+        }
+        prev = bag[bag.length - 1];
+    }
+    return queue;
+}
+
+function drawWithoutReplacement(items, usedIds, lastId, currentChapter, rng = Math.random) {
+    if (!Array.isArray(items) || items.length === 0) return null;
+    const chap = parseInt(currentChapter, 10) || 1;
+    const unlocked = items.filter((it) => it && (parseInt(it.min_chapter, 10) || 1) <= chap);
+    if (unlocked.length === 0) return null;
+
+    const usedList = Array.isArray(usedIds) ? usedIds.map((x) => String(x)) : [];
+    const usedSet = new Set(usedList);
+    let remaining = unlocked.filter((it) => !usedSet.has(String(it.id)));
+    let nextUsed = usedList.slice();
+
+    if (remaining.length === 0) {
+        nextUsed = [];
+        remaining = unlocked.slice();
+        if (remaining.length > 1 && lastId) {
+            const noRepeat = remaining.filter((it) => String(it.id) !== String(lastId));
+            if (noRepeat.length > 0) remaining = noRepeat;
+        }
+    }
+
+    const picked = pickUniformRandom(remaining, rng);
+    if (!picked) return null;
+    const pickedId = String(picked.id);
+    nextUsed.push(pickedId);
+    return {
+        picked,
+        nextUsed,
+        nextLastId: pickedId
+    };
+}
+
+function stepForestDangerState(prevSnap, opts = {}) {
+    const pool = (opts.pool && typeof opts.pool === 'object') ? opts.pool : ELDORIA_DANGER_POOL;
+    const rules = (pool && pool.rules && typeof pool.rules === 'object') ? pool.rules : {};
+    const rng = (typeof opts.rng === 'function') ? opts.rng : Math.random;
+    const chap = parseInt(opts.chapter, 10) || 1;
+    const inAfterglow = toBool(opts.inAfterglow);
+
+    const minActiveChapter = parseInt(rules.min_active_chapter, 10) || 2;
+    const freezeInAfterglow = (rules.freeze_in_afterglow !== undefined) ? !!rules.freeze_in_afterglow : true;
+    const minorCooldown = (rules.minor_cooldown !== undefined) ? parseInt(rules.minor_cooldown, 10) : 6;
+    const minorQuadCoeff = (rules.minor_quad_coeff !== undefined) ? Number(rules.minor_quad_coeff) : 0.005;
+    const majorCooldown = (rules.major_cooldown !== undefined) ? parseInt(rules.major_cooldown, 10) : 20;
+    const majorQuadCoeff = (rules.major_quad_coeff !== undefined) ? Number(rules.major_quad_coeff) : 0.001;
+    const majorResetsMinor = (rules.major_resets_minor !== undefined) ? !!rules.major_resets_minor : true;
+    const hintPrefix = (rules.hint_prefix !== undefined) ? String(rules.hint_prefix) : '森林突发事件：';
+
+    const base = cloneDangerSnapshot(prevSnap);
+
+    // 豁免保护闸：序章（chapter < 2）或章末余韵期冻结计数且不输出提示
+    if (chap < minActiveChapter || (freezeInAfterglow && inAfterglow)) {
+        return {
+            ...base,
+            triggered: null,
+            triggered_id: null,
+            forest_danger_hint: ''
+        };
+    }
+
+    const nextMinorTurns = base.minor_turns + 1;
+    const nextMajorTurns = base.major_turns + 1;
+
+    const pMajor = computeQuadraticDangerProb(nextMajorTurns, majorCooldown, majorQuadCoeff);
+    const pMinor = computeQuadraticDangerProb(nextMinorTurns, minorCooldown, minorQuadCoeff);
+
+    const hitMajor = pMajor > 0 && rng() < pMajor;
+    const hitMinor = pMinor > 0 && rng() < pMinor;
+
+    if (hitMajor) {
+        const majorGroups = Array.isArray(pool.major_groups) ? pool.major_groups : [];
+        const cycleRounds = (pool.major_schedule && parseInt(pool.major_schedule.cycle_rounds, 10)) || 2;
+        let groupQueue = base.major_group_queue.slice();
+        if (groupQueue.length === 0) {
+            groupQueue = buildMajorGroupQueue(majorGroups, chap, cycleRounds, base.last_major_group, rng);
+        }
+        const pickedGroupId = groupQueue.shift();
+        const groupObj = majorGroups.find((g) => g && String(g.id) === String(pickedGroupId));
+        if (groupObj) {
+            const nextMajorUsed = cloneIdMap(base.major_used_by_group);
+            const nextMajorLast = cloneStringMap(base.major_last_id_by_group);
+            let finalId = String(groupObj.id);
+            let finalTitle = String(groupObj.title || '');
+
+            if (Array.isArray(groupObj.variants) && groupObj.variants.length > 0) {
+                const subDraw = drawWithoutReplacement(
+                    groupObj.variants,
+                    nextMajorUsed[finalId] || [],
+                    nextMajorLast[finalId] || '',
+                    chap,
+                    rng
+                );
+                if (subDraw && subDraw.picked) {
+                    nextMajorUsed[finalId] = subDraw.nextUsed;
+                    nextMajorLast[finalId] = subDraw.nextLastId;
+                    finalId = subDraw.nextLastId;
+                    const tpl = String(groupObj.title_template || '{variant}');
+                    finalTitle = tpl.replace('{variant}', String(subDraw.picked.name || ''));
+                }
+            }
+
+            if (finalTitle) {
+                return {
+                    ...base,
+                    minor_turns: majorResetsMinor ? 0 : nextMinorTurns,
+                    major_turns: 0,
+                    major_group_queue: groupQueue,
+                    last_major_group: String(groupObj.id),
+                    major_used_by_group: nextMajorUsed,
+                    major_last_id_by_group: nextMajorLast,
+                    triggered: 'major',
+                    triggered_id: finalId,
+                    forest_danger_hint: `${hintPrefix}${finalTitle}`
+                };
+            }
+        }
+    }
+
+    if (hitMinor) {
+        const minorGroups = (pool.minor_groups && typeof pool.minor_groups === 'object') ? pool.minor_groups : {};
+        const subRoundsCfg = (pool.minor_schedule && Array.isArray(pool.minor_schedule.sub_rounds)) ? pool.minor_schedule.sub_rounds : null;
+        let catQueue = base.minor_cat_queue.slice();
+        if (catQueue.length === 0) {
+            catQueue = buildMinorCategoryQueue(subRoundsCfg, base.last_minor_category, rng);
+        }
+        const pickedCat = catQueue.shift();
+        const groupObj = pickedCat ? minorGroups[pickedCat] : null;
+        if (groupObj && Array.isArray(groupObj.items)) {
+            const nextMinorUsed = cloneIdMap(base.minor_used_by_group);
+            const nextMinorLast = cloneStringMap(base.minor_last_id_by_group);
+            const subDraw = drawWithoutReplacement(
+                groupObj.items,
+                nextMinorUsed[pickedCat] || [],
+                nextMinorLast[pickedCat] || '',
+                chap,
+                rng
+            );
+            if (subDraw && subDraw.picked) {
+                nextMinorUsed[pickedCat] = subDraw.nextUsed;
+                nextMinorLast[pickedCat] = subDraw.nextLastId;
+                return {
+                    ...base,
+                    minor_turns: 0,
+                    major_turns: nextMajorTurns,
+                    minor_cat_queue: catQueue,
+                    last_minor_category: pickedCat,
+                    minor_used_by_group: nextMinorUsed,
+                    minor_last_id_by_group: nextMinorLast,
+                    triggered: 'minor',
+                    triggered_id: subDraw.nextLastId,
+                    forest_danger_hint: `${hintPrefix}${subDraw.picked.title}`
+                };
+            }
+        }
+    }
+
+    return {
+        ...base,
+        minor_turns: nextMinorTurns,
+        major_turns: nextMajorTurns,
+        triggered: null,
+        triggered_id: null,
+        forest_danger_hint: ''
+    };
+}
+
+function getDangerSnapshotsMap(context) {
+    try {
+        if (!context || !context.chatMetadata) return null;
+        if (!context.chatMetadata._eldoria_danger_snapshots || typeof context.chatMetadata._eldoria_danger_snapshots !== 'object') {
+            context.chatMetadata._eldoria_danger_snapshots = {};
+        }
+        return context.chatMetadata._eldoria_danger_snapshots;
+    } catch (_) {
+        return null;
+    }
+}
+
+function findLatestDangerSnapshot(snapshots, maxIdx) {
+    if (!snapshots || typeof snapshots !== 'object' || maxIdx < 0) {
+        return createEmptyDangerSnapshot();
+    }
+    let bestIdx = -1;
+    let bestSnap = null;
+    for (const k of Object.keys(snapshots)) {
+        const idx = parseInt(k, 10);
+        if (!isNaN(idx) && idx <= maxIdx && idx > bestIdx) {
+            bestIdx = idx;
+            bestSnap = snapshots[k];
+        }
+    }
+    return bestSnap ? cloneDangerSnapshot(bestSnap) : createEmptyDangerSnapshot();
+}
+
+function saveDangerSnapshot(context, msgIdx, snap) {
+    const snapshots = getDangerSnapshotsMap(context);
+    if (!snapshots || msgIdx < 0) return;
+    snapshots[String(msgIdx)] = cloneDangerSnapshot(snap);
+    const keepMax = (ELDORIA_DANGER_POOL && ELDORIA_DANGER_POOL.rules && parseInt(ELDORIA_DANGER_POOL.rules.snapshot_keep_max, 10)) || 60;
+    const keys = Object.keys(snapshots)
+        .map((k) => ({ k, n: parseInt(k, 10) }))
+        .filter((x) => !isNaN(x.n))
+        .sort((a, b) => a.n - b.n);
+    while (keys.length > keepMax) {
+        const oldest = keys.shift();
+        if (oldest) delete snapshots[oldest.k];
+    }
+}
+
+function pruneDangerSnapshotsAbove(context, maxIdx) {
+    const snapshots = getDangerSnapshotsMap(context);
+    if (!snapshots) return;
+    for (const k of Object.keys(snapshots)) {
+        const idx = parseInt(k, 10);
+        if (!isNaN(idx) && idx > maxIdx) {
+            delete snapshots[k];
+        }
+    }
+}
+
 const ELDORIA_PARTNER_ORDER = ['凯尔', '乔治', '雷恩', '艾德里安', '多尔金', '哈根'];
 
 // 针对老存档（第300章以后无缝接管）的全局初始近期记录；新开档（<300章）从空队列起步
@@ -1979,49 +2792,19 @@ function toBool(val) {
 }
 
 // --------------------------------------------------------------------
-// A. 菲娜允许/不允许插入机械锁、全局近期4次队列与 3x3 真随机玩法洗牌引擎
+// A. 菲娜允许/不允许插入机械锁、本地精确ID/大类双级归类与滑窗动态调权引擎
 // --------------------------------------------------------------------
-const INTIMACY_ACT_MAX_LEN = 8;
-
-function compactIntimacyAct(raw) {
+function cleanIntimacyAct(raw) {
     let s = String(raw || '').trim();
     if (!s) return '';
 
-    // 统一“女方被口 / 舔穴 / クンニ”等表述为 舔阴
+    // 仅做轻量清洗与“舔穴/クンニ/女方被口 → 舔阴”同义归一，严禁截断字数
     s = s
         .replace(/クンニリングス|クンニ|くんに|女方被口交|女方被口|女被男舔穴|女被男舔|被男方舔穴|被舔穴|被舔阴|跪舔前穴阴蒂|跪舔阴蒂|跪舔花唇|舔穴/g, '舔阴')
-        .replace(/[（(][^（）()]*[）)]/g, '')
         .replace(/[\[\]【】「」『』“”"'‘’《》]/g, '')
         .replace(/^[：:\s]+/, '')
-        .replace(/^(?:在|于)/, '')
-        .replace(/(?:直到|直至|并高潮|至高潮|到高潮|并潮吹|至潮吹|到潮吹).*$/g, '')
-        .replace(/(?:进行|一边|反复|细致|温柔|轻柔|慢慢)/g, '')
         .replace(/\s+/g, '')
         .replace(/[，,。；;、!！?？~～…·.]+$/g, '');
-    if (!s) return '';
-
-    let chars = Array.from(s);
-    if (chars.length > INTIMACY_ACT_MAX_LEN) {
-        const parts = s.split(/[，,。；;+、与和及并\/／—\-]+/).filter(Boolean);
-        if (parts.length > 1) {
-            const best = parts.find(p => p.includes('舔阴') && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
-                || parts.find(p => p.includes('舔阴'))
-                || parts.find(p => Array.from(p).length >= 2 && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
-                || parts[0];
-            s = best;
-            chars = Array.from(s);
-        }
-        if (chars.length > INTIMACY_ACT_MAX_LEN) {
-            const kIdx = s.indexOf('舔阴');
-            if (kIdx !== -1 && kIdx + 2 > INTIMACY_ACT_MAX_LEN) {
-                const preChars = Array.from(s.slice(0, kIdx));
-                const take = Math.max(0, INTIMACY_ACT_MAX_LEN - 2);
-                s = preChars.slice(Math.max(0, preChars.length - take)).join('') + '舔阴';
-            } else {
-                s = chars.slice(0, INTIMACY_ACT_MAX_LEN).join('');
-            }
-        }
-    }
     return s;
 }
 
@@ -2036,19 +2819,15 @@ function normalizeIntimacyActs(rawEvents) {
             // 兼容对象格式 {"partner":..., "act":...}
             raw = String(item.act || item.play || item.action || '');
         }
-        const compacted = compactIntimacyAct(raw);
-        if (compacted) out.push(compacted);
+        const cleaned = cleanIntimacyAct(raw);
+        if (cleaned) out.push(cleaned);
     }
     return out;
 }
 
-function pushFifoUnique(arr, val, maxLen = 8) {
-    const clean = compactIntimacyAct(val);
+function pushFifoRecent(arr, val, maxLen = 40) {
+    const clean = cleanIntimacyAct(val);
     if (!clean) return arr;
-    const existIdx = arr.indexOf(clean);
-    if (existIdx !== -1) {
-        arr.splice(existIdx, 1);
-    }
     arr.push(clean);
     while (arr.length > maxLen) {
         arr.shift();
@@ -2057,12 +2836,12 @@ function pushFifoUnique(arr, val, maxLen = 8) {
 }
 
 /**
- * 幂等重放 chat[0..maxIdx] 历史楼层中的 intimacy_events，推导全员全局最近 8 次玩法队列
- * 划卡 / 重生成 / 删楼 时自动精准回退，绝不留脏记录
+ * 幂等重放 chat[0..maxIdx] 历史楼层中的 intimacy_events，保留有序非去重队列供滑窗动态调权
+ * 划卡 / 重生成 / 删楼 时自动精准回退，权重随之瞬时恢复
  */
 function deriveGlobalRecentFromHistory(chat, maxIdx, currentChapter) {
     const chap = parseInt(currentChapter, 10) || 1;
-    const maxLen = (ELDORIA_NSFW_POOL.shuffle_rules && ELDORIA_NSFW_POOL.shuffle_rules.global_recent_max) || 8;
+    const maxLen = (ELDORIA_NSFW_POOL.shuffle_rules && ELDORIA_NSFW_POOL.shuffle_rules.global_recent_max) || 40;
     const globalRecent = (chap >= 300) ? ELDORIA_LEGACY_GLOBAL_RECENT.slice(-maxLen) : [];
 
     if (Array.isArray(chat) && chat.length > 0 && maxIdx >= 0) {
@@ -2074,12 +2853,444 @@ function deriveGlobalRecentFromHistory(chat, maxIdx, currentChapter) {
             if (!parsed || !Array.isArray(parsed.intimacy_events) || parsed.intimacy_events.length === 0) continue;
             const acts = normalizeIntimacyActs(parsed.intimacy_events);
             for (const act of acts) {
-                pushFifoUnique(globalRecent, act, maxLen);
+                pushFifoRecent(globalRecent, act, maxLen);
             }
         }
     }
 
     return globalRecent;
+}
+
+// --------------------------------------------------------------------
+// A2. 本地玩法精确归类器（池子精确/变体匹配 + 严格大类规则 + 精确ID定位）
+// --------------------------------------------------------------------
+function normalizeNsfwTextForMatch(str) {
+    return String(str || '')
+        .trim()
+        .replace(/舔穴/g, '舔阴')
+        .replace(/[（(][^（）()]*[）)]/g, '')
+        .replace(/[\[\]【】「」『』“”"'‘’《》\s]/g, '');
+}
+
+function stripNsfwMaterialWords(str) {
+    return String(str || '').replace(/黑丝|白丝|丝袜|白袜|肉丝|裸足|裸腿|单脚|双脚/g, '');
+}
+
+function extractNsfwBigrams(str) {
+    const s = normalizeNsfwTextForMatch(str);
+    const set = new Set();
+    for (let i = 0; i < s.length - 1; i++) {
+        set.add(s.slice(i, i + 2));
+    }
+    return set;
+}
+
+let _cachedNsfwPoolIndex = null;
+function getNsfwPoolIndex() {
+    if (_cachedNsfwPoolIndex) return _cachedNsfwPoolIndex;
+    const entries = [];
+    const byCategory = {};
+    const pools = [
+        ['tier2', Array.isArray(ELDORIA_NSFW_POOL.tier2_non_penetrative) ? ELDORIA_NSFW_POOL.tier2_non_penetrative : []],
+        ['tier3', Array.isArray(ELDORIA_NSFW_POOL.tier3_penetrative) ? ELDORIA_NSFW_POOL.tier3_penetrative : []],
+        ['multi', Array.isArray(ELDORIA_NSFW_POOL.multi_overlay) ? ELDORIA_NSFW_POOL.multi_overlay : []]
+    ];
+    for (const [poolName, list] of pools) {
+        for (const it of list) {
+            if (!it || !it.id || !it.name) continue;
+            const fullNorm = normalizeNsfwTextForMatch(it.name);
+            const stripped = stripNsfwMaterialWords(fullNorm);
+            const variants = new Set([fullNorm, stripped]);
+            if (fullNorm.includes('/')) {
+                const parts = fullNorm.split('/');
+                variants.add(parts.join(''));
+                if (parts.length === 2) {
+                    variants.add(parts[0]);
+                    variants.add(parts[1]);
+                }
+            }
+            const entry = {
+                id: it.id,
+                name: it.name,
+                pool: poolName,
+                category: it.category || '',
+                fullNorm,
+                stripped,
+                variants: Array.from(variants).filter(v => v.length >= 3),
+                nameBigrams: extractNsfwBigrams(it.name)
+            };
+            entries.push(entry);
+            const key = `${poolName}:${entry.category}`;
+            if (!byCategory[key]) byCategory[key] = [];
+            byCategory[key].push(entry);
+        }
+    }
+    _cachedNsfwPoolIndex = { entries, byCategory };
+    return _cachedNsfwPoolIndex;
+}
+
+// 严格专属特征正则表（严禁放入大类泛词，避免错判与误锁无辜条目）
+const NSFW_ITEM_STRICT_HINTS = {
+    // foot
+    t2_foot_under_table: /桌下|隔裤/,
+    t2_foot_toes_sole: /脚趾|脚心|龟头/,
+    t2_foot_sit_top_man_lying: /女坐男躺|上位/,
+    t2_foot_ankle_cross: /脚踝|交叉/,
+    t2_foot_trampling: /踩踏|站立.*踩/,
+    t2_foot_wall_stand: /靠墙/,
+    t2_foot_reverse: /反向|背对/,
+    t2_foot_crossed_legs: /二郎腿/,
+    t2_foot_side_recline: /侧卧|托腮/,
+    t2_foot_lap_kiss: /搭膝|吻足背/,
+    t2_foot_sit_double: /双足|面对面/,
+    // thigh_butt
+    t2_thigh_side_rub: /侧卧|夹腿摩擦/,
+    t2_thigh_lap_sit: /坐男方腿|坐.*腿上|椅|沙发/,
+    t2_thigh_prone_back: /趴姿|伏趴|臀沟/,
+    t2_thigh_supine_clamp: /仰躺|半靠|并腿|腿交/,
+    t2_thigh_stand_lift: /站立|单腿架起|腿根/,
+    // paizuri
+    t2_paizuri_kneel: /跪姿/,
+    t2_paizuri_prone: /趴姿|俯身/,
+    t2_paizuri_nipple_tease: /乳尖/,
+    t2_paizuri_naizuri: /贴胸/,
+    t2_paizuri_lying: /躺姿|跨跪胸腹/,
+    t2_paizuri_straddle_thighs: /跪跨大腿/,
+    t2_paizuri_69: /69/,
+    t2_paizuri_mouth_combo: /乳口并用/,
+    t2_armpit_rub: /腋交/,
+    // oral
+    t2_oral_deep_swallow: /深喉|吞精|咽精/,
+    t2_oral_open_mouth_tongue: /吐舌|接精/,
+    t2_oral_under_table: /桌下/,
+    t2_oral_curtain_corner: /帘后|暗角|门后|货箱/,
+    t2_oral_still_suck: /静置|含吻|含着不动/,
+    t2_oral_lying_prone: /仰躺|伏卧腿间/,
+    t2_oral_upside_down: /仰面|垂头|膝枕/,
+    t2_oral_edging_tease: /寸止|边缘/,
+    t2_oral_kneel_gaze: /跪姿|跪着|凝视|跪在/,
+    // handjob
+    t2_hand_lap_kiss: /跨坐|深吻/,
+    t2_hand_nursing: /授乳|吮乳/,
+    t2_hand_whisper: /并肩|贴耳|低语/,
+    t2_hand_cloak_cover: /盲区|遮挡|斗篷|袖摆|隐秘/,
+    t2_water_secret: /水下|温泉|浴池/,
+    // frottage
+    t2_frottage_stand_entrance: /站立|靠墙|穴口/,
+    t2_frottage_behind_clamp: /背后|夹腿/,
+    t2_frottage_lap_straddle: /跨坐|腿上/,
+    // reverse_finger
+    t2_reverse_table_sit: /抱坐|桌面|高台/,
+    t2_reverse_rear_bend: /俯身|桌沿|从后/,
+    t2_reverse_kneel_front: /单膝跪|正面舔阴/,
+    t2_reverse_pretend_sleep: /装睡|半梦/,
+    t2_reverse_side_knee_clamp: /侧卧|弓腰/,
+    t2_reverse_facesit_pussy: /跨坐.*脸|坐脸/,
+    t2_reverse_tongue_finger: /舔阴.*(?:指|双指)|指交.*舔阴|双重/,
+    t2_reverse_69: /69/,
+    t2_reverse_mutual_masturbation: /自慰/,
+    t2_reverse_fingering: /指交|双指|敏感点|敏感处|按揉/,
+    // rimming
+    t2_rimming_facesit: /跨坐.*脸|坐脸/,
+    t2_rimming_table_bend: /趴桌/,
+    t2_rimming_bed_kneel: /跪趴/,
+    t2_rimming_supine_legs_up: /仰躺|抬腿/,
+    t2_rimming_anal_finger: /后穴指交|扩张/,
+    // missionary
+    t3_missionary_bed_edge_stand: /床沿站立|站立正入/,
+    t3_missionary_legs_up: /抬腿/,
+    t3_missionary_mating_press: /压腿|屈膝/,
+    t3_missionary_leg_lock: /盘腰|锁紧/,
+    t3_missionary_closed_legs: /并腿/,
+    t3_missionary_tender: /传教士|垫腰|覆身|仰躺结合|正面正入|正入/,
+    // foot_sex
+    t3_footlick_table: /桌面/,
+    t3_footlick_bed_edge: /床沿/,
+    t3_foot_missionary_face: /踩脸/,
+    t3_foot_missionary_chest: /踩胸/,
+    t3_foot_cowgirl_chest: /骑乘|女上位|搭胸/,
+    t3_footlick_missionary: /正面.*舔足|仰躺.*舔足|舔吻.*脚/,
+    // cowgirl
+    t3_cowgirl_reverse: /反向/,
+    t3_cowgirl_grinding: /前倾|慢磨/,
+    t3_cowgirl_amazon: /亚马逊|压腿反攻/,
+    t3_cowgirl_front: /正面骑乘|女上位|跨坐/,
+    // seated
+    t3_seated_back_to_chest: /背靠|后入/,
+    t3_seated_face_to_face: /面对面|坐抱/,
+    // side
+    t3_side_scissor: /剪刀位/,
+    t3_face_side_entry: /面对面|抬腿/,
+    t3_pretend_sleep_entry: /装睡/,
+    t3_spooning_side: /背对/,
+    // standing
+    t3_standing_back_carry_display: /羞耻展示/,
+    t3_standing_back_carry: /背面火车便当/,
+    t3_standing_carry_wall: /正面火车便当|火车便当/,
+    t3_standing_front_wall: /抵墙|正面/,
+    t3_standing_rear_one_leg: /背靠|托单腿|后入/,
+    // table
+    t3_window_view_entry: /窗前|窗台|露台/,
+    t3_mirror_view_entry: /对镜|镜/,
+    t3_table_edge_front: /桌面|台面|工作台|书桌/,
+    // doggy
+    t3_prone_flat_back: /趴卧|平躺/,
+    t3_prone_cushion_doggy: /跪趴|软垫|床榻/,
+    t3_standing_doggy_lowfreq: /站立|扶物/,
+    // water
+    t3_water_float_entry: /温泉|水下|浴池|河畔/,
+    // anal
+    t3_anal_kneel_doggy: /跪趴/,
+    t3_anal_prone_flat: /俯趴|平躺/,
+    t3_anal_side_spoon: /侧卧|侧入/,
+    t3_anal_supine_legs_up: /仰躺|抬腿|正面/,
+    t3_anal_cowgirl: /骑乘|女上位/,
+    t3_anal_seated_back: /坐姿|背靠/
+};
+
+function resolveBestNsfwItemInCategory(raw, poolName, category) {
+    const { byCategory } = getNsfwPoolIndex();
+    const candidates = byCategory[`${poolName}:${category}`] || [];
+    if (candidates.length === 0) return null;
+    if (candidates.length === 1) return candidates[0];
+
+    const rawBigrams = extractNsfwBigrams(raw);
+    let best = null;
+    let bestScore = 0;
+
+    for (const e of candidates) {
+        let score = 0;
+        const hintRe = NSFW_ITEM_STRICT_HINTS[e.id];
+        if (hintRe && hintRe.test(raw)) score += 10;
+        for (const bg of rawBigrams) {
+            if (e.nameBigrams.has(bg)) score += 2;
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            best = e;
+        }
+    }
+    return (best && bestScore >= 4) ? best : null;
+}
+
+function isCompositeNsfwAct(raw) {
+    if (!/[与和及并+、]/.test(raw)) return false;
+    const { entries } = getNsfwPoolIndex();
+    const norm = normalizeNsfwTextForMatch(raw);
+    if (entries.some(e => e.fullNorm === norm)) return false;
+    const groups = [
+        /后入|正入|侧入|结合|骑乘|女上位|传教士|抽送|内射|深顶|火车便当|肛交/,
+        /口交|深喉|吞精|咽精|含吮|含吻|口爆/,
+        /手交|手动套弄|掌心手交|撸管/,
+        /足交|踩踏|踩弄|踩揉|脚趾|脚心|脚踝|裸足|白袜/,
+        /乳交|夹胸|腋交/,
+        /素股/,
+        /股交|腿交|夹腿摩擦/,
+        /舔阴|舔穴|指交|双指|自慰/,
+        /舔菊|后穴指交|后穴扩张/
+    ];
+    let hit = 0;
+    for (const g of groups) {
+        if (g.test(raw)) hit++;
+    }
+    return hit >= 2;
+}
+
+function matchNsfwPoolExactOrClose(raw) {
+    const { entries } = getNsfwPoolIndex();
+    const norm = normalizeNsfwTextForMatch(raw);
+    const stripped = stripNsfwMaterialWords(norm);
+    if (!norm) return null;
+
+    for (const e of entries) {
+        if (e.fullNorm === norm || (stripped.length >= 4 && e.stripped === stripped)) {
+            return { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'exact_pool' };
+        }
+    }
+
+    let best = null;
+    let bestScore = 0;
+    for (const e of entries) {
+        const rawIsSil = /剪影/.test(norm);
+        if (rawIsSil !== e.category.startsWith('silhouette_')) continue;
+        const rawHasPen = /结合|正入|后入|侧入|深插|深顶|抽送|内射|骑乘|肛交/.test(norm);
+        if (rawHasPen && e.pool === 'tier2') continue;
+        for (const v of e.variants) {
+            if (v === norm || (stripped.length >= 4 && v === stripped)) {
+                return { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'variant_pool' };
+            }
+            if (norm.length >= 4 && v.includes(norm)) {
+                const sc = norm.length / v.length;
+                if (sc >= 0.55 && sc > bestScore) {
+                    bestScore = sc;
+                    best = { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'substr_pool' };
+                }
+            } else if (v.length >= 4 && norm.includes(v)) {
+                const sc = v.length / norm.length;
+                if (sc >= 0.6 && sc > bestScore) {
+                    bestScore = sc;
+                    best = { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'superstr_pool' };
+                }
+            }
+        }
+    }
+    return best;
+}
+
+function classifyNsfwByRules(raw) {
+    const s = cleanIntimacyAct(raw);
+    const results = [];
+    const add = (poolName, category, reason) => {
+        if (!results.some(r => r.pool === poolName && r.category === category)) {
+            const resolved = (poolName === 'none') ? null : resolveBestNsfwItemInCategory(s, poolName, category);
+            results.push({
+                pool: poolName,
+                category,
+                itemId: resolved ? resolved.id : null,
+                itemName: resolved ? resolved.name : null,
+                method: `rule:${reason}`
+            });
+        }
+    };
+
+    if (/剪影|隔帘透影|窗影|屏风影/.test(s)) {
+        if (/夹击|双穴|围侍|多人|3P|轮流/.test(s)) {
+            add('multi', 'silhouette_multi', 'sil_multi');
+            return results;
+        }
+        if (/后入|正入|侧入|骑乘|坐抱|火车便当|传教士|结合|抵墙抬腿|肛交/.test(s)) {
+            add('tier3', 'silhouette_pen', 'sil_pen');
+            return results;
+        }
+        add('tier2', 'silhouette_nonpen', 'sil_nonpen');
+        return results;
+    }
+
+    if (/二女一男|双女|双人|两人|三穴|双穴|双管齐下|双龙|夹心|前后夹击|前口后入|三人|围侍|轮流|轮番|轮换|接力|另一人|两根|第三人|3P|4P|群交|齐开|同舔|各踩一人|一口一手|左右双手同时|双线分工|旁侧|头侧|(?:前方|后方|正面).*\+.*\s*(?:前方|后方|正面|旁侧|另一人)|(?:\+|与).*前方(?:口交|乳交|舔阴|深喉|深吻)/.test(s)) {
+        if (/二女一男|双女/.test(s)) add('multi', 'ffm_combo', 'multi_ffm');
+        else if (/三人|围侍|三穴|接力|轮番|主动作/.test(s)) add('multi', 'relay_surround', 'multi_relay');
+        else if (/轮换不同非插入|各踩一人|双线分工|上下同时爱抚|素股.*口交|一口一手|左右双手同时|双龙|两根|前方口交.*舔阴/.test(s)) add('multi', 'nonpen_combo', 'multi_nonpen');
+        else if (/骑乘|正入|仰躺|仰卧|正面.*结合|坐抱|69.*插入|坐姿背靠.*吻乳/.test(s) && !/从后环抱/.test(s)) add('multi', 'front_ride_combo', 'multi_front');
+        else if (/双穴|双管齐下|后入|跪趴|侧入|侧卧进入|肛交|菊穴|夹击|夹心|背后托抱|从后环抱/.test(s)) add('multi', 'back_sandwich', 'multi_back');
+        else add('multi', 'nonpen_combo', 'multi_nonpen');
+        return results;
+    }
+
+    const hasPenSignal = /正入|后入|侧入|结合|插入|深插|深顶|抽送|内射|骑乘|女上位|传教士|火车便当|肛交|走后门|亚马逊位|剪刀位|坐抱|托单腿|抵墙抬腿|(?:桌面|台面).*仰躺/.test(s);
+    let matchedFootSex = false;
+    if (hasPenSignal) {
+        if (/肛交|走后门|(?:后穴|菊穴|后庭).*(?:插|入|顶|结合)/.test(s)) add('tier3', 'anal', 'pen_anal');
+        else if (/舔足|脚趾|脚心|踩脸|踩胸|搭胸|足控|捧脚/.test(s)) {
+            add('tier3', 'foot_sex', 'pen_foot_sex');
+            matchedFootSex = true;
+        } else if (/温泉|水下|浴池|河畔/.test(s)) add('tier3', 'water', 'pen_water');
+        else if (/火车便当|抵墙抬腿|站立背靠|站立正面|托单腿|抱操|悬空/.test(s)) add('tier3', 'standing', 'pen_standing');
+        else if (/窗前|对镜|(?:桌面|台面).*(?:仰躺|正面|结合)/.test(s)) add('tier3', 'table', 'pen_table');
+        else if (/面对面坐抱|坐姿背靠|坐抱|莲花坐/.test(s)) add('tier3', 'seated', 'pen_seated');
+        else if (/女上位|骑乘|亚马逊位|跨坐.*(?:内射|结合|深顶|摇|插)/.test(s)) add('tier3', 'cowgirl', 'pen_cowgirl');
+        else if (/侧卧|侧入|剪刀位|汤匙|装睡.*结合/.test(s)) add('tier3', 'side', 'pen_side');
+        else if (/后入|跪趴|趴卧平躺|狗爬|背入|扶物后/.test(s)) add('tier3', 'doggy', 'pen_doggy');
+        else if (/正入|传教士|深插|仰躺结合|正面.*结合|覆身.*抽送|抽送|床沿.*(?:正入|仰躺|结合)|深入结合|压腿|并腿|盘腰/.test(s)) add('tier3', 'missionary', 'pen_missionary');
+    }
+
+    const checkNonPen = !hasPenSignal || /[与和及并+、]/.test(s);
+    if (checkNonPen) {
+        if (/舔菊|后穴指交|后穴扩张|扩肛|舔.*(?:后穴|菊)/.test(s)) add('tier2', 'rimming', 'np_rimming');
+        if (!matchedFootSex && /足交|踩踏|踩弄|踩揉|脚趾|脚心|脚踝.*套弄|裸足|白袜|(?:双足|单脚|双脚).*(?:踩|蹭|交|挑逗|磨)/.test(s)) add('tier2', 'foot', 'np_foot');
+        if (/乳交|夹胸|乳尖扫|贴胸滑蹭|乳口并用|腋交/.test(s)) add('tier2', 'paizuri', 'np_paizuri');
+        if (/素股|穴口.*磨|花唇.*磨/.test(s)) add('tier2', 'frottage', 'np_frottage');
+        if (/股交|腿交|腿根蹭|夹腿摩擦|大腿缝|臀沟/.test(s)) add('tier2', 'thigh_butt', 'np_thigh_butt');
+        if (/口交|深喉|吞精|咽精|含吮|含吻|吹箫|口爆|接精|舔茎|手口交替/.test(s)) add('tier2', 'oral', 'np_oral');
+        if (/舔阴|指交|双指|抠挖|按揉敏感|敏感处|自慰|69/.test(s)) add('tier2', 'reverse_finger', 'np_reverse_finger');
+        if (/手交|手动套弄|掌心手交|撸管|手口交替/.test(s) || (!results.some(r => r.category === 'foot') && /套弄/.test(s))) add('tier2', 'handjob', 'np_handjob');
+    }
+
+    if (results.length === 0 && /揉胸|托揉胸|抚胸|亲吻|吮乳|吻耳|摸膝|拥吻|摸腿|爱抚/.test(s)) {
+        add('none', 'light_foreplay', 'light_foreplay');
+    }
+
+    return results;
+}
+
+function classifyIntimacyAct(raw) {
+    const s = cleanIntimacyAct(raw);
+    if (!s) return [];
+    if (!isCompositeNsfwAct(s)) {
+        const exact = matchNsfwPoolExactOrClose(s);
+        if (exact) return [exact];
+    }
+    const ruleHits = classifyNsfwByRules(s);
+    if (ruleHits.length > 0) return ruleHits;
+    const fallback = matchNsfwPoolExactOrClose(s);
+    if (fallback) return [fallback];
+    return [];
+}
+
+/**
+ * 基于有序历史记录实时构建单池滑窗动态权重画像（原静态 weight 永不改写，旧事件滑出窗口即自动弹性恢复）
+ */
+function buildDynamicPoolProfile(recentActs, poolName, windowSize, rules = {}) {
+    const itemCooldownN = parseInt(rules.item_cooldown_recent, 10) || 8;
+    const hardRecentN = parseInt(rules.hard_recent_categories, 10) || 2;
+    const hardMult = (typeof rules.hard_recent_multiplier === 'number' && rules.hard_recent_multiplier > 0)
+        ? rules.hard_recent_multiplier : 0.08;
+    const decay = (typeof rules.category_decay_factor === 'number' && rules.category_decay_factor > 0)
+        ? rules.category_decay_factor : 0.45;
+    const starveBoost = (typeof rules.starve_boost_factor === 'number' && rules.starve_boost_factor > 0)
+        ? rules.starve_boost_factor : 1.4;
+
+    const poolHits = [];
+    if (Array.isArray(recentActs)) {
+        for (const rawAct of recentActs) {
+            const classified = classifyIntimacyAct(rawAct);
+            for (const hit of classified) {
+                if (hit.pool === poolName) {
+                    poolHits.push({ ...hit, raw: cleanIntimacyAct(rawAct) });
+                }
+            }
+        }
+    }
+
+    const recentItemSlice = poolHits.slice(-itemCooldownN);
+    const cooldownIds = new Set();
+    const cooldownNames = [];
+    for (const h of recentItemSlice) {
+        if (h.itemId) cooldownIds.add(h.itemId);
+        if (h.itemName) cooldownNames.push(h.itemName);
+        else if (h.raw) cooldownNames.push(h.raw);
+    }
+
+    const winSlice = poolHits.slice(-windowSize);
+    const catCounts = {};
+    for (const h of winSlice) {
+        if (h.category) {
+            catCounts[h.category] = (catCounts[h.category] || 0) + 1;
+        }
+    }
+
+    const hardRecentCats = new Set();
+    for (const h of poolHits.slice(-hardRecentN)) {
+        if (h.category) hardRecentCats.add(h.category);
+    }
+
+    const getCategoryMultiplier = (cat) => {
+        if (!cat) return 1.0;
+        const cnt = catCounts[cat] || 0;
+        let mult = (cnt === 0) ? starveBoost : Math.pow(decay, cnt);
+        if (hardRecentCats.has(cat)) {
+            mult *= hardMult;
+        }
+        return mult;
+    };
+
+    return {
+        poolHits,
+        cooldownIds,
+        cooldownNames,
+        catCounts,
+        hardRecentCats,
+        getCategoryMultiplier
+    };
 }
 
 /**
@@ -2111,22 +3322,36 @@ function formatIntimacyLedger(currentChapter) {
 
 function isNameInCooldown(itemName, cooldownList) {
     if (!itemName || !Array.isArray(cooldownList) || cooldownList.length === 0) return false;
-    const norm = String(itemName).trim();
+    const norm = normalizeNsfwTextForMatch(itemName);
     for (const c of cooldownList) {
-        const cs = String(c || '').trim();
+        const cs = normalizeNsfwTextForMatch(c);
         if (!cs) continue;
-        if (norm === cs || norm.includes(cs) || cs.includes(norm)) return true;
+        if (norm === cs || (cs.length >= 4 && norm.includes(cs)) || (norm.length >= 4 && cs.includes(norm))) return true;
     }
     return false;
 }
 
 /**
- * 加权不放回随机抽取（优先不同大类，自动跳过近期冷却项）
+ * 加权不放回随机抽取（精确 itemId 冷却 + 滑窗大类动态权重衰减 + 优先不同大类）
  */
-function pickWeightedDistinct(items, count, cooldownNames = [], usedNamesSet = new Set(), boostFn = null) {
+function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesSet = new Set(), boostFn = null) {
     if (!Array.isArray(items) || items.length === 0 || count <= 0) return [];
     const available = items.filter(it => it && it.name && !usedNamesSet.has(it.name));
-    let candidates = available.filter(it => !isNameInCooldown(it.name, cooldownNames));
+
+    const isProfile = profileOrCooldown && typeof profileOrCooldown === 'object' && !Array.isArray(profileOrCooldown);
+    const cooldownIds = isProfile && profileOrCooldown.cooldownIds instanceof Set ? profileOrCooldown.cooldownIds : null;
+    const cooldownNames = isProfile
+        ? (Array.isArray(profileOrCooldown.cooldownNames) ? profileOrCooldown.cooldownNames : [])
+        : (Array.isArray(profileOrCooldown) ? profileOrCooldown : []);
+    const getCatMult = isProfile && typeof profileOrCooldown.getCategoryMultiplier === 'function'
+        ? profileOrCooldown.getCategoryMultiplier
+        : null;
+
+    let candidates = available.filter(it => {
+        if (cooldownIds && it.id && cooldownIds.has(it.id)) return false;
+        if (isNameInCooldown(it.name, cooldownNames)) return false;
+        return true;
+    });
     if (candidates.length < count) {
         candidates = available.slice();
     }
@@ -2141,7 +3366,9 @@ function pickWeightedDistinct(items, count, cooldownNames = [], usedNamesSet = n
         let totalW = 0;
         const weights = pool.map(it => {
             let w = (typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
+            if (getCatMult) w *= getCatMult(it.category);
             if (typeof boostFn === 'function') w *= boostFn(it);
+            if (w <= 0) w = 0.0001;
             totalW += w;
             return w;
         });
@@ -2166,7 +3393,8 @@ function pickWeightedDistinct(items, count, cooldownNames = [], usedNamesSet = n
 }
 
 /**
- * 每回合真随机洗牌抽取：非插入 3 个 + 插入 5 个（4体位 + 1高阶改玩非插入）+ 如果有多人 3 个
+ * 每回合真随机洗牌抽取（纯本地静默防重与动态调权，不向AI暴露“近期玩过”列表）
+ * 非插入 3 个 + 插入 5 个（4体位 + 1高阶改玩非插入）+ 如果发生群交事件 3 个
  */
 function rollNsfwPlayHint(globalRecent, currentChapter) {
     const chap = parseInt(currentChapter, 10) || 1;
@@ -2176,22 +3404,30 @@ function rollNsfwPlayHint(globalRecent, currentChapter) {
     const penDetourCount = parseInt(rules.penetrative_detour_candidates, 10) || 1;
     const multiCount = parseInt(rules.multi_candidates, 10) || 3;
 
+    const tier2Window = parseInt(rules.tier2_window, 10) || 15;
+    const tier3Window = parseInt(rules.tier3_window, 10) || 12;
+    const multiWindow = parseInt(rules.multi_window, 10) || 10;
+
     const tier2 = Array.isArray(ELDORIA_NSFW_POOL.tier2_non_penetrative) ? ELDORIA_NSFW_POOL.tier2_non_penetrative : [];
     const tier3 = Array.isArray(ELDORIA_NSFW_POOL.tier3_penetrative) ? ELDORIA_NSFW_POOL.tier3_penetrative : [];
     const multi = Array.isArray(ELDORIA_NSFW_POOL.multi_overlay) ? ELDORIA_NSFW_POOL.multi_overlay : [];
-    const cooldown = Array.isArray(globalRecent) ? globalRecent : [];
+    const recentActs = Array.isArray(globalRecent) ? globalRecent : [];
     const usedNames = new Set();
 
-    // 1. 非插入（3个）：从未允许插入前的收敛池 (unlocked_only !== true) 中抽 3 个不同大类
+    const tier2Profile = buildDynamicPoolProfile(recentActs, 'tier2', tier2Window, rules);
+    const tier3Profile = buildDynamicPoolProfile(recentActs, 'tier3', tier3Window, rules);
+    const multiProfile = buildDynamicPoolProfile(recentActs, 'multi', multiWindow, rules);
+
+    // 1. 非插入（3个）：从未允许插入前的收敛池 (unlocked_only !== true) 中按滑窗动态权重抽 3 个不同大类
     const restrainedPool = tier2.filter(it => !it.unlocked_only);
-    const nonPenPicks = pickWeightedDistinct(restrainedPool, nonPenCount, cooldown, usedNames);
+    const nonPenPicks = pickWeightedDistinct(restrainedPool, nonPenCount, tier2Profile, usedNames);
 
     // 2. 插入（5个）：4 个插入体位 + 1 个更放开的高阶改玩非插入（大幅加权 unlocked_only === true）
-    const penPositions = pickWeightedDistinct(tier3, penPosCount, cooldown, usedNames);
+    const penPositions = pickWeightedDistinct(tier3, penPosCount, tier3Profile, usedNames);
     const unlockedDetour = pickWeightedDistinct(
         tier2,
         penDetourCount,
-        cooldown,
+        tier2Profile,
         usedNames,
         (it) => (it.unlocked_only ? 1.8 : 1.0)
     );
@@ -2200,18 +3436,13 @@ function rollNsfwPlayHint(globalRecent, currentChapter) {
         penDisplay.push(`[改玩非插入：${det.name}]`);
     }
 
-    // 3. 如果有多人（3个）：若尚无任何允许插入对象（<284章）则只抽非插入多人，否则全量24种抽3个
+    // 3. 如果发生群交事件（3个）：若尚无任何允许插入对象（<284章）则只抽非插入多人，否则全量抽 3 个
     const anyAllowed = chap >= 284;
     const multiPool = anyAllowed ? multi : multi.filter(it => !it.require_penetrated);
-    const multiPicks = pickWeightedDistinct(multiPool, multiCount, cooldown, usedNames);
-
-    const recentText = (Array.isArray(cooldown) && cooldown.length > 0)
-        ? cooldown.join('、')
-        : '无';
+    const multiPicks = pickWeightedDistinct(multiPool, multiCount, multiProfile, usedNames);
 
     const lines = [
         '【随机玩法备用池】（当剧情需要NSFW时可选，不需要则忽略）',
-        `- 近期玩过（本次不考虑）：${recentText}`,
         `- 非插入：${nonPenPicks.map(it => `[${it.name}]`).join(' / ')}`,
         `- 插入：${penDisplay.join(' / ')}`,
         `- 如果发生群交事件：${multiPicks.map(it => `[${it.name}]`).join(' / ')}`
@@ -2527,6 +3758,9 @@ async function updateEldoriaVars(newVars) {
         }
         if (payload.nsfw_play_hint === undefined && !current.nsfw_play_hint) {
             payload.nsfw_play_hint = rollNsfwPlayHint(effGlobalRecent, effChapter);
+        }
+        if (payload.forest_danger_hint === undefined && current.forest_danger_hint === undefined) {
+            payload.forest_danger_hint = '';
         }
 
         const optChat = { type: 'chat' };
@@ -2867,7 +4101,8 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                     eldoria_explore_mode: currentMode,
                     intimacy_global_recent: globalRecent,
                     intimacy_ledger: formatIntimacyLedger(chapterNum, globalRecent),
-                    nsfw_play_hint: rollNsfwPlayHint(globalRecent, chapterNum)
+                    nsfw_play_hint: rollNsfwPlayHint(globalRecent, chapterNum),
+                    forest_danger_hint: ''
                 };
 
                 await updateEldoriaVars(fallbackVars);
@@ -2876,9 +4111,11 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 return;
             }
 
+            const dangerSnap = findLatestDangerSnapshot(getDangerSnapshotsMap(context), derived.sourceMsgIdx);
             const newVars = {
                 ...derived.result.vars,
-                nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter)
+                nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter),
+                forest_danger_hint: dangerSnap.forest_danger_hint
             };
             await updateEldoriaVars(newVars);
             updateExploreButtonUI(newVars.eldoria_explore_mode, newVars.is_free_explore);
@@ -2920,7 +4157,8 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 eldoria_explore_mode: currentMode,
                 intimacy_global_recent: globalRecent,
                 intimacy_ledger: formatIntimacyLedger(nextChapter, globalRecent),
-                nsfw_play_hint: rollNsfwPlayHint(globalRecent, nextChapter)
+                nsfw_play_hint: rollNsfwPlayHint(globalRecent, nextChapter),
+                forest_danger_hint: ''
             });
 
             updateExploreButtonUI(currentMode, nextIsFree);
@@ -2939,6 +4177,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 // --------------------------------------------------------------------
 let isChatReady = false;
 let lastProcessedFingerprint = '';
+let lastDangerProcessedFingerprint = '';
 let chatReadyTimer = null;
 
 function simpleTextHash(str) {
@@ -2987,24 +4226,42 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
 
         const currentVars = getEldoriaVars();
         const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
+        const dangerSnap = findLatestDangerSnapshot(getDangerSnapshotsMap(context), maxIdx);
+        const targetDangerHint = String(dangerSnap.forest_danger_hint || '');
+        const dangerHintChanged = String(currentVars.forest_danger_hint || '') !== targetDangerHint;
+
+        if (reason === 'regenerate' || reason === 'swipe' || reason === 'delete') {
+            lastProcessedFingerprint = '';
+            lastDangerProcessedFingerprint = '';
+        }
+
         const derived = deriveStateFromHistory(context.chat, maxIdx, currentMode);
-        if (!derived) return;
+        if (!derived) {
+            if (dangerHintChanged) {
+                await updateEldoriaVars({ forest_danger_hint: targetDangerHint });
+            }
+            return;
+        }
 
         const targetVars = {
             ...derived.result.vars,
             next_chapter_anchor: formatNextChapterAnchor(derived.result.vars),
-            nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter)
+            nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter),
+            forest_danger_hint: targetDangerHint
         };
         const changed = !isSameEldoriaState(currentVars, targetVars);
 
-        if (reason === 'regenerate' || reason === 'swipe' || reason === 'delete') {
-            lastProcessedFingerprint = '';
-        }
-
         if (!changed && silentIfUnchanged && currentVars.nsfw_play_hint) {
+            const silentPatch = {};
             // 重生成/划卡时即使章节与账本未变，也静默重洗一次玩法参考，避免划卡看到完全相同的候选
             if (reason === 'regenerate' || reason === 'swipe') {
-                await updateEldoriaVars({ nsfw_play_hint: targetVars.nsfw_play_hint });
+                silentPatch.nsfw_play_hint = targetVars.nsfw_play_hint;
+            }
+            if (dangerHintChanged) {
+                silentPatch.forest_danger_hint = targetDangerHint;
+            }
+            if (Object.keys(silentPatch).length > 0) {
+                await updateEldoriaVars(silentPatch);
             }
             updateExploreButtonUI(currentMode, targetVars.is_free_explore);
             return;
@@ -3057,16 +4314,23 @@ async function markCurrentChatAsReady() {
             : deriveGlobalRecentFromHistory(chat, chat.length - 1, chap);
         const expectedLedger = formatIntimacyLedger(chap, globalRecent);
 
+        const dangerSnap = findLatestDangerSnapshot(getDangerSnapshotsMap(context), chat.length - 1);
+        const expectedDangerHint = String(dangerSnap.forest_danger_hint || '');
+
         if (chat.length > 0) {
             const lastIdx = chat.length - 1;
             const lastMsg = chat[lastIdx];
-            if (lastMsg && !lastMsg.is_user && extractMVUFromMessage(lastMsg)) {
-                lastProcessedFingerprint = buildMessageFingerprint(lastIdx, lastMsg);
+            if (lastMsg && !lastMsg.is_user) {
+                const fp = buildMessageFingerprint(lastIdx, lastMsg);
+                lastDangerProcessedFingerprint = fp;
+                lastProcessedFingerprint = extractMVUFromMessage(lastMsg) ? fp : '';
             } else {
                 lastProcessedFingerprint = '';
+                lastDangerProcessedFingerprint = '';
             }
         } else {
             lastProcessedFingerprint = '';
+            lastDangerProcessedFingerprint = '';
         }
 
         updateExploreButtonUI(mode, isFe);
@@ -3090,11 +4354,14 @@ async function markCurrentChatAsReady() {
             !vars.free_explore_status ||
             !vars.fina_alone_status ||
             !vars.eldoria_explore_mode ||
-            !vars.nsfw_play_hint
+            !vars.nsfw_play_hint ||
+            vars.forest_danger_hint === undefined ||
+            String(vars.forest_danger_hint || '') !== expectedDangerHint
         ) {
             await updateEldoriaVars({
                 ...targetState,
-                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalRecent, chap)
+                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalRecent, chap),
+                forest_danger_hint: expectedDangerHint
             });
         }
     } catch (e) {
@@ -3111,6 +4378,7 @@ bindSTEvent('CHAT_LOADED', 'chat_loaded', () => {
 bindSTEvent('CHAT_CHANGED', 'chat_id_changed', () => {
     isChatReady = false;
     lastProcessedFingerprint = '';
+    lastDangerProcessedFingerprint = '';
     scheduleMarkChatReady(400);
     setTimeout(() => updateExploreButtonUI(), 500);
 });
@@ -3142,7 +4410,9 @@ bindSTEvent('MESSAGE_DELETED', 'message_deleted', async () => {
     }
     const context = getSTContext();
     if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
-    await syncStateToFloor(context.chat.length - 1, 'delete', true);
+    const lastIdx = context.chat.length - 1;
+    pruneDangerSnapshotsAbove(context, lastIdx);
+    await syncStateToFloor(lastIdx, 'delete', true);
 });
 
 bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
@@ -3156,10 +4426,13 @@ bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
     if (parsedMesId !== lastIdx) return;
 
     const lastMsg = context.chat[lastIdx];
-    if (lastMsg && !lastMsg.is_user && extractMVUFromMessage(lastMsg)) {
-        lastProcessedFingerprint = buildMessageFingerprint(lastIdx, lastMsg);
+    if (lastMsg && !lastMsg.is_user) {
+        const fp = buildMessageFingerprint(lastIdx, lastMsg);
+        lastDangerProcessedFingerprint = fp;
+        lastProcessedFingerprint = extractMVUFromMessage(lastMsg) ? fp : '';
     } else {
         lastProcessedFingerprint = '';
+        lastDangerProcessedFingerprint = '';
     }
     await syncStateToFloor(lastIdx, 'swipe_switch', true);
 });
@@ -3168,7 +4441,7 @@ bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
 // --------------------------------------------------------------------
 // 4. 消息生成监听（CHARACTER_MESSAGE_RENDERED + MESSAGE_RECEIVED/GENERATION_ENDED/MESSAGE_EDITED 兜底）
 // --------------------------------------------------------------------
-async function onEldoriaMessageRendered(messageId, forceReady = false) {
+async function onEldoriaMessageRendered(messageId, forceReady = false, reuseExistingDanger = false) {
     let prevFingerprint = lastProcessedFingerprint;
     try {
         if (forceReady) {
@@ -3203,20 +4476,34 @@ async function onEldoriaMessageRendered(messageId, forceReady = false) {
             return;
         }
 
+        const vars = getEldoriaVars();
+        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
+        const prevDerived = deriveStateFromHistory(chat, msgIdx - 1, currentMode);
+        const baseVars = prevDerived ? prevDerived.result.vars : vars;
+
         const aiData = extractMVUFromMessage(lastMsg);
         if (!aiData) {
             console.warn('[Eldoria-MVU] 本楼未检测到有效 json:mvu 块，状态保持不变');
+            // 即使偶发漏写 json:mvu，仍幂等推进一次静默危险状态机，防止上一轮 forest_danger_hint 卡死不清空
+            if (currentFingerprint !== lastDangerProcessedFingerprint) {
+                const snapshots = getDangerSnapshotsMap(context);
+                const existingFloorSnap = (snapshots && snapshots[String(msgIdx)]) ? cloneDangerSnapshot(snapshots[String(msgIdx)]) : null;
+                const nextSnap = existingFloorSnap || stepForestDangerState(
+                    findLatestDangerSnapshot(snapshots, msgIdx - 1),
+                    {
+                        chapter: parseInt(baseVars.chapter, 10) || 1,
+                        inAfterglow: toBool(baseVars.in_afterglow)
+                    }
+                );
+                saveDangerSnapshot(context, msgIdx, nextSnap);
+                lastDangerProcessedFingerprint = currentFingerprint;
+                await updateEldoriaVars({ forest_danger_hint: nextSnap.forest_danger_hint });
+            }
             return;
         }
 
         prevFingerprint = lastProcessedFingerprint;
         lastProcessedFingerprint = currentFingerprint;
-
-        const vars = getEldoriaVars();
-        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
-
-        const prevDerived = deriveStateFromHistory(chat, msgIdx - 1, currentMode);
-        const baseVars = prevDerived ? prevDerived.result.vars : vars;
 
         const outcome = computePostFloorState(aiData, {
             fallbackChapter: parseInt(baseVars.chapter, 10) || 1,
@@ -3225,11 +4512,27 @@ async function onEldoriaMessageRendered(messageId, forceReady = false) {
             fallbackFinaAlone: toBool(baseVars.is_fina_alone)
         });
 
+        const snapshots = getDangerSnapshotsMap(context);
+        let dangerSnap;
+        if ((reuseExistingDanger || currentFingerprint === lastDangerProcessedFingerprint) && snapshots && snapshots[String(msgIdx)]) {
+            dangerSnap = cloneDangerSnapshot(snapshots[String(msgIdx)]);
+            lastDangerProcessedFingerprint = currentFingerprint;
+        } else {
+            const prevDangerSnap = findLatestDangerSnapshot(snapshots, msgIdx - 1);
+            dangerSnap = stepForestDangerState(prevDangerSnap, {
+                chapter: outcome.vars.chapter,
+                inAfterglow: outcome.vars.in_afterglow
+            });
+            saveDangerSnapshot(context, msgIdx, dangerSnap);
+            lastDangerProcessedFingerprint = currentFingerprint;
+        }
+
         const globalRecent = deriveGlobalRecentFromHistory(chat, msgIdx, outcome.vars.chapter);
         outcome.vars.next_chapter_anchor = formatNextChapterAnchor(outcome.vars);
         outcome.vars.intimacy_global_recent = globalRecent;
         outcome.vars.intimacy_ledger = formatIntimacyLedger(outcome.vars.chapter, globalRecent);
         outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalRecent, outcome.vars.chapter);
+        outcome.vars.forest_danger_hint = dangerSnap.forest_danger_hint;
 
         await updateEldoriaVars(outcome.vars);
         updateExploreButtonUI(outcome.vars.eldoria_explore_mode, outcome.vars.is_free_explore);
@@ -3273,21 +4576,36 @@ bindSTEvent('MESSAGE_EDITED', 'message_edited', (messageId) => {
         : (typeof messageId === 'string' && /^\d+$/.test(messageId) ? parseInt(messageId, 10) : lastIdx);
     if (parsedId !== lastIdx) return;
     lastProcessedFingerprint = '';
-    onEldoriaMessageRendered(lastIdx, true);
+    onEldoriaMessageRendered(lastIdx, true, true);
 });
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         ELDORIA_NSFW_POOL,
+        ELDORIA_DANGER_POOL,
         ELDORIA_PARTNER_ORDER,
         safeParseMVU,
         extractMVUFromMessage,
         formatNextChapterAnchor,
         buildMessageFingerprint,
+        cleanIntimacyAct,
         normalizeIntimacyActs,
+        classifyIntimacyAct,
+        buildDynamicPoolProfile,
         deriveGlobalRecentFromHistory,
         formatIntimacyLedger,
         rollNsfwPlayHint,
+        createEmptyDangerSnapshot,
+        cloneDangerSnapshot,
+        computeQuadraticDangerProb,
+        enumerateNoAdjacentPerms,
+        buildMinorCategoryQueue,
+        buildMajorGroupQueue,
+        drawWithoutReplacement,
+        stepForestDangerState,
+        findLatestDangerSnapshot,
+        saveDangerSnapshot,
+        pruneDangerSnapshotsAbove,
         computePostFloorState,
         deriveStateFromHistory
     };

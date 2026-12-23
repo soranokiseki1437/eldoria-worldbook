@@ -5,13 +5,16 @@ scripts/sync_to_sillytavern.py — 安全无损热同步 Eldoria 世界书到 Si
 
 核心保护机制：
 1. 同步前自动备份酒馆目标世界书至 SillyTavern/data/default-user/backups/；
-2. 仅原地更新 uid 0..N-1（与 output/Eldoria_V10.31.0.json 严格一一对应的基础世界书条目）的
-   核心内容与触发字段，保留 SillyTavern 扩展字段；
-3. 100% 原封不动保护 uid >= N 的 TavernDB-ACU 记忆数据库与用户自定义条目（同步后逐条校验零改动）。
+2. 优先按条目标题 `comment` 精确匹配酒馆中的非 ACU 基础条目并原地更新核心字段，
+   完整保留其原有 `uid` 与 SillyTavern 扩展字段；
+3. 当本地世界书新增基础条目（如新增怪物/地点）时，自动从 `max_uid + 1` 分配新 `uid`
+   追加写入，绝不侵占已有 `TavernDB-ACU` 记忆条目的 `uid`；
+4. 100% 原封不动保护所有 `TavernDB-ACU` 记忆条目与用户自定义条目（写前/写后逐条校验零改动）。
 """
 
 import os
 import sys
+import copy
 import json
 import shutil
 from datetime import datetime
@@ -29,6 +32,10 @@ SYNC_FIELDS = [
 ]
 
 
+def is_acu_entry(entry: dict) -> bool:
+    return str(entry.get("comment", "")).startswith("TavernDB-ACU")
+
+
 def sync():
     if not os.path.exists(SRC_JSON):
         print(f"❌ 找不到构建产物: {SRC_JSON}")
@@ -44,16 +51,43 @@ def sync():
 
     src_entries = src["entries"]
     dst_entries = dst["entries"]
-    base_count = len(src_entries)
 
-    # 安全校验：确保 dst 中 0..base_count-1 全为非 ACU 条目，且 >= base_count 为保留区
-    for uid_str in src_entries:
-        if uid_str not in dst_entries:
-            print(f"❌ 酒馆世界书缺少 uid={uid_str}，中止同步以防错位！")
+    # 校验 src 标题唯一性
+    src_by_comment = {}
+    for uid_str, entry in src_entries.items():
+        comment = str(entry.get("comment", "")).strip()
+        if not comment:
+            print(f"❌ 本地基础条目 uid={uid_str} 缺少 comment，中止同步！")
             sys.exit(1)
-        if str(dst_entries[uid_str].get("comment", "")).startswith("TavernDB-ACU"):
-            print(f"❌ 检测到 uid={uid_str} 为 ACU 记忆条目，中止同步以防覆盖！")
+        if comment in src_by_comment:
+            print(f"❌ 本地基础条目存在重复标题 '{comment}'，中止同步！")
             sys.exit(1)
+        src_by_comment[comment] = (uid_str, entry)
+
+    # 扫描 dst：区分 ACU/保护条目 与 非 ACU 既有条目
+    dst_non_acu_by_comment = {}
+    acu_keys = []
+    template_entry = None
+    max_uid = -1
+
+    for uid_str, entry in dst_entries.items():
+        try:
+            uid_int = int(uid_str)
+            if uid_int > max_uid:
+                max_uid = uid_int
+        except ValueError:
+            pass
+
+        if is_acu_entry(entry):
+            acu_keys.append(uid_str)
+            continue
+
+        if template_entry is None:
+            template_entry = copy.deepcopy(entry)
+
+        comment = str(entry.get("comment", "")).strip()
+        if comment and comment not in dst_non_acu_by_comment:
+            dst_non_acu_by_comment[comment] = uid_str
 
     # 备份酒馆原文件
     os.makedirs(ST_BACKUPS_DIR, exist_ok=True)
@@ -61,26 +95,53 @@ def sync():
     bak_path = os.path.join(ST_BACKUPS_DIR, f"Eldoria_V10.31.0_before_sync_{ts}.json")
     shutil.copy2(DST_JSON, bak_path)
 
-    # 记录保留区快照用于写后校验
-    preserved_keys = [k for k in dst_entries if k not in src_entries]
-    preserved_snapshot = {k: json.dumps(dst_entries[k], sort_keys=True, ensure_ascii=False) for k in preserved_keys}
+    # 记录所有 ACU 条目与非本地自定义条目快照用于写后校验
+    matched_dst_uids = set()
+    for comment in src_by_comment:
+        if comment in dst_non_acu_by_comment:
+            matched_dst_uids.add(dst_non_acu_by_comment[comment])
 
-    updated_entries = 0
-    comment_changes = []
+    preserved_keys = [k for k in dst_entries if k not in matched_dst_uids]
+    for k in acu_keys:
+        if k not in preserved_keys:
+            print(f"❌ 保护校验异常：ACU 条目 uid={k} 不在保留区，中止同步！")
+            sys.exit(1)
+
+    preserved_snapshot = {
+        k: json.dumps(dst_entries[k], sort_keys=True, ensure_ascii=False)
+        for k in preserved_keys
+    }
+
+    updated_entries = []
+    added_entries = []
+
     for uid_str, s_entry in src_entries.items():
-        d_entry = dst_entries[uid_str]
-        changed = False
-        old_comment = d_entry.get("comment")
-        for field in SYNC_FIELDS:
-            if field in s_entry and d_entry.get(field) != s_entry[field]:
-                d_entry[field] = s_entry[field]
-                changed = True
-        if changed:
-            updated_entries += 1
-            if old_comment != d_entry.get("comment"):
-                comment_changes.append((uid_str, old_comment, d_entry.get("comment")))
+        comment = str(s_entry.get("comment", "")).strip()
+        if comment in dst_non_acu_by_comment:
+            dst_uid = dst_non_acu_by_comment[comment]
+            d_entry = dst_entries[dst_uid]
+            if is_acu_entry(d_entry):
+                print(f"❌ 严禁修改 ACU 条目 uid={dst_uid}，中止同步！")
+                sys.exit(1)
+            changed = False
+            for field in SYNC_FIELDS:
+                if field in s_entry and d_entry.get(field) != s_entry[field]:
+                    d_entry[field] = copy.deepcopy(s_entry[field])
+                    changed = True
+            if changed:
+                updated_entries.append((dst_uid, comment))
+        else:
+            max_uid += 1
+            new_uid_str = str(max_uid)
+            new_entry = copy.deepcopy(template_entry) if template_entry else {}
+            for field, val in s_entry.items():
+                new_entry[field] = copy.deepcopy(val)
+            new_entry["uid"] = max_uid
+            new_entry.setdefault("disable", False)
+            dst_entries[new_uid_str] = new_entry
+            added_entries.append((new_uid_str, comment))
 
-    # 二次校验保留区 100% 未动
+    # 二次校验：所有 ACU 记忆及未匹配保留条目 100% 零改动
     for k in preserved_keys:
         if json.dumps(dst_entries[k], sort_keys=True, ensure_ascii=False) != preserved_snapshot[k]:
             print(f"❌ 保留区 uid={k} 校验失败，放弃写入！")
@@ -90,15 +151,19 @@ def sync():
         json.dump(dst, f, ensure_ascii=False, indent=4)
 
     print("=" * 60)
-    print(" ✅ SillyTavern 世界书无损热同步完成")
+    print(" ✅ SillyTavern 世界书无损热同步完成（按标题安全匹配模式）")
     print(f"    目标文件: {DST_JSON}")
     print(f"    自动备份: {bak_path}")
-    print(f"    基础条目(uid 0..{base_count-1}): 共 {base_count} 条，本次更新 {updated_entries} 条")
-    print(f"    保留条目(ACU记忆等): {len(preserved_keys)} 条（100% 零改动保护）")
-    if comment_changes:
-        print(f"    标题同步变更 ({len(comment_changes)} 条):")
-        for u, oc, nc in comment_changes:
-            print(f"      uid={u}: {oc} -> {nc}")
+    print(f"    本地基础条目: 共 {len(src_entries)} 条")
+    print(f"    原地更新既有条目: {len(updated_entries)} 条")
+    for u, c in updated_entries[:15]:
+        print(f"      - [更新] uid={u}: {c}")
+    if len(updated_entries) > 15:
+        print(f"      ... 其余 {len(updated_entries) - 15} 条省略")
+    print(f"    末尾追加新增条目: {len(added_entries)} 条")
+    for u, c in added_entries:
+        print(f"      - [新增] uid={u}: {c}")
+    print(f"    保留条目（含 {len(acu_keys)} 条 ACU 记忆）: 共 {len(preserved_keys)} 条（100% 零改动保护）")
     print("=" * 60)
 
 

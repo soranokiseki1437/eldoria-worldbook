@@ -15,4 +15,5 @@ ID: CH00
 下一章：{{getvar::next_chapter_anchor}}
 {{getvar::intimacy_ledger}}
 {{getvar::nsfw_play_hint}}
+{{getvar::forest_danger_hint}}
 </chapter_anchor>
