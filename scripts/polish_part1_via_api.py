@@ -328,8 +328,12 @@ def validate_candidate(orig_text, cand_text, orig_filepath, max_pronouns=-1):
     if len(orig_text) > 500 and len(cand_text) < len(orig_text) * 0.30:
         errors.append(f"候选字数({len(cand_text)})低于原文({len(orig_text)})的 30%，疑似漏写或截断")
 
+    quote_strip_re = re.compile(r'[\u201c\u300c"][^\u201d\u300d"\n]*[\u201d\u300d"]')
+    p_orig = len(re.findall(r"[他她]", quote_strip_re.sub("", orig_text)))
+    p_cand = len(re.findall(r"[他她]", quote_strip_re.sub("", cand_text)))
+    pronoun_comp = max(0, p_orig - p_cand) * 3 if max_pronouns >= 0 else 0
     zyy_len = get_zhanyouyu_payload_len(orig_text)
-    max_allowed = int((len(orig_text) + zyy_len) * 1.02) + 15
+    max_allowed = int((len(orig_text) + zyy_len) * 1.02) + 15 + pronoun_comp
     if len(cand_text) > max_allowed:
         errors.append(
             f"检测到扩写膨胀：候选字数({len(cand_text)})超过上限({max_allowed}，原文={len(orig_text)}，原占有欲={zyy_len})！请删去脑补的新台词和多余描写，严格保持紧凑白话大纲骨架。"
@@ -381,9 +385,6 @@ def validate_candidate(orig_text, cand_text, orig_filepath, max_pronouns=-1):
         errors.append("缺少末尾 `核心:` 字段或为空")
 
     # 6.5 旁白代词回潮硬校验 + 严禁私自照搬设定卡罩杯字母
-    quote_strip_re = re.compile(r'[\u201c\u300c"][^\u201d\u300d"\n]*[\u201d\u300d"]')
-    p_orig = len(re.findall(r"[他她]", quote_strip_re.sub("", orig_text)))
-    p_cand = len(re.findall(r"[他她]", quote_strip_re.sub("", cand_text)))
     if max_pronouns >= 0:
         if p_cand > max_pronouns:
             errors.append(
@@ -933,14 +934,26 @@ def review_batch_files(client, fps, auto_fix=True, dry_run=False, light_model=No
 
 def collect_targets(args, skip_set=None):
     skip_set = skip_set or set()
-    if args.files:
+    if args.files or args.files_from:
+        raw_list = list(args.files or [])
+        if args.files_from:
+            with open(args.files_from, "r", encoding="utf-8") as ff:
+                for line in ff:
+                    s = line.strip()
+                    if s and not s.startswith("#"):
+                        raw_list.append(s)
         out = []
-        for f in args.files:
+        for f in raw_list:
             p = f if os.path.isabs(f) else os.path.join(PROJECT_DIR, f)
             if os.path.exists(p):
+                rel = os.path.relpath(p, PROJECT_DIR)
+                if args.files_from and rel in skip_set:
+                    continue
                 out.append(p)
             else:
                 print(f"⚠️ 文件不存在已跳过: {f}")
+        if args.limit and args.limit > 0:
+            out = out[: args.limit]
         return out
 
     stages = args.stages or []
@@ -974,6 +987,7 @@ def main():
     parser.add_argument("--mode", choices=["polish", "review", "both"], default="both", help="polish=精修 | review=独立挑刺+返工 | both=先精修再挑刺")
     parser.add_argument("--stages", nargs="+", help="按阶段目录筛选，例如 6：放纵 5：享受和掌控")
     parser.add_argument("--files", nargs="+", help="指定具体文件路径（相对项目根或绝对路径）")
+    parser.add_argument("--files-from", type=str, default=None, help="从文本文件逐行读取待处理路径（支持断点跳过）")
     parser.add_argument("--only-hits", action="store_true", help="仅处理 scan_part1_diseases.py 命中的文件")
     parser.add_argument("--limit", type=int, default=0, help="最多处理前 N 篇（0=不限）")
     parser.add_argument("--batch-size", type=int, choices=[1, 2, 3], default=1, help="精修单次 API 调用处理篇数（1=单篇，2~3=智能合批提速）")
