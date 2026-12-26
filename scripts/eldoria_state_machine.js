@@ -3382,23 +3382,6 @@ function buildDynamicPoolProfile(allActs, poolName, rulesOrLegacyWindow = {}, ma
 }
 
 /**
- * 渲染全历史玩法覆盖率摘要（仅用于玩家手动点击「状态查询」，绝不注入 Prompt）
- */
-function formatNsfwCoverageSummary(globalHistory) {
-    const rules = ELDORIA_NSFW_POOL.shuffle_rules || {};
-    const tier2 = Array.isArray(ELDORIA_NSFW_POOL.tier2_non_penetrative) ? ELDORIA_NSFW_POOL.tier2_non_penetrative : [];
-    const tier3 = Array.isArray(ELDORIA_NSFW_POOL.tier3_penetrative) ? ELDORIA_NSFW_POOL.tier3_penetrative : [];
-    const multi = Array.isArray(ELDORIA_NSFW_POOL.multi_overlay) ? ELDORIA_NSFW_POOL.multi_overlay : [];
-    const acts = Array.isArray(globalHistory) ? globalHistory : [];
-
-    const p2 = buildDynamicPoolProfile(acts, 'tier2', rules);
-    const p3 = buildDynamicPoolProfile(acts, 'tier3', rules);
-    const pm = buildDynamicPoolProfile(acts, 'multi', rules);
-
-    return `【全历史玩法覆盖】（静默调权）：非插入 ${p2.uniqueItemCount}/${tier2.length}（累计${p2.totalHits}次） ｜ 插入 ${p3.uniqueItemCount}/${tier3.length}（累计${p3.totalHits}次） ｜ 群交 ${pm.uniqueItemCount}/${multi.length}（累计${pm.totalHits}次）`;
-}
-
-/**
  * 纯机械渲染 菲娜允许/不允许插入名单（极简无多余解释）
  */
 function formatIntimacyLedger(currentChapter) {
@@ -3754,13 +3737,13 @@ function deriveStateFromHistory(chat, maxIdx, exploreMode = 'auto') {
                 exploreMode: normalizeExploreMode(exploreMode),
                 fallbackFinaAlone: false
             });
-            const globalRecent = deriveGlobalRecentFromHistory(chat, i, result.vars.chapter);
-            result.vars.intimacy_global_recent = globalRecent;
-            result.vars.intimacy_ledger = formatIntimacyLedger(result.vars.chapter, globalRecent);
+            const globalHistory = deriveGlobalRecentFromHistory(chat, i, result.vars.chapter);
+            result.vars.intimacy_ledger = formatIntimacyLedger(result.vars.chapter);
             return {
                 sourceMsgIdx: i,
                 aiData: parsed,
-                result: result
+                result: result,
+                globalHistory: globalHistory
             };
         }
     }
@@ -3823,8 +3806,7 @@ function isSameEldoriaState(a, b) {
         toBool(a.in_afterglow) === toBool(b.in_afterglow) &&
         normalizeExploreMode(a.eldoria_explore_mode) === normalizeExploreMode(b.eldoria_explore_mode) &&
         String(a.next_chapter_anchor || '') === String(b.next_chapter_anchor || '') &&
-        String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '') &&
-        JSON.stringify(a.intimacy_global_recent || []) === JSON.stringify(b.intimacy_global_recent || [])
+        String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '')
     );
 }
 
@@ -3852,23 +3834,19 @@ async function updateEldoriaVars(newVars) {
         }
 
         const merged = { ...current, ...payload };
+        delete payload.intimacy_global_recent;
         payload.in_afterglow = computeIsAfterglow(merged.is_sandbox_chapter, merged.step, merged.max_step);
         payload.next_chapter_anchor = formatNextChapterAnchor(merged);
 
         const effChapter = parseInt(merged.chapter, 10) || 1;
-        const effGlobalRecent = Array.isArray(payload.intimacy_global_recent)
-            ? payload.intimacy_global_recent
-            : (Array.isArray(current.intimacy_global_recent)
-                ? current.intimacy_global_recent
-                : deriveGlobalRecentFromHistory([], -1, effChapter));
-        if (payload.intimacy_global_recent === undefined && !Array.isArray(current.intimacy_global_recent)) {
-            payload.intimacy_global_recent = effGlobalRecent;
-        }
         if (payload.intimacy_ledger === undefined) {
-            payload.intimacy_ledger = formatIntimacyLedger(effChapter, effGlobalRecent);
+            payload.intimacy_ledger = formatIntimacyLedger(effChapter);
         }
+        const context = getSTContext();
         if (payload.nsfw_play_hint === undefined && !current.nsfw_play_hint) {
-            payload.nsfw_play_hint = rollNsfwPlayHint(effGlobalRecent, effChapter);
+            const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+            const effGlobalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1, effChapter);
+            payload.nsfw_play_hint = rollNsfwPlayHint(effGlobalHistory, effChapter);
         }
         if (payload.forest_danger_hint === undefined && current.forest_danger_hint === undefined) {
             payload.forest_danger_hint = '';
@@ -3877,14 +3855,25 @@ async function updateEldoriaVars(newVars) {
         const optChat = { type: 'chat' };
         let updated = false;
 
-        const context = getSTContext();
         try {
             if (context && context.chatMetadata) {
-                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...payload };
+                const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
+                delete nextMetaVars.intimacy_global_recent;
+                context.chatMetadata.variables = nextMetaVars;
                 updated = true;
             }
         } catch (e) {
             console.warn('[Eldoria] 同步写入内存 chatMetadata 异常:', e);
+        }
+
+        if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.deleteVariable === 'function') {
+            try {
+                await TavernHelper.deleteVariable('intimacy_global_recent', optChat);
+            } catch (_) {}
+        } else if (typeof deleteVariable === 'function') {
+            try {
+                await deleteVariable('intimacy_global_recent', optChat);
+            } catch (_) {}
         }
 
         if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
@@ -3912,7 +3901,9 @@ async function updateEldoriaVars(newVars) {
 
         try {
             if (context && context.chatMetadata) {
-                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...payload };
+                const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
+                delete nextMetaVars.intimacy_global_recent;
+                context.chatMetadata.variables = nextMetaVars;
                 if (typeof context.saveMetadata === 'function') {
                     await context.saveMetadata();
                 }
@@ -4161,9 +4152,14 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const meta = getModeDisplayMeta(mode, isFree);
             const sb = toBool(vars.is_sandbox_chapter) ? '🗺️ 固有沙盒漫游' : '常规章节';
             const nextAnchor = formatNextChapterAnchor({ chapter: c });
-            const ledgerHtml = String(vars.intimacy_ledger || formatIntimacyLedger(c, vars.intimacy_global_recent)).replace(/\n/g, '<br/>');
-            const coverageHtml = formatNsfwCoverageSummary(vars.intimacy_global_recent);
-            const hintHtml = String(vars.nsfw_play_hint || rollNsfwPlayHint(vars.intimacy_global_recent, c)).replace(/\n/g, '<br/>');
+            const ledgerHtml = String(vars.intimacy_ledger || formatIntimacyLedger(c)).replace(/\n/g, '<br/>');
+            let rawHint = vars.nsfw_play_hint;
+            if (!rawHint) {
+                const context = getSTContext();
+                const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+                rawHint = rollNsfwPlayHint(deriveGlobalRecentFromHistory(chat, chat.length - 1, c), c);
+            }
+            const hintHtml = String(rawHint).replace(/\n/g, '<br/>');
 
             notifyEldoria(
                 'info',
@@ -4171,7 +4167,6 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 `【探索阀门】：${meta.statusText} ｜ ${sb} ｜ 下一章：${nextAnchor}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${ledgerHtml}<br/>` +
-                `${coverageHtml}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${hintHtml}`,
                 'Eldoria 实时状态卡'
@@ -4202,7 +4197,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                     return;
                 }
 
-                const globalRecent = deriveGlobalRecentFromHistory([], -1, chapterNum);
+                const globalHistory = deriveGlobalRecentFromHistory([], -1, chapterNum);
                 const fallbackVars = {
                     chapter: chapterNum,
                     step: 0,
@@ -4212,9 +4207,8 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                     is_fina_alone: false,
                     in_afterglow: false,
                     eldoria_explore_mode: currentMode,
-                    intimacy_global_recent: globalRecent,
-                    intimacy_ledger: formatIntimacyLedger(chapterNum, globalRecent),
-                    nsfw_play_hint: rollNsfwPlayHint(globalRecent, chapterNum),
+                    intimacy_ledger: formatIntimacyLedger(chapterNum),
+                    nsfw_play_hint: rollNsfwPlayHint(globalHistory, chapterNum),
                     forest_danger_hint: ''
                 };
 
@@ -4227,7 +4221,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const dangerSnap = findLatestDangerSnapshot(getDangerSnapshotsMap(context), derived.sourceMsgIdx);
             const newVars = {
                 ...derived.result.vars,
-                nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter),
+                nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory, derived.result.vars.chapter),
                 forest_danger_hint: dangerSnap.forest_danger_hint
             };
             await updateEldoriaVars(newVars);
@@ -4236,7 +4230,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 
             notifyEldoria(
                 'success',
-                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量与全历史玩法账本！<br/>` +
+                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量！<br/>` +
                 `【当前章节】：第 ${newVars.chapter} 章 ｜ 进度：${newVars.step} / ${newVars.max_step} 条<br/>` +
                 `【探索阀门】：${meta.statusText}`,
                 'Eldoria 状态机'
@@ -4257,7 +4251,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const nextIsFree = currentMode === 'lock_free';
             const context = getSTContext();
             const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
-            const globalRecent = deriveGlobalRecentFromHistory(chat, chat.length - 1, nextChapter);
+            const globalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1, nextChapter);
 
             await updateEldoriaVars({
                 chapter: nextChapter,
@@ -4268,9 +4262,8 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 is_fina_alone: false,
                 in_afterglow: false,
                 eldoria_explore_mode: currentMode,
-                intimacy_global_recent: globalRecent,
-                intimacy_ledger: formatIntimacyLedger(nextChapter, globalRecent),
-                nsfw_play_hint: rollNsfwPlayHint(globalRecent, nextChapter),
+                intimacy_ledger: formatIntimacyLedger(nextChapter),
+                nsfw_play_hint: rollNsfwPlayHint(globalHistory, nextChapter),
                 forest_danger_hint: ''
             });
 
@@ -4359,15 +4352,15 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
         const targetVars = {
             ...derived.result.vars,
             next_chapter_anchor: formatNextChapterAnchor(derived.result.vars),
-            nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent, derived.result.vars.chapter),
+            nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory, derived.result.vars.chapter),
             forest_danger_hint: targetDangerHint
         };
         const changed = !isSameEldoriaState(currentVars, targetVars);
 
         if (!changed && silentIfUnchanged && currentVars.nsfw_play_hint) {
             const silentPatch = {};
-            // 重生成/划卡时即使章节与账本未变，也静默重洗一次玩法参考，避免划卡看到完全相同的候选
-            if (reason === 'regenerate' || reason === 'swipe') {
+            // 重生成/划卡/切卡/删楼时即使章节未变，也静默按最新全历史重洗玩法参考
+            if (reason === 'regenerate' || reason === 'swipe' || reason === 'swipe_switch' || reason === 'delete') {
                 silentPatch.nsfw_play_hint = targetVars.nsfw_play_hint;
             }
             if (dangerHintChanged) {
@@ -4422,10 +4415,10 @@ async function markCurrentChatAsReady() {
         const isFa = derived ? toBool(derived.result.vars.is_fina_alone) : toBool(vars.is_fina_alone);
         const expectedAfterglow = computeIsAfterglow(isSandbox, step, maxStep);
         const expectedNextAnchor = formatNextChapterAnchor({ chapter: chap });
-        const globalRecent = derived
-            ? derived.result.vars.intimacy_global_recent
+        const globalHistory = derived
+            ? derived.globalHistory
             : deriveGlobalRecentFromHistory(chat, chat.length - 1, chap);
-        const expectedLedger = formatIntimacyLedger(chap, globalRecent);
+        const expectedLedger = formatIntimacyLedger(chap);
 
         const dangerSnap = findLatestDangerSnapshot(getDangerSnapshotsMap(context), chat.length - 1);
         const expectedDangerHint = String(dangerSnap.forest_danger_hint || '');
@@ -4458,7 +4451,6 @@ async function markCurrentChatAsReady() {
             in_afterglow: expectedAfterglow,
             eldoria_explore_mode: mode,
             next_chapter_anchor: expectedNextAnchor,
-            intimacy_global_recent: globalRecent,
             intimacy_ledger: expectedLedger
         };
 
@@ -4468,12 +4460,13 @@ async function markCurrentChatAsReady() {
             !vars.fina_alone_status ||
             !vars.eldoria_explore_mode ||
             !vars.nsfw_play_hint ||
+            vars.intimacy_global_recent !== undefined ||
             vars.forest_danger_hint === undefined ||
             String(vars.forest_danger_hint || '') !== expectedDangerHint
         ) {
             await updateEldoriaVars({
                 ...targetState,
-                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalRecent, chap),
+                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalHistory, chap),
                 forest_danger_hint: expectedDangerHint
             });
         }
@@ -4640,11 +4633,10 @@ async function onEldoriaMessageRendered(messageId, forceReady = false, reuseExis
             lastDangerProcessedFingerprint = currentFingerprint;
         }
 
-        const globalRecent = deriveGlobalRecentFromHistory(chat, msgIdx, outcome.vars.chapter);
+        const globalHistory = deriveGlobalRecentFromHistory(chat, msgIdx, outcome.vars.chapter);
         outcome.vars.next_chapter_anchor = formatNextChapterAnchor(outcome.vars);
-        outcome.vars.intimacy_global_recent = globalRecent;
-        outcome.vars.intimacy_ledger = formatIntimacyLedger(outcome.vars.chapter, globalRecent);
-        outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalRecent, outcome.vars.chapter);
+        outcome.vars.intimacy_ledger = formatIntimacyLedger(outcome.vars.chapter);
+        outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalHistory, outcome.vars.chapter);
         outcome.vars.forest_danger_hint = dangerSnap.forest_danger_hint;
 
         await updateEldoriaVars(outcome.vars);
@@ -4708,7 +4700,6 @@ if (typeof module !== 'undefined' && module.exports) {
         pickWeightedDistinct,
         deriveGlobalRecentFromHistory,
         formatIntimacyLedger,
-        formatNsfwCoverageSummary,
         rollNsfwPlayHint,
         createEmptyDangerSnapshot,
         cloneDangerSnapshot,
