@@ -13,6 +13,7 @@ scripts/sync_to_sillytavern.py — 安全无损热同步 Eldoria 世界书到 Si
 """
 
 import os
+import re
 import sys
 import copy
 import json
@@ -64,8 +65,9 @@ def sync():
             sys.exit(1)
         src_by_comment[comment] = (uid_str, entry)
 
-    # 扫描 dst：区分 ACU/保护条目 与 非 ACU 既有条目
+    # 扫描 dst：区分 ACU/保护条目 与 非 ACU 既有条目（同时支持章节号前缀兜底匹配改名章节）
     dst_non_acu_by_comment = {}
+    dst_non_acu_by_ch_num = {}
     acu_keys = []
     template_entry = None
     max_uid = -1
@@ -88,6 +90,9 @@ def sync():
         comment = str(entry.get("comment", "")).strip()
         if comment and comment not in dst_non_acu_by_comment:
             dst_non_acu_by_comment[comment] = uid_str
+        m_ch = re.match(r'^第(\d+)章\s', comment)
+        if m_ch and m_ch.group(1) not in dst_non_acu_by_ch_num:
+            dst_non_acu_by_ch_num[m_ch.group(1)] = uid_str
 
     # 备份酒馆原文件
     os.makedirs(ST_BACKUPS_DIR, exist_ok=True)
@@ -97,9 +102,18 @@ def sync():
 
     # 记录所有 ACU 条目与非本地自定义条目快照用于写后校验
     matched_dst_uids = set()
+    src_to_dst_uid = {}
     for comment in src_by_comment:
         if comment in dst_non_acu_by_comment:
-            matched_dst_uids.add(dst_non_acu_by_comment[comment])
+            du = dst_non_acu_by_comment[comment]
+            matched_dst_uids.add(du)
+            src_to_dst_uid[comment] = du
+        else:
+            m_ch = re.match(r'^第(\d+)章\s', comment)
+            if m_ch and m_ch.group(1) in dst_non_acu_by_ch_num:
+                du = dst_non_acu_by_ch_num[m_ch.group(1)]
+                matched_dst_uids.add(du)
+                src_to_dst_uid[comment] = du
 
     preserved_keys = [k for k in dst_entries if k not in matched_dst_uids]
     for k in acu_keys:
@@ -117,8 +131,8 @@ def sync():
 
     for uid_str, s_entry in src_entries.items():
         comment = str(s_entry.get("comment", "")).strip()
-        if comment in dst_non_acu_by_comment:
-            dst_uid = dst_non_acu_by_comment[comment]
+        if comment in src_to_dst_uid:
+            dst_uid = src_to_dst_uid[comment]
             d_entry = dst_entries[dst_uid]
             if is_acu_entry(d_entry):
                 print(f"❌ 严禁修改 ACU 条目 uid={dst_uid}，中止同步！")

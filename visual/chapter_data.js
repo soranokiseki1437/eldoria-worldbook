@@ -1,4 +1,4 @@
-// 自动生成于: 2026-12-26T11:20:55.275913
+// 自动生成于: 2026-12-26T11:25:24.219999
 // 数据源: docs/story/*.TXT
 // 生成器: scripts/generate_chapter_browser.py
 
@@ -1773,7 +1773,7 @@ const EVENTS = [
   },
   {
     "id": "222",
-    "title": "酒后的失态——第二次被劈飞",
+    "title": "酒后的失态——实打实的一拳",
     "route": "shared",
     "chapter": "渐进接触",
     "summary": "",
@@ -4501,7 +4501,7 @@ const EVENTS = [
   },
   {
     "id": "563",
-    "title": "告解室的隔板——圣殿阴影下的旧室抚慰",
+    "title": "偏厅的木隔窗——石殿阴影下的旧室抚慰",
     "route": "shared",
     "chapter": "享受和掌控",
     "summary": "",
@@ -5349,7 +5349,7 @@ const EVENTS = [
   },
   {
     "id": "669",
-    "title": "艾玛的温暖——白兔的包裹",
+    "title": "艾玛的温暖——胸口的温度",
     "route": "shared",
     "chapter": "放纵",
     "summary": "",
@@ -5573,7 +5573,7 @@ const EVENTS = [
   },
   {
     "id": "697",
-    "title": "哨塔下的晚风——羊毛披风阴影里的军姿深吞",
+    "title": "哨塔下的晚风——羊毛披风阴影里的挺立深吞",
     "route": "shared",
     "chapter": "放纵",
     "summary": "",
@@ -5669,7 +5669,7 @@ const EVENTS = [
   },
   {
     "id": "709",
-    "title": "雷恩被诱惑——蜜壶之口",
+    "title": "雷恩被诱惑——午睡的裙摆",
     "route": "shared",
     "chapter": "放纵",
     "summary": "",
