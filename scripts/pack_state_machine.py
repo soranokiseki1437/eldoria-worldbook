@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 pack_state_machine.py — 将 nsfw_play_pool.json 与 forest_danger_pool.json 同步嵌入 eldoria_state_machine.js
-并打包生成酒馆助手可导入脚本 JSON (output/酒馆助手脚本-Eldoria_StateMachine_v1.8.1.json)
+并打包生成酒馆助手可导入脚本 JSON (output/酒馆助手脚本-Eldoria_StateMachine_v1.9.0.json)
 
 用法：
     python scripts/pack_state_machine.py
@@ -16,7 +16,7 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 POOL_PATH = os.path.join(SCRIPT_DIR, "nsfw_play_pool.json")
 DANGER_POOL_PATH = os.path.join(SCRIPT_DIR, "forest_danger_pool.json")
 JS_PATH = os.path.join(SCRIPT_DIR, "eldoria_state_machine.js")
-VERSION = "v1.8.1"
+VERSION = "v1.9.0"
 OUT_JSON_PATH = os.path.join(PROJECT_DIR, "output", f"酒馆助手脚本-Eldoria_StateMachine_{VERSION}.json")
 
 START_MARKER = "// <<<ELDORIA_NSFW_POOL_START>>>"

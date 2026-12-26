@@ -1,24 +1,28 @@
 // ====================================================================
-// Eldoria 状态机引擎 v1.8.1 (精简版)
+// Eldoria 状态机引擎 v1.9.0 (精简版)
 // (自动余韵推导 + 下一章剧本始终预载 + 三态自由探索阀门 + 重生成精准回退
-//  + 菲娜允许/不允许插入机械锁 + 本地精确ID/大类双级归类与滑窗动态调权
-//  + 静默防重(零近期列表注入) + 森林静默双二次方危险状态机 + 切聊天自愈就绪)
+//  + 菲娜允许/不允许插入机械锁 + 本地精确ID/大类双级归类与全历史双层正交期望比调权
+//  + 静默防重(零历史列表注入) + 森林静默双二次方危险状态机 + 切聊天自愈就绪)
 // ====================================================================
 
 // <<<ELDORIA_NSFW_POOL_START>>>
 const ELDORIA_NSFW_POOL = {
-  "version": "5.4.0",
-  "description": "Eldoria 真随机情趣玩法洗牌池 v5.4（本地精确ID/大类双级归类 + 滑窗频次指数衰减与自动弹性恢复 + 静默防重不向AI暴露近期列表）",
+  "version": "6.0.0",
+  "description": "Eldoria 真随机情趣玩法洗牌池 v6.0（本地精确ID/大类双级归类 + 全历史双层正交期望比动态调权 + 封顶防死锁 + 极简短期防连击 + 静默防重不向AI暴露历史）",
   "shuffle_rules": {
-    "global_recent_max": 40,
-    "item_cooldown_recent": 8,
-    "tier2_window": 15,
-    "tier3_window": 12,
-    "multi_window": 10,
-    "hard_recent_categories": 2,
-    "hard_recent_multiplier": 0.08,
-    "category_decay_factor": 0.45,
-    "starve_boost_factor": 1.4,
+    "history_mode": "full",
+    "cat_smooth_alpha": 2.0,
+    "cat_balance_power": 1.8,
+    "cat_mult_min": 0.12,
+    "cat_mult_max": 2.8,
+    "item_smooth_beta": 0.6,
+    "item_balance_power": 1.8,
+    "item_mult_min": 0.12,
+    "item_mult_max": 3.5,
+    "item_zero_bonus": 1.4,
+    "item_cooldown_recent": 6,
+    "short_cat_last1_mult": 0.04,
+    "short_cat_last2_mult": 0.25,
     "avoid_same_category_in_row": true,
     "non_penetrative_candidates": 3,
     "penetrative_position_candidates": 4,
@@ -2792,7 +2796,7 @@ function toBool(val) {
 }
 
 // --------------------------------------------------------------------
-// A. 菲娜允许/不允许插入机械锁、本地精确ID/大类双级归类与滑窗动态调权引擎
+// A. 菲娜允许/不允许插入机械锁、本地精确ID/大类双级归类与全历史双层正交期望比调权引擎
 // --------------------------------------------------------------------
 function cleanIntimacyAct(raw) {
     let s = String(raw || '').trim();
@@ -2825,24 +2829,20 @@ function normalizeIntimacyActs(rawEvents) {
     return out;
 }
 
-function pushFifoRecent(arr, val, maxLen = 40) {
+function pushHistoryAct(arr, val) {
     const clean = cleanIntimacyAct(val);
     if (!clean) return arr;
     arr.push(clean);
-    while (arr.length > maxLen) {
-        arr.shift();
-    }
     return arr;
 }
 
 /**
- * 幂等重放 chat[0..maxIdx] 历史楼层中的 intimacy_events，保留有序非去重队列供滑窗动态调权
- * 划卡 / 重生成 / 删楼 时自动精准回退，权重随之瞬时恢复
+ * 幂等重放 chat[0..maxIdx] 全部历史楼层中的 intimacy_events，保留完整有序非去重记录供全历史动态调权
+ * 划卡 / 重生成 / 删楼 时自动精准回退，全历史权重随之瞬时恢复
  */
 function deriveGlobalRecentFromHistory(chat, maxIdx, currentChapter) {
     const chap = parseInt(currentChapter, 10) || 1;
-    const maxLen = (ELDORIA_NSFW_POOL.shuffle_rules && ELDORIA_NSFW_POOL.shuffle_rules.global_recent_max) || 40;
-    const globalRecent = (chap >= 300) ? ELDORIA_LEGACY_GLOBAL_RECENT.slice(-maxLen) : [];
+    const globalHistory = (chap >= 300) ? ELDORIA_LEGACY_GLOBAL_RECENT.slice() : [];
 
     if (Array.isArray(chat) && chat.length > 0 && maxIdx >= 0) {
         const end = Math.min(maxIdx, chat.length - 1);
@@ -2853,12 +2853,12 @@ function deriveGlobalRecentFromHistory(chat, maxIdx, currentChapter) {
             if (!parsed || !Array.isArray(parsed.intimacy_events) || parsed.intimacy_events.length === 0) continue;
             const acts = normalizeIntimacyActs(parsed.intimacy_events);
             for (const act of acts) {
-                pushFifoRecent(globalRecent, act, maxLen);
+                pushHistoryAct(globalHistory, act);
             }
         }
     }
 
-    return globalRecent;
+    return globalHistory;
 }
 
 // --------------------------------------------------------------------
@@ -3227,21 +3227,40 @@ function classifyIntimacyAct(raw) {
 }
 
 /**
- * 基于有序历史记录实时构建单池滑窗动态权重画像（原静态 weight 永不改写，旧事件滑出窗口即自动弹性恢复）
+ * 基于完整历史记录实时构建单池全历史账本与双层正交期望比算权器
+ * 1. 大类层：按当前可抽子池的静态权重计算理论期望，按 (E+α)/(C+α)^γ 调权并硬封顶，尊重静态配比且防止场景项霸屏
+ * 2. 小项层：仅在所属大类内部按组内精确命中总次数计算期望比（大类 0 次时保持中性 1.0，杜绝双重膨胀）
+ * 3. 短期层：近 6 次小项冷却 + 近 1/2 次大类防连庄，阻断追平连击
  */
-function buildDynamicPoolProfile(recentActs, poolName, windowSize, rules = {}) {
-    const itemCooldownN = parseInt(rules.item_cooldown_recent, 10) || 8;
-    const hardRecentN = parseInt(rules.hard_recent_categories, 10) || 2;
-    const hardMult = (typeof rules.hard_recent_multiplier === 'number' && rules.hard_recent_multiplier > 0)
-        ? rules.hard_recent_multiplier : 0.08;
-    const decay = (typeof rules.category_decay_factor === 'number' && rules.category_decay_factor > 0)
-        ? rules.category_decay_factor : 0.45;
-    const starveBoost = (typeof rules.starve_boost_factor === 'number' && rules.starve_boost_factor > 0)
-        ? rules.starve_boost_factor : 1.4;
+function buildDynamicPoolProfile(allActs, poolName, rulesOrLegacyWindow = {}, maybeRules = null) {
+    const rules = (typeof rulesOrLegacyWindow === 'object' && rulesOrLegacyWindow !== null)
+        ? rulesOrLegacyWindow
+        : ((maybeRules && typeof maybeRules === 'object') ? maybeRules : {});
+
+    const numOr = (val, fallback) => (typeof val === 'number' && !isNaN(val) && val > 0) ? val : fallback;
+    const intOr = (val, fallback) => {
+        const n = parseInt(val, 10);
+        return (!isNaN(n) && n >= 0) ? n : fallback;
+    };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const getBaseW = (it) => (it && typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
+
+    const itemCooldownN = intOr(rules.item_cooldown_recent, 6);
+    const catAlpha = numOr(rules.cat_smooth_alpha, 2.0);
+    const catPower = numOr(rules.cat_balance_power, 1.8);
+    const catMin = numOr(rules.cat_mult_min, 0.12);
+    const catMax = numOr(rules.cat_mult_max, 2.8);
+    const itemBeta = numOr(rules.item_smooth_beta, 0.6);
+    const itemPower = numOr(rules.item_balance_power, 1.8);
+    const itemMin = numOr(rules.item_mult_min, 0.12);
+    const itemMax = numOr(rules.item_mult_max, 3.5);
+    const itemZeroBonus = numOr(rules.item_zero_bonus, 1.4);
+    const shortLast1Mult = numOr(rules.short_cat_last1_mult, 0.04);
+    const shortLast2Mult = numOr(rules.short_cat_last2_mult, 0.25);
 
     const poolHits = [];
-    if (Array.isArray(recentActs)) {
-        for (const rawAct of recentActs) {
+    if (Array.isArray(allActs)) {
+        for (const rawAct of allActs) {
             const classified = classifyIntimacyAct(rawAct);
             for (const hit of classified) {
                 if (hit.pool === poolName) {
@@ -3251,7 +3270,18 @@ function buildDynamicPoolProfile(recentActs, poolName, windowSize, rules = {}) {
         }
     }
 
-    const recentItemSlice = poolHits.slice(-itemCooldownN);
+    const catCounts = {};
+    const itemCounts = {};
+    for (const h of poolHits) {
+        if (h.category) {
+            catCounts[h.category] = (catCounts[h.category] || 0) + 1;
+        }
+        if (h.itemId) {
+            itemCounts[h.itemId] = (itemCounts[h.itemId] || 0) + 1;
+        }
+    }
+
+    const recentItemSlice = itemCooldownN > 0 ? poolHits.slice(-itemCooldownN) : [];
     const cooldownIds = new Set();
     const cooldownNames = [];
     for (const h of recentItemSlice) {
@@ -3260,37 +3290,112 @@ function buildDynamicPoolProfile(recentActs, poolName, windowSize, rules = {}) {
         else if (h.raw) cooldownNames.push(h.raw);
     }
 
-    const winSlice = poolHits.slice(-windowSize);
-    const catCounts = {};
-    for (const h of winSlice) {
-        if (h.category) {
-            catCounts[h.category] = (catCounts[h.category] || 0) + 1;
-        }
-    }
+    const last1Cat = poolHits.length >= 1 ? (poolHits[poolHits.length - 1].category || null) : null;
+    const last2Cat = poolHits.length >= 2 ? (poolHits[poolHits.length - 2].category || null) : null;
 
-    const hardRecentCats = new Set();
-    for (const h of poolHits.slice(-hardRecentN)) {
-        if (h.category) hardRecentCats.add(h.category);
-    }
-
-    const getCategoryMultiplier = (cat) => {
+    const getShortTermMultiplier = (cat) => {
         if (!cat) return 1.0;
-        const cnt = catCounts[cat] || 0;
-        let mult = (cnt === 0) ? starveBoost : Math.pow(decay, cnt);
-        if (hardRecentCats.has(cat)) {
-            mult *= hardMult;
+        if (cat === last1Cat) return shortLast1Mult;
+        if (cat === last2Cat) return shortLast2Mult;
+        return 1.0;
+    };
+
+    const createScopeEvaluator = (scopeItems) => {
+        const catBaseW = {};
+        const catItemTotal = {};
+        let totalBaseW = 0;
+
+        if (Array.isArray(scopeItems)) {
+            for (const it of scopeItems) {
+                if (!it || !it.name) continue;
+                const w = getBaseW(it);
+                const c = it.category || '';
+                if (c) {
+                    catBaseW[c] = (catBaseW[c] || 0) + w;
+                    if (it.id) {
+                        catItemTotal[c] = (catItemTotal[c] || 0) + (itemCounts[it.id] || 0);
+                    }
+                }
+                totalBaseW += w;
+            }
         }
-        return mult;
+
+        let scopeCatTotal = 0;
+        for (const c of Object.keys(catBaseW)) {
+            scopeCatTotal += (catCounts[c] || 0);
+        }
+
+        const getCategoryMultiplier = (cat) => {
+            if (!cat || scopeCatTotal <= 0 || totalBaseW <= 0 || !catBaseW[cat]) return 1.0;
+            const expected = scopeCatTotal * (catBaseW[cat] / totalBaseW);
+            const actual = catCounts[cat] || 0;
+            const ratio = (expected + catAlpha) / (actual + catAlpha);
+            return clamp(Math.pow(ratio, catPower), catMin, catMax);
+        };
+
+        const getItemMultiplier = (it) => {
+            if (!it || !it.id) return 1.0;
+            const c = it.category || '';
+            const cItemTotal = c ? (catItemTotal[c] || 0) : 0;
+            if (cItemTotal <= 0 || !c || !catBaseW[c]) return 1.0;
+            const expected = cItemTotal * (getBaseW(it) / catBaseW[c]);
+            const actual = itemCounts[it.id] || 0;
+            const ratio = (expected + itemBeta) / (actual + itemBeta);
+            let mult = clamp(Math.pow(ratio, itemPower), itemMin, itemMax);
+            if (actual === 0) {
+                mult *= itemZeroBonus;
+            }
+            return mult;
+        };
+
+        const getCombinedMultiplier = (it) => {
+            const c = it ? (it.category || '') : '';
+            return getCategoryMultiplier(c) * getItemMultiplier(it) * getShortTermMultiplier(c);
+        };
+
+        return {
+            scopeCatTotal,
+            totalBaseW,
+            catBaseW,
+            catItemTotal,
+            getCategoryMultiplier,
+            getItemMultiplier,
+            getShortTermMultiplier,
+            getCombinedMultiplier
+        };
     };
 
     return {
+        poolName,
         poolHits,
+        totalHits: poolHits.length,
         cooldownIds,
         cooldownNames,
         catCounts,
-        hardRecentCats,
-        getCategoryMultiplier
+        itemCounts,
+        uniqueItemCount: Object.keys(itemCounts).length,
+        last1Cat,
+        last2Cat,
+        getShortTermMultiplier,
+        createScopeEvaluator
     };
+}
+
+/**
+ * 渲染全历史玩法覆盖率摘要（仅用于玩家手动点击「状态查询」，绝不注入 Prompt）
+ */
+function formatNsfwCoverageSummary(globalHistory) {
+    const rules = ELDORIA_NSFW_POOL.shuffle_rules || {};
+    const tier2 = Array.isArray(ELDORIA_NSFW_POOL.tier2_non_penetrative) ? ELDORIA_NSFW_POOL.tier2_non_penetrative : [];
+    const tier3 = Array.isArray(ELDORIA_NSFW_POOL.tier3_penetrative) ? ELDORIA_NSFW_POOL.tier3_penetrative : [];
+    const multi = Array.isArray(ELDORIA_NSFW_POOL.multi_overlay) ? ELDORIA_NSFW_POOL.multi_overlay : [];
+    const acts = Array.isArray(globalHistory) ? globalHistory : [];
+
+    const p2 = buildDynamicPoolProfile(acts, 'tier2', rules);
+    const p3 = buildDynamicPoolProfile(acts, 'tier3', rules);
+    const pm = buildDynamicPoolProfile(acts, 'multi', rules);
+
+    return `【全历史玩法覆盖】（静默调权）：非插入 ${p2.uniqueItemCount}/${tier2.length}（累计${p2.totalHits}次） ｜ 插入 ${p3.uniqueItemCount}/${tier3.length}（累计${p3.totalHits}次） ｜ 群交 ${pm.uniqueItemCount}/${multi.length}（累计${pm.totalHits}次）`;
 }
 
 /**
@@ -3332,7 +3437,7 @@ function isNameInCooldown(itemName, cooldownList) {
 }
 
 /**
- * 加权不放回随机抽取（精确 itemId 冷却 + 滑窗大类动态权重衰减 + 优先不同大类）
+ * 加权不放回随机抽取（全历史双层正交期望比 + 精确 itemId 冷却 + 短期防连击 + 优先不同大类）
  */
 function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesSet = new Set(), boostFn = null) {
     if (!Array.isArray(items) || items.length === 0 || count <= 0) return [];
@@ -3343,17 +3448,25 @@ function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesS
     const cooldownNames = isProfile
         ? (Array.isArray(profileOrCooldown.cooldownNames) ? profileOrCooldown.cooldownNames : [])
         : (Array.isArray(profileOrCooldown) ? profileOrCooldown : []);
-    const getCatMult = isProfile && typeof profileOrCooldown.getCategoryMultiplier === 'function'
+    // 基于传入的完整子池 items 构建期望比评估器（不受同回合前序已抽 usedNames 扰动）
+    const evaluator = (isProfile && typeof profileOrCooldown.createScopeEvaluator === 'function')
+        ? profileOrCooldown.createScopeEvaluator(items)
+        : null;
+    const legacyGetCatMult = (!evaluator && isProfile && typeof profileOrCooldown.getCategoryMultiplier === 'function')
         ? profileOrCooldown.getCategoryMultiplier
         : null;
 
-    let candidates = available.filter(it => {
-        if (cooldownIds && it.id && cooldownIds.has(it.id)) return false;
-        if (isNameInCooldown(it.name, cooldownNames)) return false;
-        return true;
-    });
+    const isInCooldown = (it) => {
+        if (cooldownIds && it.id && cooldownIds.has(it.id)) return true;
+        if (isNameInCooldown(it.name, cooldownNames)) return true;
+        return false;
+    };
+
+    let candidates = available.filter(it => !isInCooldown(it));
+    let useCooldownFallback = false;
     if (candidates.length < count) {
         candidates = available.slice();
+        useCooldownFallback = true;
     }
 
     const picked = [];
@@ -3366,9 +3479,11 @@ function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesS
         let totalW = 0;
         const weights = pool.map(it => {
             let w = (typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
-            if (getCatMult) w *= getCatMult(it.category);
+            if (evaluator) w *= evaluator.getCombinedMultiplier(it);
+            else if (legacyGetCatMult) w *= legacyGetCatMult(it.category);
+            if (useCooldownFallback && isInCooldown(it)) w *= 0.05;
             if (typeof boostFn === 'function') w *= boostFn(it);
-            if (w <= 0) w = 0.0001;
+            if (w <= 0 || isNaN(w)) w = 0.0001;
             totalW += w;
             return w;
         });
@@ -3393,10 +3508,10 @@ function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesS
 }
 
 /**
- * 每回合真随机洗牌抽取（纯本地静默防重与动态调权，不向AI暴露“近期玩过”列表）
+ * 每回合真随机洗牌抽取（全历史双层正交期望比静默调权，不向AI暴露任何历史列表）
  * 非插入 3 个 + 插入 5 个（4体位 + 1高阶改玩非插入）+ 如果发生群交事件 3 个
  */
-function rollNsfwPlayHint(globalRecent, currentChapter) {
+function rollNsfwPlayHint(globalHistory, currentChapter) {
     const chap = parseInt(currentChapter, 10) || 1;
     const rules = ELDORIA_NSFW_POOL.shuffle_rules || {};
     const nonPenCount = parseInt(rules.non_penetrative_candidates, 10) || 3;
@@ -3404,21 +3519,17 @@ function rollNsfwPlayHint(globalRecent, currentChapter) {
     const penDetourCount = parseInt(rules.penetrative_detour_candidates, 10) || 1;
     const multiCount = parseInt(rules.multi_candidates, 10) || 3;
 
-    const tier2Window = parseInt(rules.tier2_window, 10) || 15;
-    const tier3Window = parseInt(rules.tier3_window, 10) || 12;
-    const multiWindow = parseInt(rules.multi_window, 10) || 10;
-
     const tier2 = Array.isArray(ELDORIA_NSFW_POOL.tier2_non_penetrative) ? ELDORIA_NSFW_POOL.tier2_non_penetrative : [];
     const tier3 = Array.isArray(ELDORIA_NSFW_POOL.tier3_penetrative) ? ELDORIA_NSFW_POOL.tier3_penetrative : [];
     const multi = Array.isArray(ELDORIA_NSFW_POOL.multi_overlay) ? ELDORIA_NSFW_POOL.multi_overlay : [];
-    const recentActs = Array.isArray(globalRecent) ? globalRecent : [];
+    const allActs = Array.isArray(globalHistory) ? globalHistory : [];
     const usedNames = new Set();
 
-    const tier2Profile = buildDynamicPoolProfile(recentActs, 'tier2', tier2Window, rules);
-    const tier3Profile = buildDynamicPoolProfile(recentActs, 'tier3', tier3Window, rules);
-    const multiProfile = buildDynamicPoolProfile(recentActs, 'multi', multiWindow, rules);
+    const tier2Profile = buildDynamicPoolProfile(allActs, 'tier2', rules);
+    const tier3Profile = buildDynamicPoolProfile(allActs, 'tier3', rules);
+    const multiProfile = buildDynamicPoolProfile(allActs, 'multi', rules);
 
-    // 1. 非插入（3个）：从未允许插入前的收敛池 (unlocked_only !== true) 中按滑窗动态权重抽 3 个不同大类
+    // 1. 非插入（3个）：从未允许插入前的收敛池 (unlocked_only !== true) 中按全历史双层期望比抽 3 个不同大类
     const restrainedPool = tier2.filter(it => !it.unlocked_only);
     const nonPenPicks = pickWeightedDistinct(restrainedPool, nonPenCount, tier2Profile, usedNames);
 
@@ -4051,6 +4162,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const sb = toBool(vars.is_sandbox_chapter) ? '🗺️ 固有沙盒漫游' : '常规章节';
             const nextAnchor = formatNextChapterAnchor({ chapter: c });
             const ledgerHtml = String(vars.intimacy_ledger || formatIntimacyLedger(c, vars.intimacy_global_recent)).replace(/\n/g, '<br/>');
+            const coverageHtml = formatNsfwCoverageSummary(vars.intimacy_global_recent);
             const hintHtml = String(vars.nsfw_play_hint || rollNsfwPlayHint(vars.intimacy_global_recent, c)).replace(/\n/g, '<br/>');
 
             notifyEldoria(
@@ -4059,6 +4171,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 `【探索阀门】：${meta.statusText} ｜ ${sb} ｜ 下一章：${nextAnchor}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${ledgerHtml}<br/>` +
+                `${coverageHtml}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${hintHtml}`,
                 'Eldoria 实时状态卡'
@@ -4123,7 +4236,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 
             notifyEldoria(
                 'success',
-                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量与近期玩法！<br/>` +
+                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量与全历史玩法账本！<br/>` +
                 `【当前章节】：第 ${newVars.chapter} 章 ｜ 进度：${newVars.step} / ${newVars.max_step} 条<br/>` +
                 `【探索阀门】：${meta.statusText}`,
                 'Eldoria 状态机'
@@ -4592,8 +4705,10 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeIntimacyActs,
         classifyIntimacyAct,
         buildDynamicPoolProfile,
+        pickWeightedDistinct,
         deriveGlobalRecentFromHistory,
         formatIntimacyLedger,
+        formatNsfwCoverageSummary,
         rollNsfwPlayHint,
         createEmptyDangerSnapshot,
         cloneDangerSnapshot,
