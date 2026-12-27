@@ -123,7 +123,19 @@ WUXIA_FORBIDDEN_WORDS = [
     '抵京', '趁隙', '尚带', '未竟', '核妥', '暗使', '嫡传', '赴任', '贵宾苑', '一小盅', '药盅', '剑圣门下', '逼散', '挽缰',
     '勒马', '斩翻', '洗尘', '按剑站定', '斜指地面',
     # 通用去古风/半文言与高危书面虚词同步加固
-    '剑路', '剑势', '雕虫小技', '风寒', '高足', '告辞', '径直', '折返', '赶赴', '唯有', '摩挲', '随即', '猛然', '顿时'
+    '剑路', '剑势', '剑气', '雕虫小技', '风寒', '高足', '告辞', '径直', '折返', '赶赴', '唯有', '摩挲', '随即', '猛然', '顿时',
+    # 第二部全量深度排查新增零误报净化词（严禁触碰用户保留的分支/留白/表情符号设计）
+    '货栈', '总栈', '寝居', '卧房', '短笺', '被褥', '布巾', '内衫', '衣裳', '衣衫', '丝帕',
+    '炭盆', '火盆', '油纸', '生肌', '护住心脉', '心脉', '值更', '巡更', '御玺', '国玺', '演武',
+    '愚民', '黎民', '守岁', '起获', '赏个恩典', '诏书', '姑娘家', '木雕战旗',
+    '本大爷', '寒酸小子', '寒酸丈夫',
+    '吃奶', '舔柱', '白浆', '肉棒前端', '打飞机', '口爆', '本番',
+    '汗味', '体臭', '骚味', '体味', '膻味', '硫磺臭味', '腥臭', '腐臭',
+    '以太微光', '治愈微光', '符文微光', '防寒微光',
+    '隔着裤子', '隔着单薄长裤', '隔着布料', '隔裤',
+    '晨光大门', '晨曦修道院', '短枪剑', '法林先生', '哈根大哥', '工坊大食堂',
+    '代购', '十一税', '金属晶格', '临床', '配伍', '凝胶', '碱液', '失重', '回车键', '（DM）', 'wide hip',
+    '世界树法杖', '火油焦骨'
 ]
 
 # 1.1 评书话本与说书人套话黑名单（彻底拔除中式说书腔调与土俗俚语）
@@ -198,9 +210,9 @@ COURT_ANCIENT_CLICHES = [
     '屏退', '叩请', '问安', '群臣', '罢黜', '平叛诏书', '王宫已定', '休想', '老渔夫'
 ]
 
-# 1.4.1 古风小生/江湖游侠自称“在下”正则（精确排除在下城区/在下水道/在下层/正在下雨等方位空间与天气词）
+# 1.4.1 古风小生/江湖游侠自称“在下”正则（精确排除在下城区/在下水道/在下层/正在下雨/在下游等方位空间与天气词）
 ZAIXIA_PRONOUN_PATTERN = re.compile(
-    r'(?:[“"「，,、\s]|^)在下(?!([城层方底面落降雨雪水游行脚滑跌沉坡位道渠盲井榻线端颌颚]))'
+    r'(?:[“"「，,、\s]|^)在下(?!([城层方底面落降雨雪水游行脚滑跌沉坡位道渠盲井榻线端颌颚午属劈侧一]))'
 )
 
 # 1.4.2 古风/半文言“X心大起”正则（放行“大起大落”等正常白话词）
@@ -227,6 +239,16 @@ QINGDONG_PATTERN = re.compile(r'(?<!神)情动')
 MODERN_OOC_PATTERN = re.compile(
     r'(?:宕机|石楠花|烧短路|卡壳|拉链|王立学院|(?<!银)白板(?!甲)|电话|免提|斐波那契|电磁噪音|先走液)'
 )
+# 1.4.7 第二部上下文安全正则（精准排除“年幼狼人/哪怕是/究竟是/反复盘查/打手势/苦笑道歉/微笑道谢”等合法词）
+YOULANG_PATTERN = re.compile(r'(?<!年)幼狼')
+PASHI_PATTERN = re.compile(r'(?<!哪)怕是')
+JINGSHI_PATTERN = re.compile(r'(?<!究)竟是')
+FUPAN_PATTERN = re.compile(r'(?<!反)复盘')
+DASHOU_PATTERN = re.compile(r'打手(?!势)')
+SPEECH_DAO_PATTERN = re.compile(r'(?:笑道(?![歉谢])|喊道|斥道|撒娇道|得意道|低声道|冷笑道)')
+SHOOT_CLOTH_PATTERN = re.compile(r'(?:喷|射)[在到进][^。！？\n]{0,18}(?:围裙|裙摆|裙角|短裙边|内裤|衣角|袖口|布巾|手帕|黑丝脚底板|丝袜)')
+BODY_CODE_LEAK_PATTERN = re.compile(r'(?:EVD-\d+|LOC_D2_\d+)')
+SIZU_PATTERN = re.compile(r'(?<![黑白紫])丝足(?!控|部|尺)')
 
 # 1.5 连续四字短语连缀正则（中式四字律动检测，连缀3个及以上4字结构硬拦截）
 CADENCE_4_CHAR_PATTERN = re.compile(
@@ -348,6 +370,7 @@ def audit_file(filepath):
 
     in_blacklist_table = False
     in_interface_section = False
+    in_stage_body_section = False
     in_code_block = False
     in_before_example = False
 
@@ -375,8 +398,13 @@ def audit_file(filepath):
 
         if stripped.startswith(('## 三、', '### 2. 后置交付输出', '### 1. 前置输入承接')) or '接口与交接' in stripped or '本阶段接口' in stripped:
             in_interface_section = True
-        elif stripped.startswith(('## 一、', '## 二、')):
+            in_stage_body_section = False
+        elif stripped.startswith('## 二、'):
             in_interface_section = False
+            in_stage_body_section = True
+        elif stripped.startswith('## 一、'):
+            in_interface_section = False
+            in_stage_body_section = False
 
         if is_guide_or_plan:
             if stripped.startswith('**修改前**') or stripped.startswith('修改前'):
@@ -403,26 +431,35 @@ def audit_file(filepath):
         if any(stripped.startswith(p) for p in ['- 禁', '* 禁', '【禁', '禁止']):
             continue
 
+        # 剥离 Markdown 链接里的历史 .md 文件名路径，仅扫描可见正文与标题
+        scan_line = re.sub(r'\]\([^)]+\.md(?:#[^)]+)?\)', ']()', line)
+
         # 1. 检查武侠/古风禁词
         for word in WUXIA_FORBIDDEN_WORDS:
-            if word in line:
-                if any(k in line for k in ['拔除', '清除', '严禁', '黑名单', '红线', '置换', '替换', '绝对禁止', '杜绝', '丢弃', '抛弃', '禁止']):
+            if word in scan_line:
+                if any(k in scan_line for k in ['拔除', '清除', '严禁', '黑名单', '红线', '置换', '替换', '绝对禁止', '杜绝', '丢弃', '抛弃', '禁止']):
                     continue
-                if word == '老夫' and '老夫老妻' in line:
+                if stripped.startswith('触发关键词:') and word in ['朝堂', '货栈']:
                     continue
-                if word == '长戈' and '戈德弗里' in line:
+                if word == '老夫' and '老夫老妻' in scan_line:
                     continue
-                if word == '木旗' and '木旗杆' in line:
+                if word == '长戈' and '戈德弗里' in scan_line:
                     continue
-                if word == '贴水' and any(water in line for water in ['贴水滑', '贴水面', '紧贴水', '贴着水']):
+                if word == '木旗' and '木旗杆' in scan_line:
                     continue
-                if word == '小的' and any(adj in line for adj in ['大小', '掌心大', '巴掌大', '最小', '狭小', '微小', '细小', '矮小', '幼小', '小巧', '小小', '老小', '那么小', '这么小', '年纪小', '年龄小', '从小到大']):
+                if word == '贴水' and any(water in scan_line for water in ['贴水滑', '贴水面', '紧贴水', '贴着水']):
                     continue
-                if word == '古道' and ('第十幕' in line or '10_第十幕' in line):
+                if word == '小的' and any(adj in scan_line for adj in ['大小', '掌心大', '巴掌大', '最小', '狭小', '微小', '细小', '矮小', '幼小', '小巧', '小小', '老小', '那么小', '这么小', '年纪小', '年龄小', '从小到大']):
                     continue
-                if word == '低重心' and '压低重心' in line:
+                if word == '古道' and ('第十幕' in scan_line or '10_第十幕' in scan_line):
                     continue
-                if word == '通条' and '交通条件' in line:
+                if word == '低重心' and '压低重心' in scan_line:
+                    continue
+                if word == '通条' and '交通条件' in scan_line:
+                    continue
+                if word == '心脉' and '护住心脉' in scan_line:
+                    continue
+                if word == '身体回收' and ('character' in rel_path.lower() or 'chapter' in rel_path.lower()):
                     continue
                 findings.append(('【古风/武侠禁词】', f"行 {line_idx}: 发现 '{word}' -> {line.strip()[:60]}"))
 
@@ -433,13 +470,27 @@ def audit_file(filepath):
             (XIAOMEI_PATTERN, '【古风小生/朝堂文言戏腔违规】'),
             (GAOTUI_PATTERN, '【古风/武侠禁词】'),
             (QINGDONG_PATTERN, '【古偶假文雅套话】'),
-            (MODERN_OOC_PATTERN, '【现代出戏/设定冲突词违规】')
+            (MODERN_OOC_PATTERN, '【现代出戏/设定冲突词违规】'),
+            (YOULANG_PATTERN, '【异族牲畜化违规】'),
+            (PASHI_PATTERN, '【红楼口语/旧白话违规】'),
+            (JINGSHI_PATTERN, '【古风虚词违规】'),
+            (FUPAN_PATTERN, '【现代职场公文词违规】'),
+            (DASHOU_PATTERN, '【中式市井词违规】'),
+            (SPEECH_DAO_PATTERN, '【中式说书引语违规】'),
+            (SHOOT_CLOTH_PATTERN, '【NSFW禁射衣物违规】'),
+            (SIZU_PATTERN, '【古偶/缩略器官词违规】')
         ]:
-            m_cliche = pat.search(line)
+            m_cliche = pat.search(scan_line)
             if m_cliche:
-                if any(k in line for k in ['拔除', '清除', '严禁', '黑名单', '红线', '置换', '替换', '绝对禁止', '杜绝', '丢弃', '抛弃', '禁止', '规避', '绝缘']):
+                if any(k in scan_line for k in ['拔除', '清除', '严禁', '黑名单', '红线', '置换', '替换', '绝对禁止', '杜绝', '丢弃', '抛弃', '禁止', '规避', '绝缘']):
                     continue
                 findings.append((label, f"行 {line_idx}: 发现 '{m_cliche.group(0)}' -> {line.strip()[:60]}"))
+
+        # 正文情境段内禁止泄漏后台编码 EVD-XX / LOC_D2_XX
+        if (('story' in rel_path.lower() and filepath.endswith('.TXT')) or (in_stage_body_section and '分阶段详规' in rel_path and not fname.startswith('00_'))):
+            m_code = BODY_CODE_LEAK_PATTERN.search(scan_line)
+            if m_code and not stripped.startswith(('ID:', '来源:')):
+                findings.append(('【正文后台编号泄漏】', f"行 {line_idx}: 正文严禁泄漏后台编码 '{m_code.group(0)}' -> {line.strip()[:60]}"))
 
         # 1.1 检查非西幻中式器皿“瓷”字禁令（带瓷皆错：骨瓷/细瓷/粗瓷/瓷盘/瓷杯/瓷碟/陶瓷等全量硬拦截，西幻一律使用银制/陶制/玻璃/木制）
         if '瓷' in line:
@@ -472,7 +523,7 @@ def audit_file(filepath):
         for m in CHINESE_UNIT_PATTERN.finditer(line):
             unit_str = m.group(1)
             # 排除常用非度量与公制词汇
-            if any(ok in line for ok in ['心里', '屋里', '手里', '怀里', '眼里', '公里', '里格', '海里', '拔除', '清除', '严禁']):
+            if any(ok in line for ok in ['心里', '屋里', '手里', '怀里', '眼里', '公里', '里格', '海里', '百里香', '拔除', '清除', '严禁']):
                 continue
             findings.append(('【中式度量衡】', f"行 {line_idx}: 发现 '{unit_str}' -> {line.strip()[:60]}"))
 
@@ -697,7 +748,7 @@ def audit_file(filepath):
                     findings.append(('【叙事出戏/元叙事违规】', f"行 {line_idx}: 正文情境描写中严禁出现剧作分幕划分 '{m_meta_act.group(0)}'，破坏第四面墙！请置换为原生态时间词（如'当初'、'数月前'等） -> {line.strip()[:60]}"))
 
             # 16.2 现代网络梗、网文套话与出戏词汇
-            for buzz in ['降维', '暴风吐槽', '吐槽模式', '心声吐槽', '护短模式', '护犊子', '贴脸待发']:
+            for buzz in ['降维', '暴风吐槽', '吐槽模式', '心声吐槽', '护短模式', '护犊子', '贴脸待发', '身体回收']:
                 if buzz in line and not any(k in line for k in ['不要', '拔除', '清除', '严禁', '黑名单', '禁止', '规范', '置换', '替换', '防呆', '杜绝']):
                     findings.append(('【叙事出戏/网络梗违规】', f"行 {line_idx}: 发现现代网络流行语/出戏词汇 '{buzz}'，严重破坏架空西幻沉浸感！ -> {line.strip()[:60]}"))
 
