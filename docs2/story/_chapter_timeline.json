@@ -1,5 +1,5 @@
 {
-  "total_chapters": 77,
+  "total_chapters": 80,
   "chapters": [
     {
       "chapter": 1,
@@ -516,15 +516,24 @@
     },
     {
       "chapter": 58,
-      "title": "水牢回执·暗河滑翔归队与营火重逢",
+      "title": "水牢回执·暗河滑翔归队与甲胄暗探",
       "start_time": "3477-09-27 23:15",
-      "preview_time": "3477-10-06 14:30",
-      "end_time": "3477-10-06 14:48",
-      "next_start_time": "3477-10-07 22:30",
-      "event_count": 37
+      "preview_time": "3477-09-29 10:00",
+      "end_time": "3477-09-29 18:00",
+      "next_start_time": "3477-09-30 10:00",
+      "event_count": 15
     },
     {
       "chapter": 59,
+      "title": "方解石营火·酒庄刻符与商行查账",
+      "start_time": "3477-09-30 10:00",
+      "preview_time": "3477-10-06 14:30",
+      "end_time": "3477-10-06 14:48",
+      "next_start_time": "3477-10-07 22:30",
+      "event_count": 22
+    },
+    {
+      "chapter": 60,
       "title": "水磨暗坊·黑市物资对冲与重装机具过卡",
       "start_time": "3477-10-07 22:30",
       "preview_time": "3477-10-14 18:00",
@@ -533,7 +542,7 @@
       "event_count": 12
     },
     {
-      "chapter": 60,
+      "chapter": 61,
       "title": "方解石室·三件重器就位与死牢决战前夜封盒",
       "start_time": "3477-10-16 18:30",
       "preview_time": "3477-10-25 04:30",
@@ -542,7 +551,7 @@
       "event_count": 24
     },
     {
-      "chapter": 61,
+      "chapter": 62,
       "title": "哈根勘破弱点与加尔水泽潜渡",
       "start_time": "3477-10-25 18:30",
       "preview_time": "3477-10-30 22:10",
@@ -551,7 +560,7 @@
       "event_count": 21
     },
     {
-      "chapter": 62,
+      "chapter": 63,
       "title": "奇袭深层水牢与重剑斩碎莫尔茨重铠",
       "start_time": "3477-10-30 22:45",
       "preview_time": "3477-10-30 23:45",
@@ -560,7 +569,7 @@
       "event_count": 7
     },
     {
-      "chapter": 63,
+      "chapter": 64,
       "title": "信义抉择放行与暗室深夜守候喂汤",
       "start_time": "3477-11-01 00:05",
       "preview_time": "3477-11-01 04:30",
@@ -569,7 +578,7 @@
       "event_count": 8
     },
     {
-      "chapter": 64,
+      "chapter": 65,
       "title": "双城潜流与金鸢尾沙龙外交游说",
       "start_time": "3477-11-01 18:00",
       "preview_time": "3477-11-08 02:30",
@@ -578,16 +587,25 @@
       "event_count": 16
     },
     {
-      "chapter": 65,
-      "title": "取出王家秘库档案与奇袭维克托地下工坊",
+      "chapter": 66,
+      "title": "药棚坦白·取出王家秘库档案与地籍盟约",
       "start_time": "3477-11-10 14:00",
+      "preview_time": "3477-11-18 00:30",
+      "end_time": "3477-11-18 01:40",
+      "next_start_time": "3477-11-18 06:30",
+      "event_count": 13
+    },
+    {
+      "chapter": 67,
+      "title": "白垩暗记·奇袭维克托地下工坊与酒窖录词",
+      "start_time": "3477-11-18 06:30",
       "preview_time": "3477-11-25 18:00",
       "end_time": "3477-11-25 18:55",
       "next_start_time": "3477-11-26 17:30",
-      "event_count": 38
+      "event_count": 25
     },
     {
-      "chapter": 66,
+      "chapter": 68,
       "title": "宪章定规复健·押囚入都与御前决斗战前备战",
       "start_time": "3477-11-26 17:30",
       "preview_time": "3477-12-19 22:30",
@@ -596,7 +614,7 @@
       "event_count": 26
     },
     {
-      "chapter": 67,
+      "chapter": 69,
       "title": "黄沙仲裁决斗·高台九票终审与同盟决裂投毒",
       "start_time": "3477-12-21 18:30",
       "preview_time": "3477-12-22 17:00",
@@ -605,7 +623,7 @@
       "event_count": 12
     },
     {
-      "chapter": 68,
+      "chapter": 70,
       "title": "教会投毒水网与炼狱王都",
       "start_time": "3477-12-22 17:30",
       "preview_time": "3477-12-24 02:00",
@@ -614,7 +632,7 @@
       "event_count": 12
     },
     {
-      "chapter": 69,
+      "chapter": 71,
       "title": "太古水网主闸破译与冲车破障",
       "start_time": "3477-12-24 21:00",
       "preview_time": "3477-12-27 22:00",
@@ -623,7 +641,7 @@
       "event_count": 15
     },
     {
-      "chapter": 70,
+      "chapter": 72,
       "title": "黎恩菲娜神圣守护光幕与黑野猪酒馆长夜",
       "start_time": "3477-12-28 16:00",
       "preview_time": "3477-12-29 06:30",
@@ -632,7 +650,7 @@
       "event_count": 12
     },
     {
-      "chapter": 71,
+      "chapter": 73,
       "title": "校场誓师断刃·真理广场公审裁决与归林欢聚",
       "start_time": "3477-12-29 07:00",
       "preview_time": "3477-12-30 09:00",
@@ -641,7 +659,7 @@
       "event_count": 11
     },
     {
-      "chapter": 72,
+      "chapter": 74,
       "title": "跨年星港别邸·白金王宫贵宾款待与商行休整",
       "start_time": "3478-01-04 14:30",
       "preview_time": "3478-01-16 21:30",
@@ -650,7 +668,7 @@
       "event_count": 26
     },
     {
-      "chapter": 73,
+      "chapter": 75,
       "title": "古堡勘界踏查·旧领小住与黎明宪章加冕立盟",
       "start_time": "3478-01-17 09:30",
       "preview_time": "3478-01-26 12:00",
@@ -659,16 +677,25 @@
       "event_count": 18
     },
     {
-      "chapter": 74,
-      "title": "心木晨光、工坊赠礼与下城烟火",
+      "chapter": 76,
+      "title": "心木晨光·和平钟声、工坊赠礼与救济探视",
       "start_time": "3478-01-27 06:30",
+      "preview_time": "3478-02-05 18:30",
+      "end_time": "3478-02-05 18:45",
+      "next_start_time": "3478-02-06 14:00",
+      "event_count": 16
+    },
+    {
+      "chapter": 77,
+      "title": "下城烟火·临河温存、快门之约与满载启程",
+      "start_time": "3478-02-06 14:00",
       "preview_time": "3478-02-11 07:30",
       "end_time": "3478-02-11 08:15",
       "next_start_time": "3478-02-13 10:30",
-      "event_count": 36
+      "event_count": 20
     },
     {
-      "chapter": 75,
+      "chapter": 78,
       "title": "萌芽春酿、旧领酒庄与观星长谈",
       "start_time": "3478-02-13 10:30",
       "preview_time": "3478-02-22 22:00",
@@ -677,7 +704,7 @@
       "event_count": 17
     },
     {
-      "chapter": 76,
+      "chapter": 79,
       "title": "逆向巡礼、法尔肯热酒与边门哨音",
       "start_time": "3478-02-24 09:30",
       "preview_time": "3478-02-26 12:00",
@@ -686,7 +713,7 @@
       "event_count": 4
     },
     {
-      "chapter": 77,
+      "chapter": 80,
       "title": "凯旋归林、温泉知心与全营欢宴",
       "start_time": "3478-02-26 16:30",
       "preview_time": "3478-02-27 00:30",
