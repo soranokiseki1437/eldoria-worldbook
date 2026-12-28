@@ -1,13 +1,14 @@
 // ====================================================================
-// Viridia 时间驱动状态机引擎 v1.0.0
+// Viridia 时间驱动状态机引擎 v1.2.0
 // (圣光历 12×30 时间轴驱动 + 末剧情点首时间预告/过结束时间单步切章
 //  + 三态自由探索阀门 + 重生成/划卡/删楼精准回退
-//  + 菲娜允许/不允许插入时间枚举锁 + 全员NSFW全局近期8次冷却 + 真随机玩法洗牌袋)
+//  + 菲娜允许/不允许插入时间枚举锁 + 本地精确ID/大类归类与全历史双层正交期望比调权
+//  + 静默防重(零历史列表注入))
 // ====================================================================
 
 // <<<VIRIDIA_TIMELINE_START>>>
 const VIRIDIA_TIMELINE = {
-  "total_chapters": 77,
+  "total_chapters": 80,
   "chapters": [
     {
       "chapter": 1,
@@ -52,11 +53,11 @@ const VIRIDIA_TIMELINE = {
       "preview_time": "3476-07-26 22:00",
       "end_time": "3476-07-27 00:10",
       "next_start_time": "3476-07-27 07:30",
-      "event_count": 14
+      "event_count": 13
     },
     {
       "chapter": 6,
-      "title": "营地温情羁绊·突袭救幼狼与银流河畔交心",
+      "title": "营地温情羁绊·突袭救年幼狼人与银流河畔交心",
       "start_time": "3476-07-27 07:30",
       "preview_time": "3476-08-13 22:30",
       "end_time": "3476-08-13 22:30",
@@ -119,7 +120,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 13,
-      "title": "晨歇复盘与隔音长桌·玛格丽特密信与身份许可就绪",
+      "title": "晨歇商议与隔音长桌·玛格丽特密信与身份许可就绪",
       "start_time": "3476-09-17 07:00",
       "preview_time": "3476-09-20 18:00",
       "end_time": "3476-09-20 18:00",
@@ -146,7 +147,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 16,
-      "title": "借势止毒与幼狼归林·轮猎法令立信与大盟约铸成",
+      "title": "借势止毒与年幼狼人归林·轮猎法令立信与大盟约铸成",
       "start_time": "3476-10-18 10:00",
       "preview_time": "3476-10-29 19:30",
       "end_time": "3476-10-29 19:30",
@@ -155,7 +156,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 17,
-      "title": "驿馆盟约缔结·母亲手札与地图木雕战旗分兵",
+      "title": "驿馆盟约缔结·母亲手札与地图木雕战棋分兵",
       "start_time": "3476-11-01 08:00",
       "preview_time": "3476-11-06 06:00",
       "end_time": "3476-11-06 06:00",
@@ -173,7 +174,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 19,
-      "title": "月牙古泉·遗迹石闸解算与暗影异兽初战",
+      "title": "镜湖洗心·暗影机兽破闸与海港暗涌",
       "start_time": "3476-11-09 09:30",
       "preview_time": "3476-11-15 18:00",
       "end_time": "3476-11-15 21:30",
@@ -182,7 +183,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 20,
-      "title": "先灵石台·极剑试炼破执与太古秘辛起获",
+      "title": "绝壁誓约·黑帆暗舱寻根与王都暗网",
       "start_time": "3476-11-16 14:00",
       "preview_time": "3476-11-18 20:30",
       "end_time": "3476-11-18 20:50",
@@ -191,7 +192,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 21,
-      "title": "机巧穿轴与白鹰立信·货栈暗账与信义放行",
+      "title": "机巧穿轴与白鹰立信·货仓暗账与信义放行",
       "start_time": "3476-11-20 10:30",
       "preview_time": "3476-11-24 07:30",
       "end_time": "3476-11-24 08:15",
@@ -236,7 +237,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 26,
-      "title": "隔音长桌·冬日议事复盘与王都商路沙盘推演",
+      "title": "隔音长桌·冬日长桌议事与王都商路沙盘推演",
       "start_time": "3477-01-01 17:30",
       "preview_time": "3477-01-10 16:30",
       "end_time": "3477-01-10 17:00",
@@ -389,7 +390,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 43,
-      "title": "古堡残垣·祖训石碑摸索与领主责任觉醒",
+      "title": "酒庄隐伏·忠仆断骨立誓与修女夜行驰援",
       "start_time": "3477-05-15 09:30",
       "preview_time": "3477-05-15 20:00",
       "end_time": "3477-05-16 07:30",
@@ -398,7 +399,7 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 44,
-      "title": "篝火誓约·全队战损复盘与死牢劫狱誓约缔结",
+      "title": "篝火誓约·全队战损清点与死牢劫狱誓约缔结",
       "start_time": "3477-05-18 20:00",
       "preview_time": "3477-05-24 23:00",
       "end_time": "3477-05-26 05:30",
@@ -439,7 +440,7 @@ const VIRIDIA_TIMELINE = {
       "preview_time": "3477-07-17 14:30",
       "end_time": "3477-07-17 23:20",
       "next_start_time": "3477-07-20 18:00",
-      "event_count": 14
+      "event_count": 15
     },
     {
       "chapter": 49,
@@ -524,15 +525,24 @@ const VIRIDIA_TIMELINE = {
     },
     {
       "chapter": 58,
-      "title": "水牢回执·暗河滑翔归队与营火重逢",
+      "title": "水牢回执·暗河滑翔归队与甲胄暗探",
       "start_time": "3477-09-27 23:15",
-      "preview_time": "3477-10-06 14:30",
-      "end_time": "3477-10-06 14:48",
-      "next_start_time": "3477-10-07 22:30",
-      "event_count": 37
+      "preview_time": "3477-09-29 10:00",
+      "end_time": "3477-09-29 18:00",
+      "next_start_time": "3477-09-30 10:00",
+      "event_count": 15
     },
     {
       "chapter": 59,
+      "title": "方解石营火·酒庄刻符与商行查账",
+      "start_time": "3477-09-30 10:00",
+      "preview_time": "3477-10-06 14:30",
+      "end_time": "3477-10-06 14:48",
+      "next_start_time": "3477-10-07 22:30",
+      "event_count": 22
+    },
+    {
+      "chapter": 60,
       "title": "水磨暗坊·黑市物资对冲与重装机具过卡",
       "start_time": "3477-10-07 22:30",
       "preview_time": "3477-10-14 18:00",
@@ -541,7 +551,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 12
     },
     {
-      "chapter": 60,
+      "chapter": 61,
       "title": "方解石室·三件重器就位与死牢决战前夜封盒",
       "start_time": "3477-10-16 18:30",
       "preview_time": "3477-10-25 04:30",
@@ -550,7 +560,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 24
     },
     {
-      "chapter": 61,
+      "chapter": 62,
       "title": "哈根勘破弱点与加尔水泽潜渡",
       "start_time": "3477-10-25 18:30",
       "preview_time": "3477-10-30 22:10",
@@ -559,7 +569,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 21
     },
     {
-      "chapter": 62,
+      "chapter": 63,
       "title": "奇袭深层水牢与重剑斩碎莫尔茨重铠",
       "start_time": "3477-10-30 22:45",
       "preview_time": "3477-10-30 23:45",
@@ -568,7 +578,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 7
     },
     {
-      "chapter": 63,
+      "chapter": 64,
       "title": "信义抉择放行与暗室深夜守候喂汤",
       "start_time": "3477-11-01 00:05",
       "preview_time": "3477-11-01 04:30",
@@ -577,7 +587,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 8
     },
     {
-      "chapter": 64,
+      "chapter": 65,
       "title": "双城潜流与金鸢尾沙龙外交游说",
       "start_time": "3477-11-01 18:00",
       "preview_time": "3477-11-08 02:30",
@@ -586,16 +596,25 @@ const VIRIDIA_TIMELINE = {
       "event_count": 16
     },
     {
-      "chapter": 65,
-      "title": "取出王家秘库档案与奇袭维克托地下工坊",
+      "chapter": 66,
+      "title": "药棚坦白·取出王家秘库档案与地籍盟约",
       "start_time": "3477-11-10 14:00",
+      "preview_time": "3477-11-18 00:30",
+      "end_time": "3477-11-18 01:40",
+      "next_start_time": "3477-11-18 06:30",
+      "event_count": 13
+    },
+    {
+      "chapter": 67,
+      "title": "白垩暗记·奇袭维克托地下工坊与酒窖录词",
+      "start_time": "3477-11-18 06:30",
       "preview_time": "3477-11-25 18:00",
       "end_time": "3477-11-25 18:55",
       "next_start_time": "3477-11-26 17:30",
-      "event_count": 38
+      "event_count": 25
     },
     {
-      "chapter": 66,
+      "chapter": 68,
       "title": "宪章定规复健·押囚入都与御前决斗战前备战",
       "start_time": "3477-11-26 17:30",
       "preview_time": "3477-12-19 22:30",
@@ -604,7 +623,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 26
     },
     {
-      "chapter": 67,
+      "chapter": 69,
       "title": "黄沙仲裁决斗·高台九票终审与同盟决裂投毒",
       "start_time": "3477-12-21 18:30",
       "preview_time": "3477-12-22 17:00",
@@ -613,7 +632,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 12
     },
     {
-      "chapter": 68,
+      "chapter": 70,
       "title": "教会投毒水网与炼狱王都",
       "start_time": "3477-12-22 17:30",
       "preview_time": "3477-12-24 02:00",
@@ -622,7 +641,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 12
     },
     {
-      "chapter": 69,
+      "chapter": 71,
       "title": "太古水网主闸破译与冲车破障",
       "start_time": "3477-12-24 21:00",
       "preview_time": "3477-12-27 22:00",
@@ -631,7 +650,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 15
     },
     {
-      "chapter": 70,
+      "chapter": 72,
       "title": "黎恩菲娜神圣守护光幕与黑野猪酒馆长夜",
       "start_time": "3477-12-28 16:00",
       "preview_time": "3477-12-29 06:30",
@@ -640,7 +659,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 12
     },
     {
-      "chapter": 71,
+      "chapter": 73,
       "title": "校场誓师断刃·真理广场公审裁决与归林欢聚",
       "start_time": "3477-12-29 07:00",
       "preview_time": "3477-12-30 09:00",
@@ -649,7 +668,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 11
     },
     {
-      "chapter": 72,
+      "chapter": 74,
       "title": "跨年星港别邸·白金王宫贵宾款待与商行休整",
       "start_time": "3478-01-04 14:30",
       "preview_time": "3478-01-16 21:30",
@@ -658,25 +677,34 @@ const VIRIDIA_TIMELINE = {
       "event_count": 26
     },
     {
-      "chapter": 73,
+      "chapter": 75,
       "title": "古堡勘界踏查·旧领小住与黎明宪章加冕立盟",
       "start_time": "3478-01-17 09:30",
       "preview_time": "3478-01-26 12:00",
       "end_time": "3478-01-26 12:00",
       "next_start_time": "3478-01-27 06:30",
-      "event_count": 17
+      "event_count": 18
     },
     {
-      "chapter": 74,
-      "title": "心木晨光、工坊赠礼与下城烟火",
+      "chapter": 76,
+      "title": "心木晨光·和平钟声、工坊赠礼与救济探视",
       "start_time": "3478-01-27 06:30",
+      "preview_time": "3478-02-05 18:30",
+      "end_time": "3478-02-05 18:45",
+      "next_start_time": "3478-02-06 14:00",
+      "event_count": 16
+    },
+    {
+      "chapter": 77,
+      "title": "下城烟火·临河温存、快门之约与满载启程",
+      "start_time": "3478-02-06 14:00",
       "preview_time": "3478-02-11 07:30",
       "end_time": "3478-02-11 08:15",
       "next_start_time": "3478-02-13 10:30",
-      "event_count": 38
+      "event_count": 20
     },
     {
-      "chapter": 75,
+      "chapter": 78,
       "title": "萌芽春酿、旧领酒庄与观星长谈",
       "start_time": "3478-02-13 10:30",
       "preview_time": "3478-02-22 22:00",
@@ -685,7 +713,7 @@ const VIRIDIA_TIMELINE = {
       "event_count": 17
     },
     {
-      "chapter": 76,
+      "chapter": 79,
       "title": "逆向巡礼、法尔肯热酒与边门哨音",
       "start_time": "3478-02-24 09:30",
       "preview_time": "3478-02-26 12:00",
@@ -694,13 +722,13 @@ const VIRIDIA_TIMELINE = {
       "event_count": 4
     },
     {
-      "chapter": 77,
+      "chapter": 80,
       "title": "凯旋归林、温泉知心与全营欢宴",
       "start_time": "3478-02-26 16:30",
       "preview_time": "3478-02-27 00:30",
       "end_time": "3478-02-27 00:30",
       "next_start_time": null,
-      "event_count": 5
+      "event_count": 6
     }
   ]
 };
@@ -708,10 +736,22 @@ const VIRIDIA_TIMELINE = {
 
 // <<<VIRIDIA_NSFW_POOL_START>>>
 const VIRIDIA_NSFW_POOL = {
-  "version": "5.3.0",
-  "description": "Eldoria 真随机情趣玩法洗牌池 v5.3（新增背面火车便当三池联动与羞耻展示、正面/骑乘踩脸踩胸足控本番、脚踝交叉/二郎腿/侧卧托腮足交、侧卧剪刀位、后穴扩张、十字仰卧左右开弓/双穴/三穴/群交剪影等高阶群交体位，全局近期8次冷却）",
+  "version": "6.0.0",
+  "description": "Eldoria 真随机情趣玩法洗牌池 v6.0（本地精确ID/大类双级归类 + 全历史双层正交期望比动态调权 + 封顶防死锁 + 极简短期防连击 + 静默防重不向AI暴露历史）",
   "shuffle_rules": {
-    "global_recent_max": 8,
+    "history_mode": "full",
+    "cat_smooth_alpha": 2.0,
+    "cat_balance_power": 1.8,
+    "cat_mult_min": 0.12,
+    "cat_mult_max": 2.8,
+    "item_smooth_beta": 0.6,
+    "item_balance_power": 1.8,
+    "item_mult_min": 0.12,
+    "item_mult_max": 3.5,
+    "item_zero_bonus": 1.4,
+    "item_cooldown_recent": 6,
+    "short_cat_last1_mult": 0.04,
+    "short_cat_last2_mult": 0.25,
     "avoid_same_category_in_row": true,
     "non_penetrative_candidates": 3,
     "penetrative_position_candidates": 4,
@@ -2709,49 +2749,19 @@ function toBool(val) {
 }
 
 // --------------------------------------------------------------------
-// A. 菲娜允许/不允许插入时间枚举锁 & 全员全局近期 8 次冷却随机玩法引擎
+// A. 菲娜允许/不允许插入时间枚举锁、本地精确ID/大类双级归类与全历史双层正交期望比调权引擎
 // --------------------------------------------------------------------
-const INTIMACY_ACT_MAX_LEN = 8;
-
-function compactIntimacyAct(raw) {
+function cleanIntimacyAct(raw) {
     let s = String(raw || '').trim();
     if (!s) return '';
 
-    // 统一“女方被口 / 舔穴 / クンニ”等表述为 舔阴
+    // 仅做轻量清洗与“舔穴/クンニ/女方被口 → 舔阴”同义归一，严禁截断字数
     s = s
         .replace(/クンニリングス|クンニ|くんに|女方被口交|女方被口|女被男舔穴|女被男舔|被男方舔穴|被舔穴|被舔阴|跪舔前穴阴蒂|跪舔阴蒂|跪舔花唇|舔穴/g, '舔阴')
-        .replace(/[（(][^（）()]*[）)]/g, '')
         .replace(/[\[\]【】「」『』“”"'‘’《》]/g, '')
         .replace(/^[：:\s]+/, '')
-        .replace(/^(?:在|于)/, '')
-        .replace(/(?:直到|直至|并高潮|至高潮|到高潮|并潮吹|至潮吹|到潮吹).*$/g, '')
-        .replace(/(?:进行|一边|反复|细致|温柔|轻柔|慢慢)/g, '')
         .replace(/\s+/g, '')
         .replace(/[，,。；;、!！?？~～…·.]+$/g, '');
-    if (!s) return '';
-
-    let chars = Array.from(s);
-    if (chars.length > INTIMACY_ACT_MAX_LEN) {
-        const parts = s.split(/[，,。；;+、与和及并\/／—\-]+/).filter(Boolean);
-        if (parts.length > 1) {
-            const best = parts.find(p => p.includes('舔阴') && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
-                || parts.find(p => p.includes('舔阴'))
-                || parts.find(p => Array.from(p).length >= 2 && Array.from(p).length <= INTIMACY_ACT_MAX_LEN)
-                || parts[0];
-            s = best;
-            chars = Array.from(s);
-        }
-        if (chars.length > INTIMACY_ACT_MAX_LEN) {
-            const kIdx = s.indexOf('舔阴');
-            if (kIdx !== -1 && kIdx + 2 > INTIMACY_ACT_MAX_LEN) {
-                const preChars = Array.from(s.slice(0, kIdx));
-                const take = Math.max(0, INTIMACY_ACT_MAX_LEN - 2);
-                s = preChars.slice(Math.max(0, preChars.length - take)).join('') + '舔阴';
-            } else {
-                s = chars.slice(0, INTIMACY_ACT_MAX_LEN).join('');
-            }
-        }
-    }
     return s;
 }
 
@@ -2765,25 +2775,25 @@ function normalizeIntimacyActs(rawEvents) {
         } else if (item && typeof item === 'object') {
             raw = String(item.act || item.play || item.action || '');
         }
-        const compacted = compactIntimacyAct(raw);
-        if (compacted) out.push(compacted);
+        const cleaned = cleanIntimacyAct(raw);
+        if (cleaned) out.push(cleaned);
     }
     return out;
 }
 
-function pushFifoUnique(arr, val, maxLen = 8) {
-    const clean = compactIntimacyAct(val);
+function pushHistoryAct(arr, val) {
+    const clean = cleanIntimacyAct(val);
     if (!clean) return arr;
-    const existIdx = arr.indexOf(clean);
-    if (existIdx !== -1) arr.splice(existIdx, 1);
     arr.push(clean);
-    while (arr.length > maxLen) arr.shift();
     return arr;
 }
 
+/**
+ * 幂等重放 chat[0..maxIdx] 全部历史楼层中的 intimacy_events，保留完整有序非去重记录供全历史动态调权
+ * 划卡 / 重生成 / 删楼 时自动精准回退，全历史权重随之瞬时恢复
+ */
 function deriveGlobalRecentFromHistory(chat, maxIdx) {
-    const maxLen = (VIRIDIA_NSFW_POOL.shuffle_rules && VIRIDIA_NSFW_POOL.shuffle_rules.global_recent_max) || 8;
-    const globalRecent = [];
+    const globalHistory = [];
 
     if (Array.isArray(chat) && chat.length > 0 && maxIdx >= 0) {
         const end = Math.min(maxIdx, chat.length - 1);
@@ -2794,12 +2804,513 @@ function deriveGlobalRecentFromHistory(chat, maxIdx) {
             if (!parsed || !Array.isArray(parsed.intimacy_events) || parsed.intimacy_events.length === 0) continue;
             const acts = normalizeIntimacyActs(parsed.intimacy_events);
             for (const act of acts) {
-                pushFifoUnique(globalRecent, act, maxLen);
+                pushHistoryAct(globalHistory, act);
             }
         }
     }
 
-    return globalRecent;
+    return globalHistory;
+}
+
+// --------------------------------------------------------------------
+// A2. 本地玩法精确归类器（池子精确/变体匹配 + 严格大类规则 + 精确ID定位）
+// --------------------------------------------------------------------
+function normalizeNsfwTextForMatch(str) {
+    return String(str || '')
+        .trim()
+        .replace(/舔穴/g, '舔阴')
+        .replace(/[（(][^（）()]*[）)]/g, '')
+        .replace(/[\[\]【】「」『』“”"'‘’《》\s]/g, '');
+}
+
+function stripNsfwMaterialWords(str) {
+    return String(str || '').replace(/黑丝|白丝|丝袜|白袜|肉丝|裸足|裸腿|单脚|双脚/g, '');
+}
+
+function extractNsfwBigrams(str) {
+    const s = normalizeNsfwTextForMatch(str);
+    const set = new Set();
+    for (let i = 0; i < s.length - 1; i++) {
+        set.add(s.slice(i, i + 2));
+    }
+    return set;
+}
+
+let _cachedNsfwPoolIndex = null;
+function getNsfwPoolIndex() {
+    if (_cachedNsfwPoolIndex) return _cachedNsfwPoolIndex;
+    const entries = [];
+    const byCategory = {};
+    const pools = [
+        ['tier2', Array.isArray(VIRIDIA_NSFW_POOL.tier2_non_penetrative) ? VIRIDIA_NSFW_POOL.tier2_non_penetrative : []],
+        ['tier3', Array.isArray(VIRIDIA_NSFW_POOL.tier3_penetrative) ? VIRIDIA_NSFW_POOL.tier3_penetrative : []],
+        ['multi', Array.isArray(VIRIDIA_NSFW_POOL.multi_overlay) ? VIRIDIA_NSFW_POOL.multi_overlay : []]
+    ];
+    for (const [poolName, list] of pools) {
+        for (const it of list) {
+            if (!it || !it.id || !it.name) continue;
+            const fullNorm = normalizeNsfwTextForMatch(it.name);
+            const stripped = stripNsfwMaterialWords(fullNorm);
+            const variants = new Set([fullNorm, stripped]);
+            if (fullNorm.includes('/')) {
+                const parts = fullNorm.split('/');
+                variants.add(parts.join(''));
+                if (parts.length === 2) {
+                    variants.add(parts[0]);
+                    variants.add(parts[1]);
+                }
+            }
+            const entry = {
+                id: it.id,
+                name: it.name,
+                pool: poolName,
+                category: it.category || '',
+                fullNorm,
+                stripped,
+                variants: Array.from(variants).filter(v => v.length >= 3),
+                nameBigrams: extractNsfwBigrams(it.name)
+            };
+            entries.push(entry);
+            const key = `${poolName}:${entry.category}`;
+            if (!byCategory[key]) byCategory[key] = [];
+            byCategory[key].push(entry);
+        }
+    }
+    _cachedNsfwPoolIndex = { entries, byCategory };
+    return _cachedNsfwPoolIndex;
+}
+
+const NSFW_ITEM_STRICT_HINTS = {
+    t2_foot_under_table: /桌下|隔裤/,
+    t2_foot_toes_sole: /脚趾|脚心|龟头/,
+    t2_foot_sit_top_man_lying: /女坐男躺|上位/,
+    t2_foot_ankle_cross: /脚踝|交叉/,
+    t2_foot_trampling: /踩踏|站立.*踩/,
+    t2_foot_wall_stand: /靠墙/,
+    t2_foot_reverse: /反向|背对/,
+    t2_foot_crossed_legs: /二郎腿/,
+    t2_foot_side_recline: /侧卧|托腮/,
+    t2_foot_lap_kiss: /搭膝|吻足背/,
+    t2_foot_sit_double: /双足|面对面/,
+    t2_thigh_side_rub: /侧卧|夹腿摩擦/,
+    t2_thigh_lap_sit: /坐男方腿|坐.*腿上|椅|沙发/,
+    t2_thigh_prone_back: /趴姿|伏趴|臀沟/,
+    t2_thigh_supine_clamp: /仰躺|半靠|并腿|腿交/,
+    t2_thigh_stand_lift: /站立|单腿架起|腿根/,
+    t2_paizuri_kneel: /跪姿/,
+    t2_paizuri_prone: /趴姿|俯身/,
+    t2_paizuri_nipple_tease: /乳尖/,
+    t2_paizuri_naizuri: /贴胸/,
+    t2_paizuri_lying: /躺姿|跨跪胸腹/,
+    t2_paizuri_straddle_thighs: /跪跨大腿/,
+    t2_paizuri_69: /69/,
+    t2_paizuri_mouth_combo: /乳口并用/,
+    t2_armpit_rub: /腋交/,
+    t2_oral_deep_swallow: /深喉|吞精|咽精/,
+    t2_oral_open_mouth_tongue: /吐舌|接精/,
+    t2_oral_under_table: /桌下/,
+    t2_oral_curtain_corner: /帘后|暗角|门后|货箱/,
+    t2_oral_still_suck: /静置|含吻|含着不动/,
+    t2_oral_lying_prone: /仰躺|伏卧腿间/,
+    t2_oral_upside_down: /仰面|垂头|膝枕/,
+    t2_oral_edging_tease: /寸止|边缘/,
+    t2_oral_kneel_gaze: /跪姿|跪着|凝视|跪在/,
+    t2_hand_lap_kiss: /跨坐|深吻/,
+    t2_hand_nursing: /授乳|吮乳/,
+    t2_hand_whisper: /并肩|贴耳|低语/,
+    t2_hand_cloak_cover: /盲区|遮挡|斗篷|袖摆|隐秘/,
+    t2_water_secret: /水下|温泉|浴池/,
+    t2_frottage_stand_entrance: /站立|靠墙|穴口/,
+    t2_frottage_behind_clamp: /背后|夹腿/,
+    t2_frottage_lap_straddle: /跨坐|腿上/,
+    t2_reverse_table_sit: /抱坐|桌面|高台/,
+    t2_reverse_rear_bend: /俯身|桌沿|从后/,
+    t2_reverse_kneel_front: /单膝跪|正面舔阴/,
+    t2_reverse_pretend_sleep: /装睡|半梦/,
+    t2_reverse_side_knee_clamp: /侧卧|弓腰/,
+    t2_reverse_facesit_pussy: /跨坐.*脸|坐脸/,
+    t2_reverse_tongue_finger: /舔阴.*(?:指|双指)|指交.*舔阴|双重/,
+    t2_reverse_69: /69/,
+    t2_reverse_mutual_masturbation: /自慰/,
+    t2_reverse_fingering: /指交|双指|敏感点|敏感处|按揉/,
+    t2_rimming_facesit: /跨坐.*脸|坐脸/,
+    t2_rimming_table_bend: /趴桌/,
+    t2_rimming_bed_kneel: /跪趴/,
+    t2_rimming_supine_legs_up: /仰躺|抬腿/,
+    t2_rimming_anal_finger: /后穴指交|扩张/,
+    t3_missionary_bed_edge_stand: /床沿站立|站立正入/,
+    t3_missionary_legs_up: /抬腿/,
+    t3_missionary_mating_press: /压腿|屈膝/,
+    t3_missionary_leg_lock: /盘腰|锁紧/,
+    t3_missionary_closed_legs: /并腿/,
+    t3_missionary_tender: /传教士|垫腰|覆身|仰躺结合|正面正入|正入/,
+    t3_footlick_table: /桌面/,
+    t3_footlick_bed_edge: /床沿/,
+    t3_foot_missionary_face: /踩脸/,
+    t3_foot_missionary_chest: /踩胸/,
+    t3_foot_cowgirl_chest: /骑乘|女上位|搭胸/,
+    t3_footlick_missionary: /正面.*舔足|仰躺.*舔足|舔吻.*脚/,
+    t3_cowgirl_reverse: /反向/,
+    t3_cowgirl_grinding: /前倾|慢磨/,
+    t3_cowgirl_amazon: /亚马逊|压腿反攻/,
+    t3_cowgirl_front: /正面骑乘|女上位|跨坐/,
+    t3_seated_back_to_chest: /背靠|后入/,
+    t3_seated_face_to_face: /面对面|坐抱/,
+    t3_side_scissor: /剪刀位/,
+    t3_face_side_entry: /面对面|抬腿/,
+    t3_pretend_sleep_entry: /装睡/,
+    t3_spooning_side: /背对/,
+    t3_standing_back_carry_display: /羞耻展示/,
+    t3_standing_back_carry: /背面火车便当/,
+    t3_standing_carry_wall: /正面火车便当|火车便当/,
+    t3_standing_front_wall: /抵墙|正面/,
+    t3_standing_rear_one_leg: /背靠|托单腿|后入/,
+    t3_window_view_entry: /窗前|窗台|露台/,
+    t3_mirror_view_entry: /对镜|镜/,
+    t3_table_edge_front: /桌面|台面|工作台|书桌/,
+    t3_prone_flat_back: /趴卧|平躺/,
+    t3_prone_cushion_doggy: /跪趴|软垫|床榻/,
+    t3_standing_doggy_lowfreq: /站立|扶物/,
+    t3_water_float_entry: /温泉|水下|浴池|河畔/,
+    t3_anal_kneel_doggy: /跪趴/,
+    t3_anal_prone_flat: /俯趴|平躺/,
+    t3_anal_side_spoon: /侧卧|侧入/,
+    t3_anal_supine_legs_up: /仰躺|抬腿|正面/,
+    t3_anal_cowgirl: /骑乘|女上位/,
+    t3_anal_seated_back: /坐姿|背靠/
+};
+
+function resolveBestNsfwItemInCategory(raw, poolName, category) {
+    const { byCategory } = getNsfwPoolIndex();
+    const candidates = byCategory[`${poolName}:${category}`] || [];
+    if (candidates.length === 0) return null;
+    if (candidates.length === 1) return candidates[0];
+
+    const rawBigrams = extractNsfwBigrams(raw);
+    let best = null;
+    let bestScore = 0;
+
+    for (const e of candidates) {
+        let score = 0;
+        const hintRe = NSFW_ITEM_STRICT_HINTS[e.id];
+        if (hintRe && hintRe.test(raw)) score += 10;
+        for (const bg of rawBigrams) {
+            if (e.nameBigrams.has(bg)) score += 2;
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            best = e;
+        }
+    }
+    return (best && bestScore >= 4) ? best : null;
+}
+
+function isCompositeNsfwAct(raw) {
+    if (!/[与和及并+、]/.test(raw)) return false;
+    const { entries } = getNsfwPoolIndex();
+    const norm = normalizeNsfwTextForMatch(raw);
+    if (entries.some(e => e.fullNorm === norm)) return false;
+    const groups = [
+        /后入|正入|侧入|结合|骑乘|女上位|传教士|抽送|内射|深顶|火车便当|肛交/,
+        /口交|深喉|吞精|咽精|含吮|含吻|口爆/,
+        /手交|手动套弄|掌心手交|撸管/,
+        /足交|踩踏|踩弄|踩揉|脚趾|脚心|脚踝|裸足|白袜/,
+        /乳交|夹胸|腋交/,
+        /素股/,
+        /股交|腿交|夹腿摩擦/,
+        /舔阴|舔穴|指交|双指|自慰/,
+        /舔菊|后穴指交|后穴扩张/
+    ];
+    let hit = 0;
+    for (const g of groups) {
+        if (g.test(raw)) hit++;
+    }
+    return hit >= 2;
+}
+
+function matchNsfwPoolExactOrClose(raw) {
+    const { entries } = getNsfwPoolIndex();
+    const norm = normalizeNsfwTextForMatch(raw);
+    const stripped = stripNsfwMaterialWords(norm);
+    if (!norm) return null;
+
+    for (const e of entries) {
+        if (e.fullNorm === norm || (stripped.length >= 4 && e.stripped === stripped)) {
+            return { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'exact_pool' };
+        }
+    }
+
+    let best = null;
+    let bestScore = 0;
+    for (const e of entries) {
+        const rawIsSil = /剪影/.test(norm);
+        if (rawIsSil !== e.category.startsWith('silhouette_')) continue;
+        const rawHasPen = /结合|正入|后入|侧入|深插|深顶|抽送|内射|骑乘|肛交/.test(norm);
+        if (rawHasPen && e.pool === 'tier2') continue;
+        for (const v of e.variants) {
+            if (v === norm || (stripped.length >= 4 && v === stripped)) {
+                return { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'variant_pool' };
+            }
+            if (norm.length >= 4 && v.includes(norm)) {
+                const sc = norm.length / v.length;
+                if (sc >= 0.55 && sc > bestScore) {
+                    bestScore = sc;
+                    best = { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'substr_pool' };
+                }
+            } else if (v.length >= 4 && norm.includes(v)) {
+                const sc = v.length / norm.length;
+                if (sc >= 0.6 && sc > bestScore) {
+                    bestScore = sc;
+                    best = { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'superstr_pool' };
+                }
+            }
+        }
+    }
+    return best;
+}
+
+function classifyNsfwByRules(raw) {
+    const s = cleanIntimacyAct(raw);
+    const results = [];
+    const add = (poolName, category, reason) => {
+        if (!results.some(r => r.pool === poolName && r.category === category)) {
+            const resolved = (poolName === 'none') ? null : resolveBestNsfwItemInCategory(s, poolName, category);
+            results.push({
+                pool: poolName,
+                category,
+                itemId: resolved ? resolved.id : null,
+                itemName: resolved ? resolved.name : null,
+                method: `rule:${reason}`
+            });
+        }
+    };
+
+    if (/剪影|隔帘透影|窗影|屏风影/.test(s)) {
+        if (/夹击|双穴|围侍|多人|3P|轮流/.test(s)) {
+            add('multi', 'silhouette_multi', 'sil_multi');
+            return results;
+        }
+        if (/后入|正入|侧入|骑乘|坐抱|火车便当|传教士|结合|抵墙抬腿|肛交/.test(s)) {
+            add('tier3', 'silhouette_pen', 'sil_pen');
+            return results;
+        }
+        add('tier2', 'silhouette_nonpen', 'sil_nonpen');
+        return results;
+    }
+
+    if (/二女一男|双女|双人|两人|三穴|双穴|双管齐下|双龙|夹心|前后夹击|前口后入|三人|围侍|轮流|轮番|轮换|接力|另一人|两根|第三人|3P|4P|群交|齐开|同舔|各踩一人|一口一手|左右双手同时|双线分工|旁侧|头侧|(?:前方|后方|正面).*\+.*\s*(?:前方|后方|正面|旁侧|另一人)|(?:\+|与).*前方(?:口交|乳交|舔阴|深喉|深吻)/.test(s)) {
+        if (/二女一男|双女/.test(s)) add('multi', 'ffm_combo', 'multi_ffm');
+        else if (/三人|围侍|三穴|接力|轮番|主动作/.test(s)) add('multi', 'relay_surround', 'multi_relay');
+        else if (/轮换不同非插入|各踩一人|双线分工|上下同时爱抚|素股.*口交|一口一手|左右双手同时|双龙|两根|前方口交.*舔阴/.test(s)) add('multi', 'nonpen_combo', 'multi_nonpen');
+        else if (/骑乘|正入|仰躺|仰卧|正面.*结合|坐抱|69.*插入|坐姿背靠.*吻乳/.test(s) && !/从后环抱/.test(s)) add('multi', 'front_ride_combo', 'multi_front');
+        else if (/双穴|双管齐下|后入|跪趴|侧入|侧卧进入|肛交|菊穴|夹击|夹心|背后托抱|从后环抱/.test(s)) add('multi', 'back_sandwich', 'multi_back');
+        else add('multi', 'nonpen_combo', 'multi_nonpen');
+        return results;
+    }
+
+    const hasPenSignal = /正入|后入|侧入|结合|插入|深插|深顶|抽送|内射|骑乘|女上位|传教士|火车便当|肛交|走后门|亚马逊位|剪刀位|坐抱|托单腿|抵墙抬腿|(?:桌面|台面).*仰躺/.test(s);
+    let matchedFootSex = false;
+    if (hasPenSignal) {
+        if (/肛交|走后门|(?:后穴|菊穴|后庭).*(?:插|入|顶|结合)/.test(s)) add('tier3', 'anal', 'pen_anal');
+        else if (/舔足|脚趾|脚心|踩脸|踩胸|搭胸|足控|捧脚/.test(s)) {
+            add('tier3', 'foot_sex', 'pen_foot_sex');
+            matchedFootSex = true;
+        } else if (/温泉|水下|浴池|河畔/.test(s)) add('tier3', 'water', 'pen_water');
+        else if (/火车便当|抵墙抬腿|站立背靠|站立正面|托单腿|抱操|悬空/.test(s)) add('tier3', 'standing', 'pen_standing');
+        else if (/窗前|对镜|(?:桌面|台面).*(?:仰躺|正面|结合)/.test(s)) add('tier3', 'table', 'pen_table');
+        else if (/面对面坐抱|坐姿背靠|坐抱|莲花坐/.test(s)) add('tier3', 'seated', 'pen_seated');
+        else if (/女上位|骑乘|亚马逊位|跨坐.*(?:内射|结合|深顶|摇|插)/.test(s)) add('tier3', 'cowgirl', 'pen_cowgirl');
+        else if (/侧卧|侧入|剪刀位|汤匙|装睡.*结合/.test(s)) add('tier3', 'side', 'pen_side');
+        else if (/后入|跪趴|趴卧平躺|狗爬|背入|扶物后/.test(s)) add('tier3', 'doggy', 'pen_doggy');
+        else if (/正入|传教士|深插|仰躺结合|正面.*结合|覆身.*抽送|抽送|床沿.*(?:正入|仰躺|结合)|深入结合|压腿|并腿|盘腰/.test(s)) add('tier3', 'missionary', 'pen_missionary');
+    }
+
+    const checkNonPen = !hasPenSignal || /[与和及并+、]/.test(s);
+    if (checkNonPen) {
+        if (/舔菊|后穴指交|后穴扩张|扩肛|舔.*(?:后穴|菊)/.test(s)) add('tier2', 'rimming', 'np_rimming');
+        if (!matchedFootSex && /足交|踩踏|踩弄|踩揉|脚趾|脚心|脚踝.*套弄|裸足|白袜|(?:双足|单脚|双脚).*(?:踩|蹭|交|挑逗|磨)/.test(s)) add('tier2', 'foot', 'np_foot');
+        if (/乳交|夹胸|乳尖扫|贴胸滑蹭|乳口并用|腋交/.test(s)) add('tier2', 'paizuri', 'np_paizuri');
+        if (/素股|穴口.*磨|花唇.*磨/.test(s)) add('tier2', 'frottage', 'np_frottage');
+        if (/股交|腿交|腿根蹭|夹腿摩擦|大腿缝|臀沟/.test(s)) add('tier2', 'thigh_butt', 'np_thigh_butt');
+        if (/口交|深喉|吞精|咽精|含吮|含吻|吹箫|口爆|接精|舔茎|手口交替/.test(s)) add('tier2', 'oral', 'np_oral');
+        if (/舔阴|指交|双指|抠挖|按揉敏感|敏感处|自慰|69/.test(s)) add('tier2', 'reverse_finger', 'np_reverse_finger');
+        if (/手交|手动套弄|掌心手交|撸管|手口交替/.test(s) || (!results.some(r => r.category === 'foot') && /套弄/.test(s))) add('tier2', 'handjob', 'np_handjob');
+    }
+
+    if (results.length === 0 && /揉胸|托揉胸|抚胸|亲吻|吮乳|吻耳|摸膝|拥吻|摸腿|爱抚/.test(s)) {
+        add('none', 'light_foreplay', 'light_foreplay');
+    }
+
+    return results;
+}
+
+function classifyIntimacyAct(raw) {
+    const s = cleanIntimacyAct(raw);
+    if (!s) return [];
+    if (!isCompositeNsfwAct(s)) {
+        const exact = matchNsfwPoolExactOrClose(s);
+        if (exact) return [exact];
+    }
+    const ruleHits = classifyNsfwByRules(s);
+    if (ruleHits.length > 0) return ruleHits;
+    const fallback = matchNsfwPoolExactOrClose(s);
+    if (fallback) return [fallback];
+    return [];
+}
+
+/**
+ * 基于完整历史记录实时构建单池全历史账本与双层正交期望比算权器
+ * 1. 大类层：按当前可抽子池的静态权重计算理论期望，按 (E+α)/(C+α)^γ 调权并硬封顶，尊重静态配比且防止场景项霸屏
+ * 2. 小项层：仅在所属大类内部按组内精确命中总次数计算期望比（大类 0 次时保持中性 1.0，杜绝双重膨胀）
+ * 3. 短期层：近 6 次小项冷却 + 近 1/2 次大类防连庄，阻断追平连击
+ */
+function buildDynamicPoolProfile(allActs, poolName, rulesOrLegacyWindow = {}, maybeRules = null) {
+    const rules = (typeof rulesOrLegacyWindow === 'object' && rulesOrLegacyWindow !== null)
+        ? rulesOrLegacyWindow
+        : ((maybeRules && typeof maybeRules === 'object') ? maybeRules : {});
+
+    const numOr = (val, fallback) => (typeof val === 'number' && !isNaN(val) && val > 0) ? val : fallback;
+    const intOr = (val, fallback) => {
+        const n = parseInt(val, 10);
+        return (!isNaN(n) && n >= 0) ? n : fallback;
+    };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const getBaseW = (it) => (it && typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
+
+    const itemCooldownN = intOr(rules.item_cooldown_recent, 6);
+    const catAlpha = numOr(rules.cat_smooth_alpha, 2.0);
+    const catPower = numOr(rules.cat_balance_power, 1.8);
+    const catMin = numOr(rules.cat_mult_min, 0.12);
+    const catMax = numOr(rules.cat_mult_max, 2.8);
+    const itemBeta = numOr(rules.item_smooth_beta, 0.6);
+    const itemPower = numOr(rules.item_balance_power, 1.8);
+    const itemMin = numOr(rules.item_mult_min, 0.12);
+    const itemMax = numOr(rules.item_mult_max, 3.5);
+    const itemZeroBonus = numOr(rules.item_zero_bonus, 1.4);
+    const shortLast1Mult = numOr(rules.short_cat_last1_mult, 0.04);
+    const shortLast2Mult = numOr(rules.short_cat_last2_mult, 0.25);
+
+    const poolHits = [];
+    if (Array.isArray(allActs)) {
+        for (const rawAct of allActs) {
+            const classified = classifyIntimacyAct(rawAct);
+            for (const hit of classified) {
+                if (hit.pool === poolName) {
+                    poolHits.push({ ...hit, raw: cleanIntimacyAct(rawAct) });
+                }
+            }
+        }
+    }
+
+    const catCounts = {};
+    const itemCounts = {};
+    for (const h of poolHits) {
+        if (h.category) {
+            catCounts[h.category] = (catCounts[h.category] || 0) + 1;
+        }
+        if (h.itemId) {
+            itemCounts[h.itemId] = (itemCounts[h.itemId] || 0) + 1;
+        }
+    }
+
+    const recentItemSlice = itemCooldownN > 0 ? poolHits.slice(-itemCooldownN) : [];
+    const cooldownIds = new Set();
+    const cooldownNames = [];
+    for (const h of recentItemSlice) {
+        if (h.itemId) cooldownIds.add(h.itemId);
+        if (h.itemName) cooldownNames.push(h.itemName);
+        else if (h.raw) cooldownNames.push(h.raw);
+    }
+
+    const last1Cat = poolHits.length >= 1 ? (poolHits[poolHits.length - 1].category || null) : null;
+    const last2Cat = poolHits.length >= 2 ? (poolHits[poolHits.length - 2].category || null) : null;
+
+    const getShortTermMultiplier = (cat) => {
+        if (!cat) return 1.0;
+        if (cat === last1Cat) return shortLast1Mult;
+        if (cat === last2Cat) return shortLast2Mult;
+        return 1.0;
+    };
+
+    const createScopeEvaluator = (scopeItems) => {
+        const catBaseW = {};
+        const catItemTotal = {};
+        let totalBaseW = 0;
+
+        if (Array.isArray(scopeItems)) {
+            for (const it of scopeItems) {
+                if (!it || !it.name) continue;
+                const w = getBaseW(it);
+                const c = it.category || '';
+                if (c) {
+                    catBaseW[c] = (catBaseW[c] || 0) + w;
+                    if (it.id) {
+                        catItemTotal[c] = (catItemTotal[c] || 0) + (itemCounts[it.id] || 0);
+                    }
+                }
+                totalBaseW += w;
+            }
+        }
+
+        let scopeCatTotal = 0;
+        for (const c of Object.keys(catBaseW)) {
+            scopeCatTotal += (catCounts[c] || 0);
+        }
+
+        const getCategoryMultiplier = (cat) => {
+            if (!cat || scopeCatTotal <= 0 || totalBaseW <= 0 || !catBaseW[cat]) return 1.0;
+            const expected = scopeCatTotal * (catBaseW[cat] / totalBaseW);
+            const actual = catCounts[cat] || 0;
+            const ratio = (expected + catAlpha) / (actual + catAlpha);
+            return clamp(Math.pow(ratio, catPower), catMin, catMax);
+        };
+
+        const getItemMultiplier = (it) => {
+            if (!it || !it.id) return 1.0;
+            const c = it.category || '';
+            const cItemTotal = c ? (catItemTotal[c] || 0) : 0;
+            if (cItemTotal <= 0 || !c || !catBaseW[c]) return 1.0;
+            const expected = cItemTotal * (getBaseW(it) / catBaseW[c]);
+            const actual = itemCounts[it.id] || 0;
+            const ratio = (expected + itemBeta) / (actual + itemBeta);
+            let mult = clamp(Math.pow(ratio, itemPower), itemMin, itemMax);
+            if (actual === 0) {
+                mult *= itemZeroBonus;
+            }
+            return mult;
+        };
+
+        const getCombinedMultiplier = (it) => {
+            const c = it ? (it.category || '') : '';
+            return getCategoryMultiplier(c) * getItemMultiplier(it) * getShortTermMultiplier(c);
+        };
+
+        return {
+            scopeCatTotal,
+            totalBaseW,
+            catBaseW,
+            catItemTotal,
+            getCategoryMultiplier,
+            getItemMultiplier,
+            getShortTermMultiplier,
+            getCombinedMultiplier
+        };
+    };
+
+    return {
+        poolName,
+        poolHits,
+        totalHits: poolHits.length,
+        cooldownIds,
+        cooldownNames,
+        catCounts,
+        itemCounts,
+        uniqueItemCount: Object.keys(itemCounts).length,
+        last1Cat,
+        last2Cat,
+        getShortTermMultiplier,
+        createScopeEvaluator
+    };
 }
 
 /**
@@ -2832,21 +3343,43 @@ function formatIntimacyLedger(currentTimeIso) {
 
 function isNameInCooldown(itemName, cooldownList) {
     if (!itemName || !Array.isArray(cooldownList) || cooldownList.length === 0) return false;
-    const norm = String(itemName).trim();
+    const norm = normalizeNsfwTextForMatch(itemName);
     for (const c of cooldownList) {
-        const cs = String(c || '').trim();
+        const cs = normalizeNsfwTextForMatch(c);
         if (!cs) continue;
-        if (norm === cs || norm.includes(cs) || cs.includes(norm)) return true;
+        if (norm === cs || (cs.length >= 4 && norm.includes(cs)) || (norm.length >= 4 && cs.includes(norm))) return true;
     }
     return false;
 }
 
-function pickWeightedDistinct(items, count, cooldownNames = [], usedNamesSet = new Set(), boostFn = null) {
+function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesSet = new Set(), boostFn = null) {
     if (!Array.isArray(items) || items.length === 0 || count <= 0) return [];
     const available = items.filter(it => it && it.name && !usedNamesSet.has(it.name));
-    let candidates = available.filter(it => !isNameInCooldown(it.name, cooldownNames));
+
+    const isProfile = profileOrCooldown && typeof profileOrCooldown === 'object' && !Array.isArray(profileOrCooldown);
+    const cooldownIds = isProfile && profileOrCooldown.cooldownIds instanceof Set ? profileOrCooldown.cooldownIds : null;
+    const cooldownNames = isProfile
+        ? (Array.isArray(profileOrCooldown.cooldownNames) ? profileOrCooldown.cooldownNames : [])
+        : (Array.isArray(profileOrCooldown) ? profileOrCooldown : []);
+    // 基于传入的完整子池 items 构建期望比评估器（不受同回合前序已抽 usedNames 扰动）
+    const evaluator = (isProfile && typeof profileOrCooldown.createScopeEvaluator === 'function')
+        ? profileOrCooldown.createScopeEvaluator(items)
+        : null;
+    const legacyGetCatMult = (!evaluator && isProfile && typeof profileOrCooldown.getCategoryMultiplier === 'function')
+        ? profileOrCooldown.getCategoryMultiplier
+        : null;
+
+    const isInCooldown = (it) => {
+        if (cooldownIds && it.id && cooldownIds.has(it.id)) return true;
+        if (isNameInCooldown(it.name, cooldownNames)) return true;
+        return false;
+    };
+
+    let candidates = available.filter(it => !isInCooldown(it));
+    let useCooldownFallback = false;
     if (candidates.length < count) {
         candidates = available.slice();
+        useCooldownFallback = true;
     }
 
     const picked = [];
@@ -2859,7 +3392,11 @@ function pickWeightedDistinct(items, count, cooldownNames = [], usedNamesSet = n
         let totalW = 0;
         const weights = pool.map(it => {
             let w = (typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
+            if (evaluator) w *= evaluator.getCombinedMultiplier(it);
+            else if (legacyGetCatMult) w *= legacyGetCatMult(it.category);
+            if (useCooldownFallback && isInCooldown(it)) w *= 0.05;
             if (typeof boostFn === 'function') w *= boostFn(it);
+            if (w <= 0 || isNaN(w)) w = 0.0001;
             totalW += w;
             return w;
         });
@@ -2883,7 +3420,7 @@ function pickWeightedDistinct(items, count, cooldownNames = [], usedNamesSet = n
     return picked;
 }
 
-function rollNsfwPlayHint(globalRecent) {
+function rollNsfwPlayHint(globalHistory) {
     const rules = VIRIDIA_NSFW_POOL.shuffle_rules || {};
     const nonPenCount = parseInt(rules.non_penetrative_candidates, 10) || 3;
     const penPosCount = parseInt(rules.penetrative_position_candidates, 10) || 4;
@@ -2893,17 +3430,21 @@ function rollNsfwPlayHint(globalRecent) {
     const tier2 = Array.isArray(VIRIDIA_NSFW_POOL.tier2_non_penetrative) ? VIRIDIA_NSFW_POOL.tier2_non_penetrative : [];
     const tier3 = Array.isArray(VIRIDIA_NSFW_POOL.tier3_penetrative) ? VIRIDIA_NSFW_POOL.tier3_penetrative : [];
     const multi = Array.isArray(VIRIDIA_NSFW_POOL.multi_overlay) ? VIRIDIA_NSFW_POOL.multi_overlay : [];
-    const cooldown = Array.isArray(globalRecent) ? globalRecent : [];
+    const allActs = Array.isArray(globalHistory) ? globalHistory : [];
     const usedNames = new Set();
 
-    const restrainedPool = tier2.filter(it => !it.unlocked_only);
-    const nonPenPicks = pickWeightedDistinct(restrainedPool, nonPenCount, cooldown, usedNames);
+    const tier2Profile = buildDynamicPoolProfile(allActs, 'tier2', rules);
+    const tier3Profile = buildDynamicPoolProfile(allActs, 'tier3', rules);
+    const multiProfile = buildDynamicPoolProfile(allActs, 'multi', rules);
 
-    const penPositions = pickWeightedDistinct(tier3, penPosCount, cooldown, usedNames);
+    const restrainedPool = tier2.filter(it => !it.unlocked_only);
+    const nonPenPicks = pickWeightedDistinct(restrainedPool, nonPenCount, tier2Profile, usedNames);
+
+    const penPositions = pickWeightedDistinct(tier3, penPosCount, tier3Profile, usedNames);
     const unlockedDetour = pickWeightedDistinct(
         tier2,
         penDetourCount,
-        cooldown,
+        tier2Profile,
         usedNames,
         (it) => (it.unlocked_only ? 1.8 : 1.0)
     );
@@ -2913,15 +3454,10 @@ function rollNsfwPlayHint(globalRecent) {
     }
 
     // 群交池全量开放
-    const multiPicks = pickWeightedDistinct(multi, multiCount, cooldown, usedNames);
-
-    const recentText = (Array.isArray(cooldown) && cooldown.length > 0)
-        ? cooldown.join('、')
-        : '无';
+    const multiPicks = pickWeightedDistinct(multi, multiCount, multiProfile, usedNames);
 
     return [
         '【随机玩法备用池】（当剧情需要NSFW时可选，不需要则忽略）',
-        `- 近期玩过（本次不考虑）：${recentText}`,
         `- 非插入：${nonPenPicks.map(it => `[${it.name}]`).join(' / ')}`,
         `- 插入：${penDisplay.join(' / ')}`,
         `- 如果发生群交事件：${multiPicks.map(it => `[${it.name}]`).join(' / ')}`
@@ -3087,13 +3623,13 @@ function deriveStateFromHistory(chat, maxIdx, exploreMode = 'auto') {
                 exploreMode: normalizeExploreMode(exploreMode),
                 fallbackFinaAlone: false
             });
-            const globalRecent = deriveGlobalRecentFromHistory(chat, i);
-            result.vars.intimacy_global_recent = globalRecent;
+            const globalHistory = deriveGlobalRecentFromHistory(chat, i);
             result.vars.intimacy_ledger = formatIntimacyLedger(result.vars.current_time_iso);
             return {
                 sourceMsgIdx: i,
                 aiData: parsed,
-                result
+                result,
+                globalHistory
             };
         }
     }
@@ -3153,8 +3689,7 @@ function isSameViridiaState(a, b) {
         toBool(a.is_fina_alone) === toBool(b.is_fina_alone) &&
         normalizeExploreMode(a.eldoria_explore_mode) === normalizeExploreMode(b.eldoria_explore_mode) &&
         String(a.next_chapter_anchor || '') === String(b.next_chapter_anchor || '') &&
-        String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '') &&
-        JSON.stringify(a.intimacy_global_recent || []) === JSON.stringify(b.intimacy_global_recent || [])
+        String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '')
     );
 }
 
@@ -3182,6 +3717,7 @@ async function updateViridiaVars(newVars) {
         }
 
         const merged = { ...current, ...payload };
+        delete payload.intimacy_global_recent;
         const effChapter = parseInt(merged.chapter, 10) || 1;
         const timeObj = parseHolyTime(merged.current_time_iso)
             || parseHolyTime(merged.current_time)
@@ -3191,29 +3727,37 @@ async function updateViridiaVars(newVars) {
         payload.current_time_iso = timeObj.iso;
         payload.current_time = timeObj.display;
         payload.next_chapter_anchor = formatNextChapterAnchor(effChapter, timeObj.iso);
-
-        const effGlobalRecent = Array.isArray(payload.intimacy_global_recent)
-            ? payload.intimacy_global_recent
-            : (Array.isArray(current.intimacy_global_recent) ? current.intimacy_global_recent : []);
-        if (payload.intimacy_global_recent === undefined && !Array.isArray(current.intimacy_global_recent)) {
-            payload.intimacy_global_recent = effGlobalRecent;
-        }
         payload.intimacy_ledger = formatIntimacyLedger(timeObj.iso);
+
+        const context = getSTContext();
         if (payload.nsfw_play_hint === undefined && !current.nsfw_play_hint) {
-            payload.nsfw_play_hint = rollNsfwPlayHint(effGlobalRecent);
+            const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+            const effGlobalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
+            payload.nsfw_play_hint = rollNsfwPlayHint(effGlobalHistory);
         }
 
         const optChat = { type: 'chat' };
         let updated = false;
 
-        const context = getSTContext();
         try {
             if (context && context.chatMetadata) {
-                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...payload };
+                const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
+                delete nextMetaVars.intimacy_global_recent;
+                context.chatMetadata.variables = nextMetaVars;
                 updated = true;
             }
         } catch (e) {
             console.warn('[Viridia] 同步写入内存 chatMetadata 异常:', e);
+        }
+
+        if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.deleteVariable === 'function') {
+            try {
+                await TavernHelper.deleteVariable('intimacy_global_recent', optChat);
+            } catch (_) {}
+        } else if (typeof deleteVariable === 'function') {
+            try {
+                await deleteVariable('intimacy_global_recent', optChat);
+            } catch (_) {}
         }
 
         if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
@@ -3241,7 +3785,9 @@ async function updateViridiaVars(newVars) {
 
         try {
             if (context && context.chatMetadata) {
-                context.chatMetadata.variables = { ...(context.chatMetadata.variables || {}), ...payload };
+                const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
+                delete nextMetaVars.intimacy_global_recent;
+                context.chatMetadata.variables = nextMetaVars;
                 if (typeof context.saveMetadata === 'function') {
                     await context.saveMetadata();
                 }
@@ -3475,7 +4021,13 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const previewTime = chMeta ? (chMeta.preview_time || chMeta.last_event_time || '-') : '-';
             const endTime = (chMeta && (chMeta.end_time || chMeta.last_event_time)) ? (chMeta.end_time || chMeta.last_event_time) : '终章';
             const ledgerHtml = formatIntimacyLedger(timeObj.iso).replace(/\n/g, '<br/>');
-            const hintHtml = String(vars.nsfw_play_hint || rollNsfwPlayHint(vars.intimacy_global_recent)).replace(/\n/g, '<br/>');
+            let rawHint = vars.nsfw_play_hint;
+            if (!rawHint) {
+                const context = getSTContext();
+                const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+                rawHint = rollNsfwPlayHint(deriveGlobalRecentFromHistory(chat, chat.length - 1));
+            }
+            const hintHtml = String(rawHint).replace(/\n/g, '<br/>');
 
             notifyViridia(
                 'info',
@@ -3526,7 +4078,6 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                     is_free_explore: currentMode === 'lock_free',
                     is_fina_alone: false,
                     eldoria_explore_mode: currentMode,
-                    intimacy_global_recent: [],
                     intimacy_ledger: formatIntimacyLedger(initTime.iso),
                     nsfw_play_hint: rollNsfwPlayHint([])
                 };
@@ -3543,7 +4094,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 
             const newVars = {
                 ...derived.result.vars,
-                nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent)
+                nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory)
             };
             await updateViridiaVars(newVars);
             updateExploreButtonUI(newVars.eldoria_explore_mode, newVars.is_free_explore);
@@ -3551,7 +4102,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
 
             notifyViridia(
                 'success',
-                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量与近期玩法！<br/>` +
+                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量！<br/>` +
                 `【当前章节】：第 ${newVars.chapter} 章 ｜ 【时间】：${newVars.current_time}<br/>` +
                 `【探索阀门】：${meta.statusText}`,
                 'Viridia 状态机'
@@ -3575,7 +4126,7 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const nextIsFree = currentMode === 'lock_free';
             const context = getSTContext();
             const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
-            const globalRecent = deriveGlobalRecentFromHistory(chat, chat.length - 1);
+            const globalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
 
             const curTimeObj = parseHolyTime(vars.current_time_iso) || parseHolyTime(vars.current_time) || getDefaultTimeForChapter(prevChapter);
             const nextStartObj = getDefaultTimeForChapter(nextChapter);
@@ -3590,9 +4141,8 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 is_free_explore: nextIsFree,
                 is_fina_alone: false,
                 eldoria_explore_mode: currentMode,
-                intimacy_global_recent: globalRecent,
                 intimacy_ledger: formatIntimacyLedger(targetTimeObj.iso),
-                nsfw_play_hint: rollNsfwPlayHint(globalRecent)
+                nsfw_play_hint: rollNsfwPlayHint(globalHistory)
             });
 
             updateExploreButtonUI(currentMode, nextIsFree);
@@ -3638,7 +4188,7 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
 
         const targetVars = {
             ...derived.result.vars,
-            nsfw_play_hint: rollNsfwPlayHint(derived.result.vars.intimacy_global_recent)
+            nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory)
         };
         const changed = !isSameViridiaState(currentVars, targetVars);
 
@@ -3647,7 +4197,7 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
         }
 
         if (!changed && silentIfUnchanged && currentVars.nsfw_play_hint) {
-            if (reason === 'regenerate' || reason === 'swipe') {
+            if (reason === 'regenerate' || reason === 'swipe' || reason === 'swipe_switch' || reason === 'delete') {
                 await updateViridiaVars({ nsfw_play_hint: targetVars.nsfw_play_hint });
             }
             updateExploreButtonUI(currentMode, targetVars.is_free_explore);
@@ -3701,7 +4251,7 @@ function markCurrentChatAsReady() {
         const isFa = derived
             ? derived.result.vars.is_fina_alone
             : toBool(vars.is_fina_alone);
-        const globalRecent = deriveGlobalRecentFromHistory(chat, chat.length - 1);
+        const globalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
         const expectedNextAnchor = formatNextChapterAnchor(chap, timeObj.iso);
         const expectedLedger = formatIntimacyLedger(timeObj.iso);
 
@@ -3715,7 +4265,7 @@ function markCurrentChatAsReady() {
             !vars.eldoria_explore_mode ||
             vars.next_chapter_anchor !== expectedNextAnchor ||
             vars.intimacy_ledger !== expectedLedger ||
-            JSON.stringify(vars.intimacy_global_recent || []) !== JSON.stringify(globalRecent) ||
+            vars.intimacy_global_recent !== undefined ||
             !vars.nsfw_play_hint
         ) {
             updateViridiaVars({
@@ -3726,9 +4276,8 @@ function markCurrentChatAsReady() {
                 is_free_explore: isFe,
                 is_fina_alone: isFa,
                 next_chapter_anchor: expectedNextAnchor,
-                intimacy_global_recent: globalRecent,
                 intimacy_ledger: expectedLedger,
-                nsfw_play_hint: rollNsfwPlayHint(globalRecent)
+                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalHistory)
             });
         }
     } catch (e) {
@@ -3828,10 +4377,9 @@ async function onViridiaMessageRendered(messageId) {
             fallbackFinaAlone: toBool(baseVars.is_fina_alone)
         });
 
-        const globalRecent = deriveGlobalRecentFromHistory(chat, msgIdx);
-        outcome.vars.intimacy_global_recent = globalRecent;
+        const globalHistory = deriveGlobalRecentFromHistory(chat, msgIdx);
         outcome.vars.intimacy_ledger = formatIntimacyLedger(outcome.vars.current_time_iso);
-        outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalRecent);
+        outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalHistory);
 
         await updateViridiaVars(outcome.vars);
         updateExploreButtonUI(outcome.vars.eldoria_explore_mode, outcome.vars.is_free_explore);
@@ -3865,6 +4413,11 @@ if (typeof module !== 'undefined' && module.exports) {
         parseHolyTime,
         extractTimeFromMessageText,
         extractMVUFromMessage,
+        cleanIntimacyAct,
+        classifyIntimacyAct,
+        deriveGlobalRecentFromHistory,
+        buildDynamicPoolProfile,
+        pickWeightedDistinct,
         formatIntimacyLedger,
         formatNextChapterAnchor,
         rollNsfwPlayHint,

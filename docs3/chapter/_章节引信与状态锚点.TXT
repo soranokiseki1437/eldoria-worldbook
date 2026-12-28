@@ -1,0 +1,18 @@
+ID: CH_D3_00
+名称: 章节引信与状态锚点
+触发关键词:
+始终触发: 是
+注入深度: 0
+顺序: 1000
+防止进一步递归: 否
+内容:
+<chapter_anchor>
+当前主线章节：第{{getvar::chapter}}章
+当前世界时间：{{getvar::current_time}}
+当前本章达成状态：{{getvar::chapter_done_status}}
+当前自由探索模式状态：{{getvar::free_explore_status}}
+当前菲娜独处：{{getvar::fina_alone_status}}
+下一章：{{getvar::next_chapter_anchor}}
+{{getvar::intimacy_ledger}}
+{{getvar::nsfw_play_hint}}
+</chapter_anchor>

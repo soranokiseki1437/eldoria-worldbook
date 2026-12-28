@@ -2,7 +2,7 @@
 """
 pack_viridia_state_machine.py — 将 docs2/story/_chapter_timeline.json 与 scripts/nsfw_play_pool.json
 同步嵌入 scripts2/viridia_state_machine.js，并打包为酒馆助手可导入 JSON：
-output/酒馆助手脚本-Viridia_StateMachine_v1.0.0.json
+output/酒馆助手脚本-Viridia_StateMachine_v1.2.0.json
 
 用法：
     python scripts2/pack_viridia_state_machine.py
@@ -18,7 +18,7 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 TIMELINE_PATH = os.path.join(PROJECT_DIR, "docs2", "story", "_chapter_timeline.json")
 POOL_PATH = os.path.join(PROJECT_DIR, "scripts", "nsfw_play_pool.json")
 JS_PATH = os.path.join(SCRIPT_DIR, "viridia_state_machine.js")
-VERSION = "v1.0.0"
+VERSION = "v1.2.0"
 OUT_JSON_PATH = os.path.join(PROJECT_DIR, "output", f"酒馆助手脚本-Viridia_StateMachine_{VERSION}.json")
 
 SCRIPT_UUID = "9c4e7a21-6b18-4f53-a8d2-7e3104c5b829"
@@ -46,7 +46,7 @@ def main():
 
     # 第二部仅需玩法池与洗牌规则，剥离第一部专属 partner_profiles
     pool = {
-        "version": raw_pool.get("version", "5.3.0"),
+        "version": raw_pool.get("version", "6.0.0"),
         "description": raw_pool.get("description", ""),
         "shuffle_rules": raw_pool.get("shuffle_rules", {}),
         "tier2_non_penetrative": raw_pool.get("tier2_non_penetrative", []),
@@ -72,7 +72,7 @@ def main():
         "name": f"Viridia_StateMachine_{VERSION}",
         "id": SCRIPT_UUID,
         "content": js_code,
-        "info": "维里迪亚王国篇圣光历 12×30 时间驱动状态机：末剧情点首时间自动解锁下一章预告（两章并存）、越过本章结束时间自动单步切章、三态自由探索阀门、菲娜允许/不允许插入时间枚举锁、全局近期8次冷却随机玩法洗牌池、重生成/划卡/删楼精准回退。",
+        "info": "维里迪亚王国篇圣光历 12×30 时间驱动状态机：末剧情点首时间自动解锁下一章预告（两章并存）、越过本章结束时间自动单步切章、三态自由探索阀门、菲娜允许/不允许插入时间枚举锁、本地精确ID/大类归类与全历史双层正交期望比调权静默防重随机玩法池、重生成/划卡/删楼精准回退。",
         "button": {
             "enabled": True,
             "buttons": [
@@ -92,7 +92,6 @@ def main():
             "fina_alone_status": "非独处 (is_fina_alone == false)",
             "eldoria_explore_mode": "auto",
             "next_chapter_anchor": "未解锁",
-            "intimacy_global_recent": [],
             "intimacy_ledger": "【菲娜插入许可】（其他女生自主判断是否愿意插入）\n- 菲娜允许插入：凯尔、乔治、雷恩、艾德里安、多尔金、哈根\n- 菲娜不允许插入：罗恩、科林、莫尔茨、卢卡斯、朱利安（及未列名男性）",
             "nsfw_play_hint": "",
         },
