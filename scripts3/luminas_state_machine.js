@@ -1,0 +1,4160 @@
+// ====================================================================
+// Luminas 双轨切章状态机引擎 v1.0.0（第三部·晨光大陆篇专属）
+// (圣光历 12×30 时间轴驱动 + chapter_done 提前达成 / deadline_time 超时兜底双轨切章
+//  + 三态自由探索阀门 + 重生成/划卡/删楼精准回退
+//  + 菲娜允许/不允许插入时间枚举锁 + 本地精确ID/大类归类与全历史双层正交期望比调权
+//  + 静默防重(零历史列表注入))
+// ====================================================================
+
+// <<<LUMINAS_TIMELINE_START>>>
+const LUMINAS_TIMELINE = {
+  "version": "1.0.0",
+  "initial_time": "3478-02-27 08:30",
+  "total_chapters": 54,
+  "chapters": [
+    {
+      "chapter": 1,
+      "act": 1,
+      "title": "黑晶余震与春行之议",
+      "start_time": "3478-02-27 09:00",
+      "deadline_time": null,
+      "next_start_time": "3478-03-04 10:00"
+    },
+    {
+      "chapter": 2,
+      "act": 1,
+      "title": "边哨重逢与跨界考录",
+      "start_time": "3478-03-04 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-03-10 15:00"
+    },
+    {
+      "chapter": 3,
+      "act": 1,
+      "title": "雪国悠米尔——露天汤池与舒华泽家宴",
+      "start_time": "3478-03-10 15:00",
+      "deadline_time": null,
+      "next_start_time": "3478-03-18 11:00"
+    },
+    {
+      "chapter": 4,
+      "act": 1,
+      "title": "托利斯塔重游与旧识试探",
+      "start_time": "3478-03-18 11:00",
+      "deadline_time": null,
+      "next_start_time": "3478-03-25 10:00"
+    },
+    {
+      "chapter": 5,
+      "act": 1,
+      "title": "海姆达尔图书馆——书签归处与双锚古籍",
+      "start_time": "3478-03-25 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-04-04 18:00"
+    },
+    {
+      "chapter": 6,
+      "act": 1,
+      "title": "帝都夜影与归林整备",
+      "start_time": "3478-04-04 18:00",
+      "deadline_time": null,
+      "next_start_time": "3478-04-16 10:00"
+    },
+    {
+      "chapter": 7,
+      "act": 2,
+      "title": "白金王宫新气象与银花传闻",
+      "start_time": "3478-04-16 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-04-23 09:00"
+    },
+    {
+      "chapter": 8,
+      "act": 2,
+      "title": "铁桥来客——巴斯蒂安与灰石蒸汽列车",
+      "start_time": "3478-04-23 09:00",
+      "deadline_time": null,
+      "next_start_time": "3478-04-29 11:00"
+    },
+    {
+      "chapter": 9,
+      "act": 2,
+      "title": "铁水河大峡谷——初入铁桥城",
+      "start_time": "3478-04-29 11:00",
+      "deadline_time": null,
+      "next_start_time": "3478-05-05 10:00"
+    },
+    {
+      "chapter": 10,
+      "act": 2,
+      "title": "皇家机工院——反魔导狂人的秘密展厅",
+      "start_time": "3478-05-05 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-05-11 19:00"
+    },
+    {
+      "chapter": 11,
+      "act": 2,
+      "title": "蒸汽沙龙夜宴——齿轮上院的骄傲与风月",
+      "start_time": "3478-05-11 19:00",
+      "deadline_time": null,
+      "next_start_time": "3478-05-17 10:00"
+    },
+    {
+      "chapter": 12,
+      "act": 2,
+      "title": "试飞场斗技——自律偶崩裂与铁冠商约",
+      "start_time": "3478-05-17 10:00",
+      "deadline_time": "3478-05-22 18:00",
+      "next_start_time": "3478-05-28 08:30"
+    },
+    {
+      "chapter": 13,
+      "act": 2,
+      "title": "迷雾海港启航与珊瑚圣礁",
+      "start_time": "3478-05-28 08:30",
+      "deadline_time": "3478-06-08 18:00",
+      "next_start_time": "3478-06-12 16:00"
+    },
+    {
+      "chapter": 14,
+      "act": 3,
+      "title": "海心明珠维兰纳——假面海灯节开幕",
+      "start_time": "3478-06-12 16:00",
+      "deadline_time": null,
+      "next_start_time": "3478-06-18 19:30"
+    },
+    {
+      "chapter": 15,
+      "act": 3,
+      "title": "垂帘画舫与假面歌剧院",
+      "start_time": "3478-06-18 19:30",
+      "deadline_time": null,
+      "next_start_time": "3478-06-23 21:00"
+    },
+    {
+      "chapter": 16,
+      "act": 3,
+      "title": "水巷黑市与三方擦肩",
+      "start_time": "3478-06-23 21:00",
+      "deadline_time": null,
+      "next_start_time": "3478-07-02 09:30"
+    },
+    {
+      "chapter": 17,
+      "act": 3,
+      "title": "圣光大河麦浪与白石圣都",
+      "start_time": "3478-07-02 09:30",
+      "deadline_time": null,
+      "next_start_time": "3478-07-09 14:00"
+    },
+    {
+      "chapter": 18,
+      "act": 3,
+      "title": "穹顶之下——灰袍大守卷长与同源异流",
+      "start_time": "3478-07-09 14:00",
+      "deadline_time": null,
+      "next_start_time": "3478-07-16 15:00"
+    },
+    {
+      "chapter": 19,
+      "act": 3,
+      "title": "圣律回廊——守夜人瑟维尔正面摊牌",
+      "start_time": "3478-07-16 15:00",
+      "deadline_time": "3478-07-21 20:00",
+      "next_start_time": "3478-07-22 20:30"
+    },
+    {
+      "chapter": 20,
+      "act": 3,
+      "title": "圣光碎锁与夜逃西港",
+      "start_time": "3478-07-22 20:30",
+      "deadline_time": "3478-07-28 05:00",
+      "next_start_time": "3478-08-05 10:00"
+    },
+    {
+      "chapter": 21,
+      "act": 4,
+      "title": "红岩山脉烈风——翼人救援与白隼竞飞",
+      "start_time": "3478-08-05 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-08-13 11:00"
+    },
+    {
+      "chapter": 22,
+      "act": 4,
+      "title": "云端崖城——极东银色花瓣的实证",
+      "start_time": "3478-08-13 11:00",
+      "deadline_time": null,
+      "next_start_time": "3478-08-22 18:30"
+    },
+    {
+      "chapter": 23,
+      "act": 4,
+      "title": "金沙绿洲与萨尔玛白城——群星夜集",
+      "start_time": "3478-08-22 18:30",
+      "deadline_time": null,
+      "next_start_time": "3478-09-02 16:00"
+    },
+    {
+      "chapter": 24,
+      "act": 4,
+      "title": "五彩琉璃大浴堂与星夜丝绸帐",
+      "start_time": "3478-09-02 16:00",
+      "deadline_time": null,
+      "next_start_time": "3478-09-10 07:30"
+    },
+    {
+      "chapter": 25,
+      "act": 4,
+      "title": "沙行兽远征——红金沙海夜营",
+      "start_time": "3478-09-10 07:30",
+      "deadline_time": "3478-09-16 06:00",
+      "next_start_time": "3478-09-18 10:00"
+    },
+    {
+      "chapter": 26,
+      "act": 4,
+      "title": "沉沙古圣所——第一纪元双星壁画",
+      "start_time": "3478-09-18 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-10-02 09:30"
+    },
+    {
+      "chapter": 27,
+      "act": 5,
+      "title": "翡翠海峡与兽耳族自治林谷",
+      "start_time": "3478-10-02 09:30",
+      "deadline_time": null,
+      "next_start_time": "3478-10-09 10:00"
+    },
+    {
+      "chapter": 28,
+      "act": 5,
+      "title": "翡翠瀑布高塔与厌魔少年提奥",
+      "start_time": "3478-10-09 10:00",
+      "deadline_time": null,
+      "next_start_time": "3478-10-15 14:00"
+    },
+    {
+      "chapter": 29,
+      "act": 5,
+      "title": "龙血大贤者与极东秘辛",
+      "start_time": "3478-10-15 14:00",
+      "deadline_time": null,
+      "next_start_time": "3478-10-21 10:30"
+    },
+    {
+      "chapter": 30,
+      "act": 5,
+      "title": "铁桥奇才东来——双才爆笑合璧",
+      "start_time": "3478-10-21 10:30",
+      "deadline_time": null,
+      "next_start_time": "3478-10-28 19:00"
+    },
+    {
+      "chapter": 31,
+      "act": 5,
+      "title": "悬浮魔光夜市与水帘观星台",
+      "start_time": "3478-10-28 19:00",
+      "deadline_time": null,
+      "next_start_time": "3478-11-03 09:00"
+    },
+    {
+      "chapter": 32,
+      "act": 5,
+      "title": "古魔导浮石废墟——维拉的野望与逆流试阵",
+      "start_time": "3478-11-03 09:00",
+      "deadline_time": "3478-11-09 18:00",
+      "next_start_time": "3478-11-10 06:30"
+    },
+    {
+      "chapter": 33,
+      "act": 5,
+      "title": "翡翠防线浴血——灰金破潮与南岸立信",
+      "start_time": "3478-11-10 06:30",
+      "deadline_time": "3478-11-18 18:00",
+      "next_start_time": "3478-11-22 11:00"
+    },
+    {
+      "chapter": 34,
+      "act": 6,
+      "title": "晨星圣堡——自由骑士雷恩的回归",
+      "start_time": "3478-11-22 11:00",
+      "deadline_time": null,
+      "next_start_time": "3478-11-29 21:00"
+    },
+    {
+      "chapter": 35,
+      "act": 6,
+      "title": "花岗岩城墙之夜——千年联防破冰",
+      "start_time": "3478-11-29 21:00",
+      "deadline_time": "3478-12-06 08:00",
+      "next_start_time": "3478-12-09 09:00"
+    },
+    {
+      "chapter": 36,
+      "act": 6,
+      "title": "铁脊山道与七层深岩铁城",
+      "start_time": "3478-12-09 09:00",
+      "deadline_time": null,
+      "next_start_time": "3478-12-17 14:00"
+    },
+    {
+      "chapter": 37,
+      "act": 6,
+      "title": "烈麦酒、岩甲飞龙与重铸旧杖",
+      "start_time": "3478-12-17 14:00",
+      "deadline_time": null,
+      "next_start_time": "3478-12-29 17:30"
+    },
+    {
+      "chapter": 38,
+      "act": 6,
+      "title": "归林惊变——门扉明灭与七日拆门令",
+      "start_time": "3478-12-29 17:30",
+      "deadline_time": "3478-12-30 22:00",
+      "next_start_time": "3478-12-30 23:00"
+    },
+    {
+      "chapter": 39,
+      "act": 6,
+      "title": "帝都暗棋——罗刹立威与商政反击",
+      "start_time": "3478-12-30 23:00",
+      "deadline_time": "3479-01-03 22:00",
+      "next_start_time": "3479-01-04 07:30"
+    },
+    {
+      "chapter": 40,
+      "act": 6,
+      "title": "亚尔缇娜的决断与观测站夺还",
+      "start_time": "3479-01-04 07:30",
+      "deadline_time": "3479-01-05 12:00",
+      "next_start_time": "3479-01-06 10:00"
+    },
+    {
+      "chapter": 41,
+      "act": 6,
+      "title": "帝国奇遇巴斯蒂安与双界急报",
+      "start_time": "3479-01-06 10:00",
+      "deadline_time": null,
+      "next_start_time": "3479-01-25 14:00"
+    },
+    {
+      "chapter": 42,
+      "act": 7,
+      "title": "出征前夜——翡翠船坞与多路整备",
+      "start_time": "3479-01-25 14:00",
+      "deadline_time": null,
+      "next_start_time": "3479-02-08 07:00"
+    },
+    {
+      "chapter": 43,
+      "act": 7,
+      "title": "破风天堑——雪壁冰峰与暗礁狂涛",
+      "start_time": "3479-02-08 07:00",
+      "deadline_time": "3479-02-16 18:00",
+      "next_start_time": "3479-02-18 10:30"
+    },
+    {
+      "chapter": 44,
+      "act": 7,
+      "title": "雪壁彼端——白银林道与久违的精灵语",
+      "start_time": "3479-02-18 10:30",
+      "deadline_time": null,
+      "next_start_time": "3479-02-25 10:00"
+    },
+    {
+      "chapter": 45,
+      "act": 7,
+      "title": "长老圣庭——两百年的愧疚与银树夜巡",
+      "start_time": "3479-02-25 10:00",
+      "deadline_time": null,
+      "next_start_time": "3479-03-06 09:30"
+    },
+    {
+      "chapter": 46,
+      "act": 7,
+      "title": "银辉圣泉——接住光的手与旧杖苏醒",
+      "start_time": "3479-03-06 09:30",
+      "deadline_time": "3479-03-13 18:00",
+      "next_start_time": "3479-03-15 09:00"
+    },
+    {
+      "chapter": 47,
+      "act": 7,
+      "title": "秘境告别与星花壮行",
+      "start_time": "3479-03-15 09:00",
+      "deadline_time": null,
+      "next_start_time": "3479-03-26 16:00"
+    },
+    {
+      "chapter": 48,
+      "act": 8,
+      "title": "裂谷前夜——破晓同盟与三方对峙",
+      "start_time": "3479-03-26 16:00",
+      "deadline_time": null,
+      "next_start_time": "3479-04-03 07:00"
+    },
+    {
+      "chapter": 49,
+      "act": 8,
+      "title": "破阵与折冲——守夜人与逆流者的抉择",
+      "start_time": "3479-04-03 07:00",
+      "deadline_time": "3479-04-07 20:00",
+      "next_start_time": "3479-04-08 06:00"
+    },
+    {
+      "chapter": 50,
+      "act": 8,
+      "title": "噬界灰潮——海陆空全大陆开道",
+      "start_time": "3479-04-08 06:00",
+      "deadline_time": "3479-04-11 22:00",
+      "next_start_time": "3479-04-12 08:00"
+    },
+    {
+      "chapter": 51,
+      "act": 8,
+      "title": "裂界原点——斩碎蚀界王骸与双界同诵",
+      "start_time": "3479-04-12 08:00",
+      "deadline_time": "3479-04-14 18:00",
+      "next_start_time": "3479-04-16 10:00"
+    },
+    {
+      "chapter": 52,
+      "act": 8,
+      "title": "裂谷初绿与诸邦新章",
+      "start_time": "3479-04-16 10:00",
+      "deadline_time": null,
+      "next_start_time": "3479-04-27 09:30"
+    },
+    {
+      "chapter": 53,
+      "act": 8,
+      "title": "门扉定约与悠米尔回响",
+      "start_time": "3479-04-27 09:30",
+      "deadline_time": null,
+      "next_start_time": "3479-05-12 10:00"
+    },
+    {
+      "chapter": 54,
+      "act": 8,
+      "title": "双城归一与心木三年晴午",
+      "start_time": "3479-05-12 10:00",
+      "deadline_time": null,
+      "next_start_time": null
+    }
+  ]
+};
+// <<<LUMINAS_TIMELINE_END>>>
+
+// <<<LUMINAS_NSFW_POOL_START>>>
+const LUMINAS_NSFW_POOL = {
+  "version": "6.0.0",
+  "description": "Eldoria 真随机情趣玩法洗牌池 v6.0（本地精确ID/大类双级归类 + 全历史双层正交期望比动态调权 + 封顶防死锁 + 极简短期防连击 + 静默防重不向AI暴露历史）",
+  "shuffle_rules": {
+    "history_mode": "full",
+    "cat_smooth_alpha": 2.0,
+    "cat_balance_power": 1.8,
+    "cat_mult_min": 0.12,
+    "cat_mult_max": 2.8,
+    "item_smooth_beta": 0.6,
+    "item_balance_power": 1.8,
+    "item_mult_min": 0.12,
+    "item_mult_max": 3.5,
+    "item_zero_bonus": 1.4,
+    "item_cooldown_recent": 6,
+    "short_cat_last1_mult": 0.04,
+    "short_cat_last2_mult": 0.25,
+    "avoid_same_category_in_row": true,
+    "non_penetrative_candidates": 3,
+    "penetrative_position_candidates": 4,
+    "penetrative_detour_candidates": 1,
+    "multi_candidates": 3
+  },
+  "tier2_non_penetrative": [
+    {
+      "id": "t2_foot_sit_double",
+      "name": "面对面坐姿（丝袜/裸足）双足足交",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "床榻",
+        "沙发"
+      ],
+      "desc": "两人面对面坐椅或床沿，女方双脚伸向对面用足弓夹住肉棒上下缓慢套弄",
+      "weight": 0.55
+    },
+    {
+      "id": "t2_foot_toes_sole",
+      "name": "（丝袜/裸足）脚趾夹搓与脚心磨蹭龟头",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "床榻",
+        "沙发"
+      ],
+      "desc": "用灵活脚趾夹住柱身与龟头轻轻搓弄，脚心贴着顶端打圈按压",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_foot_under_table",
+      "name": "桌下盲区（单脚/双脚）（丝袜/裸足）踩弄",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "坐姿",
+        "桌下",
+        "会议室",
+        "图书室"
+      ],
+      "desc": "桌面上神色如常，桌下抬起单脚或双脚探入解开的裤口直接踩碾搓弄",
+      "weight": 0.55
+    },
+    {
+      "id": "t2_foot_lap_kiss",
+      "name": "搭膝主导（丝袜/裸足）足交与吻足背",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "书房",
+        "床榻"
+      ],
+      "desc": "女方把脚搭在男方膝上主导快慢节奏，任由对方捧着脚踝边轻吻足背边承受足交",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_foot_sit_top_man_lying",
+      "name": "女坐男躺上位（丝袜/裸足）足交",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "室内"
+      ],
+      "desc": "男方仰躺下方，女方坐在床沿或沙发居高临下用双脚踩揉男方小腹与肉棒",
+      "weight": 0.55
+    },
+    {
+      "id": "t2_foot_reverse",
+      "name": "反向（丝袜/裸足）足交",
+      "category": "foot",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "室内"
+      ],
+      "desc": "女方背对男方坐靠或俯趴，向后伸出双脚用脚底与足弓反向踩蹭男方胯间",
+      "weight": 0.95
+    },
+    {
+      "id": "t2_foot_wall_stand",
+      "name": "靠墙站立单脚（丝袜/裸足）踩揉",
+      "category": "foot",
+      "unlocked_only": true,
+      "scene_fit": [
+        "室内",
+        "站立",
+        "靠墙",
+        "门后"
+      ],
+      "desc": "女方单手扶墙稳住身子，抬起一只脚贴住掏出的肉棒轻踩磨蹭",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_foot_trampling",
+      "name": "女方站立（丝袜/裸足）踩踏足交",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "床榻",
+        "软垫",
+        "书房"
+      ],
+      "desc": "男方仰躺下方，女方站立居高临下以单脚或双脚脚心轻踩揉搓男方胯间，把控力度带来强烈支配与羞耻快感",
+      "weight": 0.55
+    },
+    {
+      "id": "t2_foot_ankle_cross",
+      "name": "（丝袜/裸足）脚踝交叉套弄",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "室内",
+        "软垫"
+      ],
+      "desc": "女方将双脚脚踝交叉叠成紧致夹口，把肉棒夹在两只交错的脚踝与足背间上下套弄",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_foot_crossed_legs",
+      "name": "翘二郎腿单脚（丝袜/裸足）足交",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "书房",
+        "沙发"
+      ],
+      "desc": "女方优雅翘起二郎腿坐靠，单脚悬空垂下用足弓与脚尖顺着男方胯间轻慢勾蹭套弄",
+      "weight": 0.5
+    },
+    {
+      "id": "t2_foot_side_recline",
+      "name": "侧卧单手托腮单脚（丝袜/裸足）足交",
+      "category": "foot",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发",
+        "室内"
+      ],
+      "desc": "女方单手托腮慵懒侧卧，抬起上方一条长腿用单脚脚心与脚趾贴着肉棒悠然踩揉",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_thigh_side_rub",
+      "name": "侧卧（前/后方）（丝袜/裸腿）股交",
+      "category": "thigh_butt",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "睡袋"
+      ],
+      "desc": "两人面对面或背对侧卧，将肉棒夹进女方并拢的大腿缝间前后滑蹭",
+      "weight": 1.1
+    },
+    {
+      "id": "t2_thigh_lap_sit",
+      "name": "坐男方腿上（丝袜/裸腿）股交",
+      "category": "thigh_butt",
+      "unlocked_only": false,
+      "scene_fit": [
+        "坐姿",
+        "椅子",
+        "沙发",
+        "长凳",
+        "马车"
+      ],
+      "desc": "女方背坐或面对面坐在男方大腿上，掀起裙摆褪下内裤，以臀腿缝紧夹柱身前后磨蹭",
+      "weight": 1.15
+    },
+    {
+      "id": "t2_thigh_prone_back",
+      "name": "趴姿后方（丝袜/裸腿）股交",
+      "category": "thigh_butt",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "毛毡垫"
+      ],
+      "desc": "女方伏趴在床榻或毛毡上微翘臀部，男方俯压背上将肉棒夹在臀沟与大腿缝间大力滑蹭",
+      "weight": 1.8
+    },
+    {
+      "id": "t2_thigh_supine_clamp",
+      "name": "仰躺/半靠并腿（丝袜/裸腿）腿交",
+      "category": "thigh_butt",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "软垫",
+        "室内"
+      ],
+      "desc": "女方仰躺或半靠并紧双腿，用大腿内侧紧致肌肤与丝袜包裹柱身抽送",
+      "weight": 1.05
+    },
+    {
+      "id": "t2_thigh_stand_lift",
+      "name": "站立单腿架起（丝袜/裸腿）腿根蹭弄",
+      "category": "thigh_butt",
+      "unlocked_only": false,
+      "scene_fit": [
+        "站立",
+        "靠墙",
+        "窄空间",
+        "箱旁"
+      ],
+      "desc": "抬起一条腿架在箱沿、椅边或对方腰侧，让肉棒贴着大腿根内侧与花唇边缘磨滑",
+      "weight": 1.1
+    },
+    {
+      "id": "t2_paizuri_kneel",
+      "name": "跪姿乳交",
+      "category": "paizuri",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "床边",
+        "窄空间"
+      ],
+      "desc": "男方坐靠或站立，女方跪在双腿间敞开领口，双手拢紧丰满双乳包住肉棒上下揉推",
+      "weight": 1.2
+    },
+    {
+      "id": "t2_paizuri_prone",
+      "name": "趴姿/俯身乳交",
+      "category": "paizuri",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "窄空间",
+        "工作台后",
+        "门后"
+      ],
+      "desc": "男方仰躺或坐靠，女方俯趴在腿间或压低身位靠前，用沉甸甸的温软乳肉贴磨柱身",
+      "weight": 1.15
+    },
+    {
+      "id": "t2_paizuri_nipple_tease",
+      "name": "乳尖扫蹭龟头",
+      "category": "paizuri",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "床榻",
+        "坐姿",
+        "温泉"
+      ],
+      "desc": "微微前倾用挺立敏感的乳头来回轻刷对方滚烫的冠状沟与柱身",
+      "weight": 1.05
+    },
+    {
+      "id": "t2_paizuri_naizuri",
+      "name": "贴胸滑蹭乳交（娇小胸围适配）",
+      "category": "paizuri",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "床榻",
+        "坐姿"
+      ],
+      "desc": "不用强挤乳沟，直接将滚烫柱身贴在光滑平坦的胸口与敏感乳尖间配合津液上下滑蹭",
+      "weight": 1
+    },
+    {
+      "id": "t2_paizuri_lying",
+      "name": "躺姿乳交（女方仰躺、男方跨跪胸腹顶蹭）",
+      "category": "paizuri",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "女方仰躺着双手拢紧双乳，由跨跪在腰腹上的男方自行耸腰在深邃乳沟里抽送",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_paizuri_straddle_thighs",
+      "name": "女方跪跨大腿间俯身乳交",
+      "category": "paizuri",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "男方仰躺，女方跪跨在其大腿上方俯身将双乳压住肉棒，自己掌控上下夹胸起伏",
+      "weight": 0.35
+    },
+    {
+      "id": "t2_paizuri_69",
+      "name": "69式反向乳交",
+      "category": "paizuri",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫"
+      ],
+      "desc": "两人首尾反向交叠，女方背对男方脸部俯身夹胸乳交，男方同步在下方轻吻或舔弄下身",
+      "weight": 0.35
+    },
+    {
+      "id": "t2_paizuri_mouth_combo",
+      "name": "乳口并用",
+      "category": "paizuri",
+      "unlocked_only": true,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "床榻",
+        "窄空间"
+      ],
+      "desc": "双乳紧紧包裹柱身上下夹弄，每当龟头从乳沟顶探出便伸舌轻舔含吮",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_armpit_rub",
+      "name": "腋交",
+      "category": "paizuri",
+      "unlocked_only": true,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "床榻",
+        "温泉"
+      ],
+      "desc": "侧身依偎在怀里微抬起手臂，露出光滑温软的腋窝合拢夹住柱身伴随低喘轻蹭",
+      "weight": 0.35
+    },
+    {
+      "id": "t2_oral_kneel_gaze",
+      "name": "女方跪姿抬头凝视口交",
+      "category": "oral",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "窄空间",
+        "工作台后",
+        "床边"
+      ],
+      "desc": "男方坐靠或站立，女方跪在双腿之间含住龟头缓缓吞吐并羞怯抬头对视",
+      "weight": 0.95
+    },
+    {
+      "id": "t2_oral_under_table",
+      "name": "女方桌下盲区蹲伏口交",
+      "category": "oral",
+      "unlocked_only": false,
+      "scene_fit": [
+        "桌下",
+        "书房",
+        "会议室",
+        "图书室"
+      ],
+      "desc": "男方端坐桌前，女方蹲藏在厚重桌布与长桌阴影下含着柱身悄声吞吐",
+      "weight": 0.95
+    },
+    {
+      "id": "t2_oral_curtain_corner",
+      "name": "女方帘后/暗角蹲伏口交",
+      "category": "oral",
+      "unlocked_only": false,
+      "scene_fit": [
+        "帘后",
+        "门后",
+        "货箱后",
+        "窄空间"
+      ],
+      "desc": "两人避入布帘、门后或木箱死角，女方压低声音蹲跪含弄，随时警惕外侧动静",
+      "weight": 0.9
+    },
+    {
+      "id": "t2_oral_still_suck",
+      "name": "静置含吻口交（含着不动轻吮）",
+      "category": "oral",
+      "unlocked_only": false,
+      "scene_fit": [
+        "窄空间",
+        "门后",
+        "桌下",
+        "室内"
+      ],
+      "desc": "不剧烈吞吐，只将滚烫龟头整颗含在温热湿软嘴里用舌面轻磨慢吸，安静又勾人",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_oral_lying_prone",
+      "name": "男方仰躺、女方伏卧腿间口交",
+      "category": "oral",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "温泉休息区"
+      ],
+      "desc": "男方放松仰躺，女方俯伏在双腿间由下而上慢舔柱侧、含吮龟头与滚烫囊袋",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_oral_upside_down",
+      "name": "仰面垂头/膝枕口交",
+      "category": "oral",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床沿",
+        "沙发",
+        "室内"
+      ],
+      "desc": "女方仰卧将头轻垂出床沿（或男方仰枕膝上反向凑近），由男方站立缓缓送入温热唇间",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_oral_deep_swallow",
+      "name": "深喉吞吐与咽精",
+      "category": "oral",
+      "unlocked_only": true,
+      "scene_fit": [
+        "室内",
+        "床榻",
+        "窄空间"
+      ],
+      "desc": "主动含到喉口深处反复深喉吞吐，伴随喉咙吞咽轻颤并迎着爆发尽数咽下",
+      "weight": 0.55
+    },
+    {
+      "id": "t2_oral_open_mouth_tongue",
+      "name": "抬头吐舌接精口交",
+      "category": "oral",
+      "unlocked_only": true,
+      "scene_fit": [
+        "室内",
+        "床榻",
+        "坐姿"
+      ],
+      "desc": "临近释放时松开双唇、微吐湿润粉舌抬头等在龟头前，迎着爆发接在舌尖再羞怯咽下",
+      "weight": 0.5
+    },
+    {
+      "id": "t2_oral_edging_tease",
+      "name": "边缘寸止口交逗弄",
+      "category": "oral",
+      "unlocked_only": true,
+      "scene_fit": [
+        "室内",
+        "床榻",
+        "坐姿"
+      ],
+      "desc": "察觉对方快失守时故意松口对着湿亮龟头轻吹温热气音，俏皮逗到对方求饶",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_hand_whisper",
+      "name": "并肩贴耳低语手交",
+      "category": "handjob",
+      "unlocked_only": false,
+      "scene_fit": [
+        "站立",
+        "坐姿",
+        "窄空间",
+        "室外盲区"
+      ],
+      "desc": "并肩紧靠压低气音在耳边轻语调侃，同时用温软小手贴着柱身缓慢套弄",
+      "weight": 1
+    },
+    {
+      "id": "t2_hand_cloak_cover",
+      "name": "盲区遮挡隐秘手交",
+      "category": "handjob",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室外盲区",
+        "马车",
+        "站立",
+        "门后",
+        "窄空间"
+      ],
+      "desc": "借斗篷、袖摆或墙角阴影严密遮挡，直接探手轻悄熟练地帮对方抚慰释放",
+      "weight": 1
+    },
+    {
+      "id": "t2_hand_lap_kiss",
+      "name": "面对面跨坐腿上深吻手交",
+      "category": "handjob",
+      "unlocked_only": false,
+      "scene_fit": [
+        "坐姿",
+        "沙发",
+        "椅子",
+        "床榻"
+      ],
+      "desc": "女方面对面跨坐腿上紧拥深吻交换呼吸，小手探进两人小腹之间温柔套弄",
+      "weight": 1.05
+    },
+    {
+      "id": "t2_hand_nursing",
+      "name": "授乳手交（边吮吸乳头边手交）",
+      "category": "handjob",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "坐姿",
+        "床榻",
+        "沙发"
+      ],
+      "desc": "女方温柔把男方拥入胸怀任其含吮乳头撒娇，同时温软小手在下方缓慢套弄",
+      "weight": 1.1
+    },
+    {
+      "id": "t2_water_secret",
+      "name": "水下隐秘手交或足交",
+      "category": "handjob",
+      "unlocked_only": false,
+      "scene_fit": [
+        "温泉",
+        "河畔",
+        "沐浴间"
+      ],
+      "desc": "借温热泉水与水雾遮挡，水面之上神态如常、水面之下悄然用手或裸足撩拨释放",
+      "weight": 0.65
+    },
+    {
+      "id": "t2_frottage_stand_entrance",
+      "name": "站立/靠墙穴口素股磨蹭",
+      "category": "frottage",
+      "unlocked_only": false,
+      "scene_fit": [
+        "站立",
+        "窄空间",
+        "靠墙",
+        "箱旁"
+      ],
+      "desc": "褪去内裤后将滚烫龟头贴在湿润花唇与阴蒂上反复滑磨，徘徊穴口而不滑入",
+      "weight": 2.2
+    },
+    {
+      "id": "t2_frottage_behind_clamp",
+      "name": "背后贴身夹腿素股",
+      "category": "frottage",
+      "unlocked_only": false,
+      "scene_fit": [
+        "站立",
+        "窄空间",
+        "靠墙",
+        "箱旁",
+        "工作台旁"
+      ],
+      "desc": "从背后揽住腰，褪下内裤夹紧双腿将柱身卡在大腿缝与花唇间前后磨蹭",
+      "weight": 2
+    },
+    {
+      "id": "t2_frottage_lap_straddle",
+      "name": "女方跨坐腿上裸贴素股",
+      "category": "frottage",
+      "unlocked_only": true,
+      "scene_fit": [
+        "坐姿",
+        "沙发",
+        "长凳",
+        "床榻",
+        "马车"
+      ],
+      "desc": "褪掉内裤面对面跨坐在男方大腿上大胆扭腰，让湿透花唇整根夹磨滚烫柱身",
+      "weight": 1.9
+    },
+    {
+      "id": "t2_reverse_kneel_front",
+      "name": "男方单膝跪地正面舔阴",
+      "category": "reverse_finger",
+      "unlocked_only": false,
+      "scene_fit": [
+        "室内",
+        "窄空间",
+        "靠墙",
+        "床榻",
+        "箱旁"
+      ],
+      "desc": "男方撩起裙摆褪下内裤、单膝跪在腿间，用舌尖挑开花唇绕着阴蒂吸吮舔阴",
+      "weight": 0.8
+    },
+    {
+      "id": "t2_reverse_table_sit",
+      "name": "抱坐桌面/高台正面舔阴",
+      "category": "reverse_finger",
+      "unlocked_only": false,
+      "scene_fit": [
+        "书房",
+        "工坊",
+        "工作台",
+        "木箱",
+        "室内"
+      ],
+      "desc": "把女方抱坐上书桌、工作台或木箱边缘，双腿架在男方肩头被仰头细致舔阴",
+      "weight": 0.8
+    },
+    {
+      "id": "t2_reverse_rear_bend",
+      "name": "俯身桌沿/床沿从后舔阴与指交",
+      "category": "reverse_finger",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床沿",
+        "工作台",
+        "木箱",
+        "窄空间"
+      ],
+      "desc": "女方微倾俯身扶住桌沿或床沿，男方从后方分开臀瓣温柔舔阴并探指抠挖",
+      "weight": 0.8
+    },
+    {
+      "id": "t2_reverse_fingering",
+      "name": "贴身指交与按揉敏感点",
+      "category": "reverse_finger",
+      "unlocked_only": false,
+      "scene_fit": [
+        "站立",
+        "坐姿",
+        "窄空间",
+        "门后",
+        "床榻"
+      ],
+      "desc": "一边亲吻耳垂与嘴角，另一手拨开内裤并拢修长手指探入湿润花径轻缓抠挖按揉",
+      "weight": 0.7
+    },
+    {
+      "id": "t2_reverse_pretend_sleep",
+      "name": "装睡/半梦半醒悄声指交与爱抚",
+      "category": "reverse_finger",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "休息室"
+      ],
+      "desc": "两人默契玩装睡不睁眼，女方闭着眼努力压住呼吸，任由对方悄悄探手抚摸指交",
+      "weight": 0.7
+    },
+    {
+      "id": "t2_reverse_side_knee_clamp",
+      "name": "女方侧卧弓腰舔阴",
+      "category": "reverse_finger",
+      "unlocked_only": false,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "女方侧卧在床榻上微微弓腰、双膝轻夹男方头部，承受男方从腿间细细舔阴",
+      "weight": 0.7
+    },
+    {
+      "id": "t2_reverse_facesit_pussy",
+      "name": "女方跨坐男方脸上舔阴",
+      "category": "reverse_finger",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "男方仰躺，女方撑住床头或墙面跨坐其脸上，由男方捧住大腿仰头细致舔阴",
+      "weight": 0.5
+    },
+    {
+      "id": "t2_reverse_tongue_finger",
+      "name": "舔阴与指交双重伺候",
+      "category": "reverse_finger",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "室内",
+        "软垫"
+      ],
+      "desc": "女方仰躺大张双腿，任由舌尖卷吸阴蒂、手指同步在湿热内壁深抠按压直至高潮",
+      "weight": 0.5
+    },
+    {
+      "id": "t2_reverse_69",
+      "name": "69式互相侍奉",
+      "category": "reverse_finger",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "温泉休息区"
+      ],
+      "desc": "两人侧卧或上下首尾相贴交叠，一边含住对方深吞、一边承受腿间舔弄",
+      "weight": 0.5
+    },
+    {
+      "id": "t2_reverse_mutual_masturbation",
+      "name": "注视下互相自慰",
+      "category": "reverse_finger",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "室内",
+        "温泉"
+      ],
+      "desc": "两人在彼此滚烫注视下羞红着脸亲手抚弄自己，或轻声引导对方动作直至同时攀峰",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_rimming_facesit",
+      "name": "女方跨坐男方脸上舔菊",
+      "category": "rimming",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "男方仰躺，女方跨坐其面部上方，由男方双手轻捧臀瓣仰头细致舔舐敏感后穴",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_rimming_table_bend",
+      "name": "女方趴桌后方舔菊",
+      "category": "rimming",
+      "unlocked_only": true,
+      "scene_fit": [
+        "书桌",
+        "工作台",
+        "木箱",
+        "室内"
+      ],
+      "desc": "女方俯趴在桌面或木箱上，男方从后方双手分开雪白臀瓣用温软舌尖细细舔弄后穴",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_rimming_bed_kneel",
+      "name": "女方跪趴床榻后方舔菊",
+      "category": "rimming",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "毛毡垫"
+      ],
+      "desc": "女方在床榻或毛毡上跪伏塌腰，男方从后方分开臀瓣细致舔舐后穴与轻探边缘",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_rimming_supine_legs_up",
+      "name": "女方仰躺抬腿正面舔菊",
+      "category": "rimming",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "女方仰躺床榻高抬双腿或架在男方肩头，男方托住臀部由下而上细致舔舐后穴",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_rimming_anal_finger",
+      "name": "后穴指交与轻缓扩张",
+      "category": "rimming",
+      "unlocked_only": true,
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发",
+        "室内"
+      ],
+      "desc": "充分润湿后用指腹在敏感后穴口打圈轻揉，一点点探入单指或双指缓缓扩张按压",
+      "weight": 0.85
+    },
+    {
+      "id": "t2_sil_oral",
+      "name": "剪影口交",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "透过遮挡物映出清晰剪影：女方跪在男方身前低头起伏吞吐的摇曳轮廓",
+      "weight": 0.45
+    },
+    {
+      "id": "t2_sil_kneel_hand",
+      "name": "剪影女跪手交",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "逆光剪影里清晰映出女方跪坐身前、手腕规律上下套弄的轮廓",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_sil_stand_hand",
+      "name": "剪影站立紧贴手交",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "两道站立身影几乎贴成一体，剪影中能看见肩颈相抵与手臂细微抽动的轮廓",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_sil_kneel_paizuri",
+      "name": "剪影女方跪姿乳交",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "逆光轮廓中可见女方跪姿俯靠在男方腿前、上身随胸推节奏起伏晃动",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_sil_double_foot",
+      "name": "剪影双足足交",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "剪影清晰勾勒出女方高抬纤细双腿、双脚贴着男方胯间上下踩动的线条",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_sil_trampling_foot",
+      "name": "剪影踩踏足交",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "逆光剪影中映出男方仰躺下方、女方站立居高临下抬脚踩揉胯间的支配轮廓",
+      "weight": 0.4
+    },
+    {
+      "id": "t2_sil_cunnilingus",
+      "name": "剪影舔阴",
+      "category": "silhouette_nonpen",
+      "unlocked_only": false,
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "剪影里清晰可见男方低头埋首在女方腿间舔阴，女方微仰后倾的摇曳轮廓",
+      "weight": 0.35
+    }
+  ],
+  "tier3_penetrative": [
+    {
+      "id": "t3_missionary_tender",
+      "name": "正面传教士",
+      "category": "missionary",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "室内"
+      ],
+      "desc": "仰卧在床榻或软垫上，双腿轻环对方腰身，十指相扣正面深吻与深入交融",
+      "weight": 0.22
+    },
+    {
+      "id": "t3_missionary_legs_up",
+      "name": "正面抬腿深插",
+      "category": "missionary",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "正面仰躺时对方温柔托起双腿高抬或架在肩头，拉近角度深入顶弄",
+      "weight": 0.28
+    },
+    {
+      "id": "t3_missionary_mating_press",
+      "name": "压腿深插（屈膝压胸正入）",
+      "category": "missionary",
+      "scene_fit": [
+        "床榻",
+        "软垫"
+      ],
+      "desc": "男方跪直压住女方高屈贴近胸口的双腿，垂直向下抵至最深处紧密顶弄",
+      "weight": 0.32
+    },
+    {
+      "id": "t3_missionary_leg_lock",
+      "name": "双腿盘腰锁紧正入",
+      "category": "missionary",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "室内"
+      ],
+      "desc": "正面动情深交时，女方双腿（丝袜/裸腿）交叉死死勾锁男方腰臀不愿松开",
+      "weight": 0.26
+    },
+    {
+      "id": "t3_missionary_closed_legs",
+      "name": "并腿紧致正入",
+      "category": "missionary",
+      "scene_fit": [
+        "床榻",
+        "软垫"
+      ],
+      "desc": "进入后并拢伸直双腿、男方双腿在外轻夹，大腿紧贴使内壁包裹感收紧",
+      "weight": 0.24
+    },
+    {
+      "id": "t3_missionary_bed_edge_stand",
+      "name": "床沿站立正入",
+      "category": "missionary",
+      "scene_fit": [
+        "床沿",
+        "沙发边",
+        "室内"
+      ],
+      "desc": "女方仰躺床沿或沙发边缘，男方站立托起双腿居高临下深入顶弄",
+      "weight": 0.28
+    },
+    {
+      "id": "t3_footlick_missionary",
+      "name": "正面仰躺抬腿结合 + 边插边舔吻（丝袜/裸足）脚趾脚心",
+      "category": "foot_sex",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "正面仰躺抬起一只或双腿时，男方一边深入抽送一边低头舔吻贴近唇边的脚趾与脚心",
+      "weight": 0.6
+    },
+    {
+      "id": "t3_footlick_table",
+      "name": "桌面仰躺抬腿结合 + 边插边舔吻（丝袜/裸足）脚趾脚心",
+      "category": "foot_sex",
+      "scene_fit": [
+        "书桌",
+        "工作台",
+        "木箱",
+        "室内"
+      ],
+      "desc": "女方仰躺桌面高抬细腿，男方站立正面顶入的同时捧住她纤细脚踝边插边舔吻足底",
+      "weight": 0.6
+    },
+    {
+      "id": "t3_footlick_bed_edge",
+      "name": "床沿仰躺抬腿结合 + 边插边舔吻（丝袜/裸足）脚趾脚心",
+      "category": "foot_sex",
+      "scene_fit": [
+        "床沿",
+        "沙发边",
+        "室内"
+      ],
+      "desc": "女方仰躺床沿抬腿架在男方胸肩，男方边挺腰深插边含吻她微微蜷缩的脚尖与足弓",
+      "weight": 0.6
+    },
+    {
+      "id": "t3_foot_missionary_face",
+      "name": "正面传教士 +（丝袜/裸足）单脚踩脸",
+      "category": "foot_sex",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "男方正面传教士深插时，女方高抬一条长腿将柔嫩脚心轻踩贴在男方脸颊与鼻唇间任其嗅闻",
+      "weight": 0.6
+    },
+    {
+      "id": "t3_foot_missionary_chest",
+      "name": "正面传教士 +（丝袜/裸足）双脚踩胸借力",
+      "category": "foot_sex",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "正面深插抽送时，女方屈腿将双脚脚心踩在男方胸膛借力抵住冲击，动情时脚趾紧紧蜷缩",
+      "weight": 0.6
+    },
+    {
+      "id": "t3_foot_cowgirl_chest",
+      "name": "女上位后仰骑乘 +（丝袜/裸足）单脚搭胸",
+      "category": "foot_sex",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "女方跨坐上方微微后仰撑住身子起伏骑乘，同时抬起一条长腿将脚心轻踩搭在男方胸膛主导支配",
+      "weight": 0.6
+    },
+    {
+      "id": "t3_cowgirl_front",
+      "name": "女上位正面骑乘",
+      "category": "cowgirl",
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "长凳",
+        "软垫"
+      ],
+      "desc": "男方仰躺或半靠，女方跨坐上方自己掌控深浅快慢，时而俯身抱颈、时而挺腰摇动",
+      "weight": 0.35
+    },
+    {
+      "id": "t3_cowgirl_reverse",
+      "name": "反向骑乘位",
+      "category": "cowgirl",
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "软垫"
+      ],
+      "desc": "背对男方跨坐在上方起伏，露出美背与臀线，偶尔羞红着脸回头对视",
+      "weight": 0.45
+    },
+    {
+      "id": "t3_cowgirl_grinding",
+      "name": "前倾紧贴慢磨骑乘",
+      "category": "cowgirl",
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "软垫"
+      ],
+      "desc": "软绵绵俯趴在男方胸膛抱住肩颈，只用纤腰前后细密碾磨阴蒂与深处",
+      "weight": 0.4
+    },
+    {
+      "id": "t3_cowgirl_amazon",
+      "name": "女上位压腿反攻（亚马逊位）",
+      "category": "cowgirl",
+      "scene_fit": [
+        "床榻",
+        "软垫"
+      ],
+      "desc": "男方仰躺屈腿向上抬起，女方坐跨上方居高临下主导节奏，强支配反差感十足",
+      "weight": 0.45
+    },
+    {
+      "id": "t3_seated_face_to_face",
+      "name": "面对面坐抱",
+      "category": "seated",
+      "scene_fit": [
+        "坐姿",
+        "椅子",
+        "木箱",
+        "马车",
+        "窄空间"
+      ],
+      "desc": "男方坐稳，女方面对面跨坐进怀里双臂勾紧脖颈，长裙自然垂落遮住结合处",
+      "weight": 1.65
+    },
+    {
+      "id": "t3_seated_back_to_chest",
+      "name": "坐姿背靠怀里后入",
+      "category": "seated",
+      "scene_fit": [
+        "坐姿",
+        "椅子",
+        "露台",
+        "马车",
+        "长凳"
+      ],
+      "desc": "女方背靠男方胸膛坐在怀里，两人同向望向前方，男方托腿顶入并揉胸逗弄",
+      "weight": 1.65
+    },
+    {
+      "id": "t3_spooning_side",
+      "name": "背对侧卧侧入",
+      "category": "side",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "睡袋",
+        "窄空间"
+      ],
+      "desc": "两人并排侧躺、男方从背后温柔环抱进入，拉起薄被或斗篷遮挡格外私密",
+      "weight": 0.9
+    },
+    {
+      "id": "t3_face_side_entry",
+      "name": "面对面抬腿侧入",
+      "category": "side",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "木料阴影",
+        "窄空间"
+      ],
+      "desc": "面对面侧卧，将上方一腿搭在对方腰际缓缓相连，鼻尖相抵贴面低喘",
+      "weight": 0.9
+    },
+    {
+      "id": "t3_pretend_sleep_entry",
+      "name": "装睡/半梦半醒悄声结合",
+      "category": "side",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "睡袋"
+      ],
+      "desc": "两人默契玩装睡不睁眼，压着呼吸感受对方悄悄掀被贴近、缓缓滑入律动",
+      "weight": 0.85
+    },
+    {
+      "id": "t3_side_scissor",
+      "name": "侧卧剪刀位（双腿交错深顶）",
+      "category": "side",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "室内"
+      ],
+      "desc": "两人身体呈斜角侧卧交错、双腿如剪刀般嵌合，既能清楚看见结合处又能深入顶弄",
+      "weight": 0.9
+    },
+    {
+      "id": "t3_standing_front_wall",
+      "name": "站立正面抵墙抬腿",
+      "category": "standing",
+      "scene_fit": [
+        "站立",
+        "靠墙",
+        "窄空间",
+        "树后",
+        "门后"
+      ],
+      "desc": "背靠石壁、门板或树干，对方稳稳托起一条大腿架在腰侧正面进入",
+      "weight": 0.8
+    },
+    {
+      "id": "t3_standing_carry_wall",
+      "name": "正面火车便当",
+      "category": "standing",
+      "scene_fit": [
+        "站立",
+        "靠墙",
+        "室内",
+        "窄空间"
+      ],
+      "desc": "男方托起双臀悬空抱紧或抵靠墙面支撑，女方双腿勾腰、双手紧搂脖颈承欢",
+      "weight": 0.75
+    },
+    {
+      "id": "t3_standing_back_carry",
+      "name": "背面火车便当",
+      "category": "standing",
+      "scene_fit": [
+        "站立",
+        "室内",
+        "窄空间"
+      ],
+      "desc": "男方从背后以小臂勾住女方双膝腿窝将整个人悬空举起，女方背靠男方胸膛、双腿大张承受悬空后入",
+      "weight": 0.75
+    },
+    {
+      "id": "t3_standing_back_carry_display",
+      "name": "背面火车便当羞耻展示",
+      "category": "standing",
+      "scene_fit": [
+        "站立",
+        "室内",
+        "镜前",
+        "窗边",
+        "门隙"
+      ],
+      "desc": "男方从背后勾膝悬空举起女方后入，刻意将她双腿大张、结合处一览无余的正面朝向镜面、窗外或他人视线盲区边缘羞耻展示",
+      "weight": 0.75
+    },
+    {
+      "id": "t3_standing_rear_one_leg",
+      "name": "站立背靠托单腿后入",
+      "category": "standing",
+      "scene_fit": [
+        "站立",
+        "窄空间",
+        "靠墙",
+        "树后"
+      ],
+      "desc": "男方站立从后贴紧并托起女方一条细腿进入，比干扶物体更有贴身掌控与互动感",
+      "weight": 0.75
+    },
+    {
+      "id": "t3_table_edge_front",
+      "name": "桌面/台面仰躺正面",
+      "category": "table",
+      "scene_fit": [
+        "工作台",
+        "书桌",
+        "木箱",
+        "石台",
+        "室内"
+      ],
+      "desc": "抱上书桌、工作台或平滑木箱边缘坐靠仰躺，撩起裙摆双腿微张正面顶入",
+      "weight": 1.2
+    },
+    {
+      "id": "t3_mirror_view_entry",
+      "name": "对镜（站立/坐姿）结合",
+      "category": "table",
+      "scene_fit": [
+        "室内",
+        "镜前",
+        "卧房"
+      ],
+      "desc": "面对镜面结合，让女方清晰看见自己动情泛红的神态与结合画面",
+      "weight": 1.15
+    },
+    {
+      "id": "t3_window_view_entry",
+      "name": "窗前（站立/坐姿）结合",
+      "category": "table",
+      "scene_fit": [
+        "窗边",
+        "露台",
+        "室内"
+      ],
+      "desc": "紧贴窗台或露台边结合，迎着窗外夜风与光线，带着随时可能被看见的羞耻刺激",
+      "weight": 1.1
+    },
+    {
+      "id": "t3_prone_flat_back",
+      "name": "趴卧平躺后入",
+      "category": "doggy",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "毛毡垫"
+      ],
+      "desc": "整个人伏趴在床榻或毛毯上伸直双腿，男方俯身整片覆盖后背深入顶弄",
+      "weight": 1.35
+    },
+    {
+      "id": "t3_prone_cushion_doggy",
+      "name": "软垫/床榻跪趴后入",
+      "category": "doggy",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "毛毡垫"
+      ],
+      "desc": "在床榻或毛毡垫上跪伏轻压上身，对方抚背扣腰从后缓缓深入抽送",
+      "weight": 1.1
+    },
+    {
+      "id": "t3_standing_doggy_lowfreq",
+      "name": "站立扶物后入",
+      "category": "doggy",
+      "scene_fit": [
+        "站立",
+        "窄空间",
+        "窗台",
+        "箱旁"
+      ],
+      "desc": "轻扶窗台、桌沿或木箱微倾上身从后进入，回头羞怯对视",
+      "weight": 0.5
+    },
+    {
+      "id": "t3_water_float_entry",
+      "name": "温泉/水下托抱结合",
+      "category": "water",
+      "scene_fit": [
+        "温泉",
+        "浅滩",
+        "浴池"
+      ],
+      "desc": "借温泉浮力稳稳托起轻盈身躯贴合进入，水波随律动荡开涟漪、水汽掩映",
+      "weight": 1.1
+    },
+    {
+      "id": "t3_anal_kneel_doggy",
+      "name": "跪趴后入肛交",
+      "category": "anal",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "毛毡垫"
+      ],
+      "desc": "充分温热润滑后，女方跪趴床榻放松腰臀，男方从后方缓缓顶入紧致后穴",
+      "weight": 0.5
+    },
+    {
+      "id": "t3_anal_prone_flat",
+      "name": "俯趴平躺后入肛交",
+      "category": "anal",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "毛毡垫"
+      ],
+      "desc": "女方平趴在床榻上放松双腿，男方俯压后背轻吻耳颈并缓缓深入后穴",
+      "weight": 0.5
+    },
+    {
+      "id": "t3_anal_side_spoon",
+      "name": "侧卧背对侧入肛交",
+      "category": "anal",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "睡袋"
+      ],
+      "desc": "两人背对侧卧，男方从后环抱抚慰前身并贴着臀缝温柔缓慢进入后穴",
+      "weight": 0.5
+    },
+    {
+      "id": "t3_anal_supine_legs_up",
+      "name": "正面抬腿仰躺肛交",
+      "category": "anal",
+      "scene_fit": [
+        "床榻",
+        "软垫",
+        "沙发"
+      ],
+      "desc": "女方仰躺床榻高抬双腿，男方正面直视对方潮红脸庞、托臀缓缓进入后穴",
+      "weight": 0.45
+    },
+    {
+      "id": "t3_anal_cowgirl",
+      "name": "女上位骑乘肛交",
+      "category": "anal",
+      "scene_fit": [
+        "床榻",
+        "沙发",
+        "软垫"
+      ],
+      "desc": "男方仰躺，女方跨坐上方自己掌控节奏与深度，一点点缓缓坐入吞没后穴",
+      "weight": 0.45
+    },
+    {
+      "id": "t3_anal_seated_back",
+      "name": "坐姿背靠怀里肛交",
+      "category": "anal",
+      "scene_fit": [
+        "坐姿",
+        "椅子",
+        "沙发",
+        "长凳"
+      ],
+      "desc": "女方背靠男方胸膛坐在怀里被托起双腿缓缓进入后穴，男方腾手揉胸并逗弄阴蒂",
+      "weight": 0.45
+    },
+    {
+      "id": "t3_sil_stand_doggy",
+      "name": "剪影站立扶物后入",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "逆光遮挡下映出女方俯身撑物、男方从后顶弄摇晃的清晰剪影",
+      "weight": 0.28
+    },
+    {
+      "id": "t3_sil_kneel_doggy",
+      "name": "剪影跪趴后入",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "剪影中清晰勾勒出弓背跪伏与腰臀随抽送起伏的流畅弧线",
+      "weight": 0.26
+    },
+    {
+      "id": "t3_sil_wall_lift",
+      "name": "剪影站立正面抵墙抬腿",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "两道站立身影紧贴，清晰映出一条纤细长腿被稳稳托高架在腰侧的剪影",
+      "weight": 0.28
+    },
+    {
+      "id": "t3_sil_wall_carry",
+      "name": "剪影正面火车便当",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "剪影中双腿缠腰悬空托起、随律动上下轻晃的高张力轮廓",
+      "weight": 0.26
+    },
+    {
+      "id": "t3_sil_back_carry",
+      "name": "剪影背面火车便当",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "逆光剪影中清晰映出男方从背后将女方勾膝悬空抱起、双腿大张并随节奏上下轻晃的轮廓",
+      "weight": 0.26
+    },
+    {
+      "id": "t3_sil_seated_lotus",
+      "name": "剪影面对面坐抱",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "坐姿交缠拥抱成一团，剪影随起伏微微摇曳",
+      "weight": 0.26
+    },
+    {
+      "id": "t3_sil_seated_back",
+      "name": "剪影坐姿背靠怀里后入",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "两人同向重叠坐靠，剪影中微微后仰的颈线与晃动节奏一览无余",
+      "weight": 0.28
+    },
+    {
+      "id": "t3_sil_cowgirl",
+      "name": "剪影女上位骑乘",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "逆光下映出女方挺腰起伏、长发随节奏轻甩的绝美剪影",
+      "weight": 0.28
+    },
+    {
+      "id": "t3_sil_missionary",
+      "name": "剪影正面传教士",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "柔和逆光里勾勒出交叠贴合、缓慢起伏的亲密剪影",
+      "weight": 0.26
+    },
+    {
+      "id": "t3_sil_side_lift",
+      "name": "剪影抬腿侧入",
+      "category": "silhouette_pen",
+      "scene_fit": [
+        "逆光盲区",
+        "室内"
+      ],
+      "desc": "剪影中清晰可见侧卧贴近、抬起一腿轻勾对方腰侧的细腻轮廓",
+      "weight": 0.28
+    }
+  ],
+  "multi_overlay": [
+    {
+      "id": "mo_double_handjob",
+      "name": "左右双手同时手交",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "被两人一左一右围在中间，左右小手同时握住两人交替套弄"
+    },
+    {
+      "id": "mo_mouth_and_hand",
+      "name": "一口一手交替侍奉",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "嘴里含着一人缓慢吞吐，同时腾出一只手替身旁另一人细细套弄并偶尔交换"
+    },
+    {
+      "id": "mo_foot_and_hand",
+      "name": "（丝袜/裸足）足手并用双线分工",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "双脚替面前一人足交踩蹭，温软双手同时握住身侧另一人同步手交"
+    },
+    {
+      "id": "mo_double_oral_switch",
+      "name": "一张嘴轮流照顾两根",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "跪在两人之间，双手各握一根，双唇在两根滚烫柱身之间交替亲吻含弄"
+    },
+    {
+      "id": "mo_oral_and_cunnilingus",
+      "name": "前方口交 + 后/下舔阴指交",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "嘴里正含着一人吞吐，身后或腿间同时由另一人拨开内裤细细舔阴指交"
+    },
+    {
+      "id": "mo_paizuri_plus_hand_kiss",
+      "name": "乳交 + 另一人贴吻或手交",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "双乳夹住一人上下乳交，同时腾手替另一人套弄或由对方从旁侧轻吻耳垂揉腰"
+    },
+    {
+      "id": "mo_double_foreplay_service",
+      "name": "双人上下同时爱抚（上吻乳+下舔阴指交）",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "一人在上方深吻吮乳，另一人在下方舔阴与指交，双线齐攻"
+    },
+    {
+      "id": "mo_frottage_plus_oral",
+      "name": "后方素股蹭弄 + 前方口交",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "身后由一人贴身夹腿素股磨蹭，身前俯身含住另一人吞吐"
+    },
+    {
+      "id": "mo_relay_non_penetrative",
+      "name": "两人轮换不同非插入玩法",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "刚替一人做完乳交或足交，立刻转身换口交或素股侍奉另一人，花样不重样"
+    },
+    {
+      "id": "mo_double_oral_parallel_cheek",
+      "name": "M字蹲坐双龙贴脸并拢同舔",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "女方双腿大张蹲坐在两人之间，两根滚烫柱身贴着左右脸颊并拢，女方伸舌同时舔吻双根龟头并交替含吮"
+    },
+    {
+      "id": "mo_double_foot_plus_third",
+      "name": "双脚各踩一人（丝袜/裸足）足交 + 口交或手交第三人",
+      "category": "nonpen_combo",
+      "require_penetrated": false,
+      "desc": "女方坐靠或半躺，左右双脚分别替面前两人足交踩蹭，同时张口含住或伸手套弄身旁另一人"
+    },
+    {
+      "id": "mo_back_entry_plus_oral",
+      "name": "后入/侧入/跪趴 + 前方口交",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人用背向体位深入顶弄，同时身前俯身含住另一人缓慢吞吐"
+    },
+    {
+      "id": "mo_back_entry_plus_paizuri",
+      "name": "后入/跪趴 + 前方乳交",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人从后方节奏抽送，低头顺着晃动用双乳夹住身前另一人的肉棒摩擦"
+    },
+    {
+      "id": "mo_sandwich_swap",
+      "name": "前口后入中途互换位置",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "前口后入进行到一半，两人默契互换前后位置继续，体验不同节奏"
+    },
+    {
+      "id": "mo_side_entry_plus_kiss_hand",
+      "name": "侧卧进入 + 正面亲吻与手交",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人从后背对侧卧进入，另一人面对面贴躺亲吻并享受小手轻柔套弄"
+    },
+    {
+      "id": "mo_rear_hold_plus_front_lick",
+      "name": "背后托抱结合 + 前方另一人舔阴或吮乳",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人从后托抱结合，另一人在前方蹲跪轻吻胸乳或舔阴"
+    },
+    {
+      "id": "mo_one_entry_one_back_caress",
+      "name": "坐姿/站立正面结合 + 另一人从后环抱揉胸吻颈",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "适合只有一人插入的温柔3P：一人在正面坐抱或抵墙结合，另一人从后环抱揉抚胸乳并轻咬耳垂"
+    },
+    {
+      "id": "mo_double_penetration",
+      "name": "双管齐下（一人前穴 + 一人后穴同时结合）",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人仰躺下方结合前穴、另一人从后缓缓进入后穴，前后双穴同时被温热填满"
+    },
+    {
+      "id": "mo_back_carry_dp",
+      "name": "背面火车便当双穴（后方入菊穴 + 前方入前穴）",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人从背后以小臂勾住女方双膝腿窝将其悬空托举并进入后穴，女方双腿大张正面敞露，由另一人从正面直接顶入前穴"
+    },
+    {
+      "id": "mo_standing_sandwich_dp",
+      "name": "站立前后夹心双穴（正面火车便当入前穴 + 后方入菊穴）",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "女方正面挂抱在一人怀中承受前穴进入，另一人紧贴后背扶腰缓缓进入后穴，前后紧紧夹住"
+    },
+    {
+      "id": "mo_anal_plus_deepthroat",
+      "name": "后入肛交 + 前方深喉口交",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人从后方缓缓顶入紧致后穴，女方跪趴或俯身迎向身前另一人深喉含吞"
+    },
+    {
+      "id": "mo_anal_plus_front_cunnilingus",
+      "name": "后方入菊穴 + 前方舔阴",
+      "category": "back_sandwich",
+      "require_penetrated": true,
+      "desc": "一人从后方进入后穴抽送，另一人蹲跪在女方身前仰头细致舔阴"
+    },
+    {
+      "id": "mo_table_front_plus_head_oral",
+      "name": "桌面/床沿仰躺正入 + 头侧另一人口交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "女方仰躺桌面或床沿承受一人正面顶入，同时偏头含住床头站立的另一人吞吐"
+    },
+    {
+      "id": "mo_front_entry_plus_hand",
+      "name": "正面/抬腿结合 + 旁侧手交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "一人在正面结合，女方偏头伸手替身旁另一人轻柔套弄"
+    },
+    {
+      "id": "mo_front_entry_plus_foot",
+      "name": "正面/坐抱结合 + 旁侧（丝袜/裸足）足交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "一人在正面或坐抱结合，女方抬起一条细腿用脚尖替旁侧另一人踩蹭"
+    },
+    {
+      "id": "mo_cowgirl_plus_oral",
+      "name": "骑乘位 + 前方口交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "女方骑在一人身上摇腰起伏，同时前倾俯身含住床边另一人吞吐"
+    },
+    {
+      "id": "mo_cowgirl_plus_double_hand",
+      "name": "骑乘位 + 左右双手同时手交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "女方骑在一人身上起伏，左右两手同时帮身旁两人手交"
+    },
+    {
+      "id": "mo_reverse_cowgirl_plus_oral",
+      "name": "反向骑乘 + 前方深吻或口交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "背对一人反向骑乘，正面向前倾身与另一人深吻或替对方口交"
+    },
+    {
+      "id": "mo_seated_plus_front_tease",
+      "name": "坐姿背靠后入 + 正面吻乳逗弄",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "一人坐姿背靠怀里托抱进入，另一人蹲在身前轻吻胸乳与揉弄阴蒂"
+    },
+    {
+      "id": "mo_cowgirl_plus_rear_rimming",
+      "name": "骑乘/坐抱前穴结合 + 后方另一人舔菊或指探",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "女方面对面骑乘或坐抱结合前穴，另一人从后方分开臀瓣细致舔菊或指尖轻探后穴"
+    },
+    {
+      "id": "mo_cross_supine_double_hand",
+      "name": "仰卧正入 + 左右双手同时手交",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "女方仰卧承受一人正面传教士深入，左右两侧各有一人贴近，由女方同时伸出双手替左右两人套弄"
+    },
+    {
+      "id": "mo_front_entry_plus_foot_lick",
+      "name": "正面结合 + 旁侧另一人捧脚舔吻（丝袜/裸足）",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "一人正面抬腿深入结合时，旁侧另一人捧住女方高抬的纤细脚踝，边观战边细致舔吻脚趾与足底"
+    },
+    {
+      "id": "mo_69_plus_rear_entry",
+      "name": "69式互相侍奉 + 后方另一人插入",
+      "category": "front_ride_combo",
+      "require_penetrated": true,
+      "desc": "女方在上方与仰躺的一人做69式互舔口交，另一人从女方背后直接进入后穴或前穴抽送"
+    },
+    {
+      "id": "mo_relay_switch_position",
+      "name": "两人接力换体位轮番占有",
+      "category": "relay_surround",
+      "require_penetrated": true,
+      "desc": "一人用主池体位1结束拥抱安抚后，立刻换人并切换主池体位2接上"
+    },
+    {
+      "id": "mo_three_men_surround",
+      "name": "三人围侍：下插 + 前口 + 侧手",
+      "category": "relay_surround",
+      "require_penetrated": true,
+      "desc": "一人结合、一人前方口交、另一人由小手轻柔套弄，全感官被填满"
+    },
+    {
+      "id": "mo_co_guide_kiss",
+      "name": "一人贴身搂抱亲吻引导 + 另一人主动作",
+      "category": "relay_surround",
+      "require_penetrated": false,
+      "desc": "可叠加在任意主动作上：一人在旁亲吻安抚、贴耳调侃鼓励，另一人执行主动作"
+    },
+    {
+      "id": "mo_triple_penetration",
+      "name": "三穴齐开（前穴 + 后穴 + 口交同时侍奉）",
+      "category": "relay_surround",
+      "require_penetrated": true,
+      "desc": "一人仰躺下方结合前穴、另一人从后进入后穴，女方同时俯身或偏头含住前方第三人吞吐"
+    },
+    {
+      "id": "mo_ffm_double_foot",
+      "name": "二女一男：双女联合（丝袜/裸足）足交",
+      "category": "ffm_combo",
+      "require_penetrated": false,
+      "weight": 0.7,
+      "desc": "两位女方并坐默契配合，四只纤细小脚交替或同时踩揉套弄同一根滚烫肉棒"
+    },
+    {
+      "id": "mo_ffm_double_oral",
+      "name": "二女一男：双女联合口交",
+      "category": "ffm_combo",
+      "require_penetrated": false,
+      "weight": 0.7,
+      "desc": "两位女方跪于身前默契分工，一人含吻龟头、另一人细舔柱侧与囊袋或交替吞吐"
+    },
+    {
+      "id": "mo_ffm_double_paizuri",
+      "name": "二女一男：双女夹胸联合乳交",
+      "category": "ffm_combo",
+      "require_penetrated": false,
+      "weight": 0.7,
+      "desc": "两位女方左右紧靠，用两对柔软胸乳从两侧合力包裹夹蹭同一根柱身"
+    },
+    {
+      "id": "mo_ffm_entry_assist",
+      "name": "二女一男：一女结合 + 另一女亲吻或舔弄旁助",
+      "category": "ffm_combo",
+      "require_penetrated": true,
+      "weight": 0.7,
+      "desc": "男方与一女结合时，另一女贴在身侧与二人接吻、揉抚胸乳或协助舔弄敏感点"
+    },
+    {
+      "id": "mo_ffm_relay_entry",
+      "name": "二女一男：双女交替骑乘或轮番结合",
+      "category": "ffm_combo",
+      "require_penetrated": true,
+      "weight": 0.7,
+      "desc": "两位女方在男方身旁轮流切换体位承欢，未轮到的一人在旁轻吻安抚或替对方擦汗"
+    },
+    {
+      "id": "mo_ffm_facesit_plus_ride_or_oral",
+      "name": "二女一男：一女跨坐脸上舔阴 + 另一女下方骑乘或口交",
+      "category": "ffm_combo",
+      "require_penetrated": true,
+      "weight": 0.7,
+      "desc": "男方仰躺，一女跨坐其脸上承受仰头舔阴，另一女同时在男方胯间跨坐骑乘或俯身口交"
+    },
+    {
+      "id": "mo_sil_spitroast",
+      "name": "剪影前后夹击（后入 + 前方口交）",
+      "category": "silhouette_multi",
+      "require_penetrated": true,
+      "weight": 0.55,
+      "desc": "逆光遮挡下映出三道交缠人影：女方跪伏居中，一前一后夹击起伏的轮廓"
+    },
+    {
+      "id": "mo_sil_dp",
+      "name": "剪影双穴贯穿",
+      "category": "silhouette_multi",
+      "require_penetrated": true,
+      "weight": 0.55,
+      "desc": "逆光剪影中清晰勾勒出两道男性轮廓一上一下或一前一后夹住女方同步律动的轮廓"
+    },
+    {
+      "id": "mo_sil_surround_hand",
+      "name": "剪影多人围侍（骑乘或仰卧 + 左右手交）",
+      "category": "silhouette_multi",
+      "require_penetrated": true,
+      "weight": 0.55,
+      "desc": "逆光里映出数道人影将女方围在中央、身躯起伏且双臂向两侧同步套弄的轮廓"
+    }
+  ]
+};
+// <<<LUMINAS_NSFW_POOL_END>>>
+
+// --------------------------------------------------------------------
+// 圣光历时间规范化与直接字符串比较（YYYY-MM-DD HH:MM 零填充字典序即时间序）
+// --------------------------------------------------------------------
+const INITIAL_HOLY_TIME = (LUMINAS_TIMELINE && LUMINAS_TIMELINE.initial_time) || '3478-02-27 08:30';
+
+function pad2(n) {
+    return String(n).padStart(2, '0');
+}
+
+function buildHolyTimeObj(year, month, day, hour, minute) {
+    const y = parseInt(year, 10);
+    const mo = parseInt(month, 10);
+    const d = parseInt(day, 10);
+    const h = parseInt(hour, 10);
+    const mi = parseInt(minute, 10);
+    if (
+        isNaN(y) || isNaN(mo) || isNaN(d) || isNaN(h) || isNaN(mi) ||
+        mo < 1 || mo > 12 || d < 1 || d > 30 || h < 0 || h > 23 || mi < 0 || mi > 59
+    ) {
+        return null;
+    }
+    return {
+        year: y,
+        month: mo,
+        day: d,
+        hour: h,
+        minute: mi,
+        iso: `${String(y).padStart(4, '0')}-${pad2(mo)}-${pad2(d)} ${pad2(h)}:${pad2(mi)}`,
+        display: `圣光历${y}年 ${mo}月${d}日 ${pad2(h)}:${pad2(mi)}`
+    };
+}
+
+function parseHolyTime(raw) {
+    if (raw === null || raw === undefined) return null;
+    const s = String(raw).trim();
+    if (!s || s === '无' || s === 'null') return null;
+
+    let m = s.match(/(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})[^\d]{0,12}(\d{1,2})[:：](\d{2})/);
+    if (m) return buildHolyTimeObj(m[1], m[2], m[3], m[4], m[5]);
+
+    m = s.match(/(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日[^\d]{0,16}(\d{1,2})(?:[:：]|时)(\d{2})/);
+    if (m) return buildHolyTimeObj(m[1], m[2], m[3], m[4], m[5]);
+
+    m = s.match(/(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})\b/) || s.match(/(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日/);
+    if (m) return buildHolyTimeObj(m[1], m[2], m[3], 0, 0);
+
+    return null;
+}
+
+function extractTimeFromMessageText(text) {
+    if (!text) return null;
+    const ciMatch = text.match(/当前时间\s*[|｜:：]\s*([^\n<]+)/);
+    if (ciMatch) {
+        const parsed = parseHolyTime(ciMatch[1]);
+        if (parsed) return parsed;
+    }
+    const regex = /(\d{4})(?:年\s*|[-/])(\d{1,2})(?:月\s*|[-/])(\d{1,2})日?[^\d\n]{0,16}(\d{1,2})(?:[:：]|时)(\d{2})/g;
+    let lastFound = null;
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+        const obj = buildHolyTimeObj(match[1], match[2], match[3], match[4], match[5]);
+        if (obj) lastFound = obj;
+    }
+    return lastFound;
+}
+
+// --------------------------------------------------------------------
+// 章节时间表索引 & 菲娜允许/不允许插入时间枚举表
+// --------------------------------------------------------------------
+const LUMINAS_CHAPTER_MAP = {};
+const LUMINAS_TOTAL_CHAPTERS = (LUMINAS_TIMELINE && Array.isArray(LUMINAS_TIMELINE.chapters))
+    ? LUMINAS_TIMELINE.chapters.length
+    : 0;
+
+if (LUMINAS_TIMELINE && Array.isArray(LUMINAS_TIMELINE.chapters)) {
+    for (const item of LUMINAS_TIMELINE.chapters) {
+        LUMINAS_CHAPTER_MAP[item.chapter] = item;
+    }
+}
+
+// 承接前作开局即允许的 11 位同伴故友，外加晨光大陆 4 位核心新角色按初遇圣光历时刻自动解锁
+const LUMINAS_PARTNER_UNLOCKS = [
+    { name: '凯尔',     unlockTime: null },
+    { name: '乔治',     unlockTime: null },
+    { name: '雷恩',     unlockTime: null },
+    { name: '艾德里安', unlockTime: null },
+    { name: '多尔金',   unlockTime: null },
+    { name: '哈根',     unlockTime: null },
+    { name: '罗恩',     unlockTime: null },
+    { name: '科林',     unlockTime: null },
+    { name: '莫尔茨',   unlockTime: null },
+    { name: '卢卡斯',   unlockTime: null },
+    { name: '朱利安',   unlockTime: null },
+    { name: '巴斯蒂安', unlockTime: '3478-04-23 09:00' },
+    { name: '奥古斯特', unlockTime: '3478-05-11 19:00' },
+    { name: '拉希德',   unlockTime: '3478-08-22 18:30' },
+    { name: '提奥',     unlockTime: '3478-10-09 10:00' }
+];
+const LUMINAS_DISALLOWED_TARGETS = LUMINAS_PARTNER_UNLOCKS.filter(item => item.unlockTime !== null);
+
+function getChapterMeta(chapNum) {
+    const c = parseInt(chapNum, 10) || 1;
+    return LUMINAS_CHAPTER_MAP[c] || null;
+}
+
+function getDefaultTimeForChapter(chapNum) {
+    const c = parseInt(chapNum, 10) || 1;
+    if (c === 1) return parseHolyTime(INITIAL_HOLY_TIME);
+    const meta = getChapterMeta(c);
+    if (meta && meta.start_time) {
+        return parseHolyTime(meta.start_time) || parseHolyTime(INITIAL_HOLY_TIME);
+    }
+    return parseHolyTime(INITIAL_HOLY_TIME);
+}
+
+// --------------------------------------------------------------------
+// 鲁棒性 JSON 清洗与解析器（支持 chapter_done 双轨布尔字段）
+// --------------------------------------------------------------------
+function safeParseMVU(rawJsonStr) {
+    if (!rawJsonStr) return null;
+    try {
+        let clean = rawJsonStr.trim()
+            .replace(/\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/,\s*([}\]])/g, '$1')
+            .replace(/:\s*True\b/g, ': true')
+            .replace(/:\s*False\b/g, ': false')
+            .replace(/:\s*None\b/g, ': null')
+            .replace(/'([^']+)'/g, '"$1"');
+
+        const firstBrace = clean.indexOf('{');
+        const lastBrace = clean.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+            clean = clean.substring(firstBrace, lastBrace + 1);
+        }
+        return JSON.parse(clean);
+    } catch (e) {
+        console.warn('[Luminas-MVU] 严格JSON解析失败，启动正则提取兜底:', e);
+        const extractInt = (key) => {
+            const m = rawJsonStr.match(new RegExp(`"${key}"\\s*:\\s*(\\d+)`));
+            return m ? parseInt(m[1], 10) : undefined;
+        };
+        const extractStr = (key) => {
+            const m = rawJsonStr.match(new RegExp(`"${key}"\\s*:\\s*"([^"]+)"`));
+            return m ? m[1].trim() : undefined;
+        };
+        const extractBool = (key) => {
+            const m = rawJsonStr.match(new RegExp(`"${key}"\\s*:\\s*(true|false|1|0)`, 'i'));
+            if (!m) return undefined;
+            const v = m[1].toLowerCase();
+            return (v === 'true' || v === '1');
+        };
+        let intimacyEvents = [];
+        try {
+            const evMatch = rawJsonStr.match(/"intimacy_events"\s*:\s*(\[[\s\S]*?\])/);
+            if (evMatch) {
+                const fixedArr = evMatch[1]
+                    .replace(/,\s*([}\]])/g, '$1')
+                    .replace(/'([^']+)'/g, '"$1"');
+                const parsedArr = JSON.parse(fixedArr);
+                if (Array.isArray(parsedArr)) intimacyEvents = parsedArr;
+            }
+        } catch (_) {}
+
+        const fallback = {
+            chapter: extractInt('chapter'),
+            time: extractStr('time'),
+            chapter_done: extractBool('chapter_done'),
+            is_free_explore: extractBool('is_free_explore'),
+            is_fina_alone: extractBool('is_fina_alone'),
+            intimacy_events: intimacyEvents
+        };
+        if (fallback.chapter !== undefined || fallback.time !== undefined || fallback.chapter_done !== undefined) {
+            return fallback;
+        }
+        return null;
+    }
+}
+
+function toBool(val) {
+    return (val === true || val === 'true' || val === 1 || val === '1');
+}
+
+// --------------------------------------------------------------------
+// A. 菲娜允许/不允许插入时间枚举锁、本地精确ID/大类双级归类与全历史双层正交期望比调权引擎
+// --------------------------------------------------------------------
+function cleanIntimacyAct(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    s = s
+        .replace(/クンニリングス|クンニ|くんに|女方被口交|女方被口|女被男舔穴|女被男舔|被男方舔穴|被舔穴|被舔阴|跪舔前穴阴蒂|跪舔阴蒂|跪舔花唇|舔穴/g, '舔阴')
+        .replace(/[\[\]【】「」『』“”"'‘’《》]/g, '')
+        .replace(/^[：:\s]+/, '')
+        .replace(/\s+/g, '')
+        .replace(/[，,。；;、!！?？~～…·.]+$/g, '');
+    return s;
+}
+
+function normalizeIntimacyActs(rawEvents) {
+    if (!Array.isArray(rawEvents)) return [];
+    const out = [];
+    for (const item of rawEvents) {
+        let raw = '';
+        if (typeof item === 'string') {
+            raw = item;
+        } else if (item && typeof item === 'object') {
+            raw = String(item.act || item.play || item.action || '');
+        }
+        const cleaned = cleanIntimacyAct(raw);
+        if (cleaned) out.push(cleaned);
+    }
+    return out;
+}
+
+function pushHistoryAct(arr, val) {
+    const clean = cleanIntimacyAct(val);
+    if (!clean) return arr;
+    arr.push(clean);
+    return arr;
+}
+
+function deriveGlobalRecentFromHistory(chat, maxIdx) {
+    const globalHistory = [];
+    if (Array.isArray(chat) && chat.length > 0 && maxIdx >= 0) {
+        const end = Math.min(maxIdx, chat.length - 1);
+        for (let i = 0; i <= end; i++) {
+            const msg = chat[i];
+            if (!msg || msg.is_user || !msg.mes || msg.mes.indexOf('intimacy_events') === -1) continue;
+            const parsed = extractMVUFromMessage(msg);
+            if (!parsed || !Array.isArray(parsed.intimacy_events) || parsed.intimacy_events.length === 0) continue;
+            const acts = normalizeIntimacyActs(parsed.intimacy_events);
+            for (const act of acts) {
+                pushHistoryAct(globalHistory, act);
+            }
+        }
+    }
+    return globalHistory;
+}
+
+function normalizeNsfwTextForMatch(str) {
+    return String(str || '')
+        .trim()
+        .replace(/舔穴/g, '舔阴')
+        .replace(/[（(][^（）()]*[）)]/g, '')
+        .replace(/[\[\]【】「」『』“”"'‘’《》\s]/g, '');
+}
+
+function stripNsfwMaterialWords(str) {
+    return String(str || '').replace(/黑丝|白丝|丝袜|白袜|肉丝|裸足|裸腿|单脚|双脚/g, '');
+}
+
+function extractNsfwBigrams(str) {
+    const s = normalizeNsfwTextForMatch(str);
+    const set = new Set();
+    for (let i = 0; i < s.length - 1; i++) {
+        set.add(s.slice(i, i + 2));
+    }
+    return set;
+}
+
+let _cachedNsfwPoolIndex = null;
+function getNsfwPoolIndex() {
+    if (_cachedNsfwPoolIndex) return _cachedNsfwPoolIndex;
+    const entries = [];
+    const byCategory = {};
+    const pools = [
+        ['tier2', Array.isArray(LUMINAS_NSFW_POOL.tier2_non_penetrative) ? LUMINAS_NSFW_POOL.tier2_non_penetrative : []],
+        ['tier3', Array.isArray(LUMINAS_NSFW_POOL.tier3_penetrative) ? LUMINAS_NSFW_POOL.tier3_penetrative : []],
+        ['multi', Array.isArray(LUMINAS_NSFW_POOL.multi_overlay) ? LUMINAS_NSFW_POOL.multi_overlay : []]
+    ];
+    for (const [poolName, list] of pools) {
+        for (const it of list) {
+            if (!it || !it.id || !it.name) continue;
+            const fullNorm = normalizeNsfwTextForMatch(it.name);
+            const stripped = stripNsfwMaterialWords(fullNorm);
+            const variants = new Set([fullNorm, stripped]);
+            if (fullNorm.includes('/')) {
+                const parts = fullNorm.split('/');
+                variants.add(parts.join(''));
+                if (parts.length === 2) {
+                    variants.add(parts[0]);
+                    variants.add(parts[1]);
+                }
+            }
+            const entry = {
+                id: it.id,
+                name: it.name,
+                pool: poolName,
+                category: it.category || '',
+                fullNorm,
+                stripped,
+                variants: Array.from(variants).filter(v => v.length >= 3),
+                nameBigrams: extractNsfwBigrams(it.name)
+            };
+            entries.push(entry);
+            const key = `${poolName}:${entry.category}`;
+            if (!byCategory[key]) byCategory[key] = [];
+            byCategory[key].push(entry);
+        }
+    }
+    _cachedNsfwPoolIndex = { entries, byCategory };
+    return _cachedNsfwPoolIndex;
+}
+
+const NSFW_ITEM_STRICT_HINTS = {
+    t2_foot_under_table: /桌下|隔裤/,
+    t2_foot_toes_sole: /脚趾|脚心|龟头/,
+    t2_foot_sit_top_man_lying: /女坐男躺|上位/,
+    t2_foot_ankle_cross: /脚踝|交叉/,
+    t2_foot_trampling: /踩踏|站立.*踩/,
+    t2_foot_wall_stand: /靠墙/,
+    t2_foot_reverse: /反向|背对/,
+    t2_foot_crossed_legs: /二郎腿/,
+    t2_foot_side_recline: /侧卧|托腮/,
+    t2_foot_lap_kiss: /搭膝|吻足背/,
+    t2_foot_sit_double: /双足|面对面/,
+    t2_thigh_side_rub: /侧卧|夹腿摩擦/,
+    t2_thigh_lap_sit: /坐男方腿|坐.*腿上|椅|沙发/,
+    t2_thigh_prone_back: /趴姿|伏趴|臀沟/,
+    t2_thigh_supine_clamp: /仰躺|半靠|并腿|腿交/,
+    t2_thigh_stand_lift: /站立|单腿架起|腿根/,
+    t2_paizuri_kneel: /跪姿/,
+    t2_paizuri_prone: /趴姿|俯身/,
+    t2_paizuri_nipple_tease: /乳尖/,
+    t2_paizuri_naizuri: /贴胸/,
+    t2_paizuri_lying: /躺姿|跨跪胸腹/,
+    t2_paizuri_straddle_thighs: /跪跨大腿/,
+    t2_paizuri_69: /69/,
+    t2_paizuri_mouth_combo: /乳口并用/,
+    t2_armpit_rub: /腋交/,
+    t2_oral_deep_swallow: /深喉|吞精|咽精/,
+    t2_oral_open_mouth_tongue: /吐舌|接精/,
+    t2_oral_under_table: /桌下/,
+    t2_oral_curtain_corner: /帘后|暗角|门后|货箱/,
+    t2_oral_still_suck: /静置|含吻|含着不动/,
+    t2_oral_lying_prone: /仰躺|伏卧腿间/,
+    t2_oral_upside_down: /仰面|垂头|膝枕/,
+    t2_oral_edging_tease: /寸止|边缘/,
+    t2_oral_kneel_gaze: /跪姿|跪着|凝视|跪在/,
+    t2_hand_lap_kiss: /跨坐|深吻/,
+    t2_hand_nursing: /授乳|吮乳/,
+    t2_hand_whisper: /并肩|贴耳|低语/,
+    t2_hand_cloak_cover: /盲区|遮挡|斗篷|袖摆|隐秘/,
+    t2_water_secret: /水下|温泉|浴池/,
+    t2_frottage_stand_entrance: /站立|靠墙|穴口/,
+    t2_frottage_behind_clamp: /背后|夹腿/,
+    t2_frottage_lap_straddle: /跨坐|腿上/,
+    t2_reverse_table_sit: /抱坐|桌面|高台/,
+    t2_reverse_rear_bend: /俯身|桌沿|从后/,
+    t2_reverse_kneel_front: /单膝跪|正面舔阴/,
+    t2_reverse_pretend_sleep: /装睡|半梦/,
+    t2_reverse_side_knee_clamp: /侧卧|弓腰/,
+    t2_reverse_facesit_pussy: /跨坐.*脸|坐脸/,
+    t2_reverse_tongue_finger: /舔阴.*(?:指|双指)|指交.*舔阴|双重/,
+    t2_reverse_69: /69/,
+    t2_reverse_mutual_masturbation: /自慰/,
+    t2_reverse_fingering: /指交|双指|敏感点|敏感处|按揉/,
+    t2_rimming_facesit: /跨坐.*脸|坐脸/,
+    t2_rimming_table_bend: /趴桌/,
+    t2_rimming_bed_kneel: /跪趴/,
+    t2_rimming_supine_legs_up: /仰躺|抬腿/,
+    t2_rimming_anal_finger: /后穴指交|扩张/,
+    t3_missionary_bed_edge_stand: /床沿站立|站立正入/,
+    t3_missionary_legs_up: /抬腿/,
+    t3_missionary_mating_press: /压腿|屈膝/,
+    t3_missionary_leg_lock: /盘腰|锁紧/,
+    t3_missionary_closed_legs: /并腿/,
+    t3_missionary_tender: /传教士|垫腰|覆身|仰躺结合|正面正入|正入/,
+    t3_footlick_table: /桌面/,
+    t3_footlick_bed_edge: /床沿/,
+    t3_foot_missionary_face: /踩脸/,
+    t3_foot_missionary_chest: /踩胸/,
+    t3_foot_cowgirl_chest: /骑乘|女上位|搭胸/,
+    t3_footlick_missionary: /正面.*舔足|仰躺.*舔足|舔吻.*脚/,
+    t3_cowgirl_reverse: /反向/,
+    t3_cowgirl_grinding: /前倾|慢磨/,
+    t3_cowgirl_amazon: /亚马逊|压腿反攻/,
+    t3_cowgirl_front: /正面骑乘|女上位|跨坐/,
+    t3_seated_back_to_chest: /背靠|后入/,
+    t3_seated_face_to_face: /面对面|坐抱/,
+    t3_side_scissor: /剪刀位/,
+    t3_face_side_entry: /面对面|抬腿/,
+    t3_pretend_sleep_entry: /装睡/,
+    t3_spooning_side: /背对/,
+    t3_standing_back_carry_display: /羞耻展示/,
+    t3_standing_back_carry: /背面火车便当/,
+    t3_standing_carry_wall: /正面火车便当|火车便当/,
+    t3_standing_front_wall: /抵墙|正面/,
+    t3_standing_rear_one_leg: /背靠|托单腿|后入/,
+    t3_window_view_entry: /窗前|窗台|露台/,
+    t3_mirror_view_entry: /对镜|镜/,
+    t3_table_edge_front: /桌面|台面|工作台|书桌/,
+    t3_prone_flat_back: /趴卧|平躺/,
+    t3_prone_cushion_doggy: /跪趴|软垫|木床/,
+    t3_standing_doggy_lowfreq: /站立|扶物/,
+    t3_water_float_entry: /温泉|水下|浴池|河畔/,
+    t3_anal_kneel_doggy: /跪趴/,
+    t3_anal_prone_flat: /俯趴|平躺/,
+    t3_anal_side_spoon: /侧卧|侧入/,
+    t3_anal_supine_legs_up: /仰躺|抬腿|正面/,
+    t3_anal_cowgirl: /骑乘|女上位/,
+    t3_anal_seated_back: /坐姿|背靠/
+};
+
+function resolveBestNsfwItemInCategory(raw, poolName, category) {
+    const { byCategory } = getNsfwPoolIndex();
+    const candidates = byCategory[`${poolName}:${category}`] || [];
+    if (candidates.length === 0) return null;
+    if (candidates.length === 1) return candidates[0];
+
+    const rawBigrams = extractNsfwBigrams(raw);
+    let best = null;
+    let bestScore = 0;
+
+    for (const e of candidates) {
+        let score = 0;
+        const hintRe = NSFW_ITEM_STRICT_HINTS[e.id];
+        if (hintRe && hintRe.test(raw)) score += 10;
+        for (const bg of rawBigrams) {
+            if (e.nameBigrams.has(bg)) score += 2;
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            best = e;
+        }
+    }
+    return (best && bestScore >= 4) ? best : null;
+}
+
+function isCompositeNsfwAct(raw) {
+    if (!/[与和及并+、]/.test(raw)) return false;
+    const { entries } = getNsfwPoolIndex();
+    const norm = normalizeNsfwTextForMatch(raw);
+    if (entries.some(e => e.fullNorm === norm)) return false;
+    const groups = [
+        /后入|正入|侧入|结合|骑乘|女上位|传教士|抽送|内射|深顶|火车便当|肛交/,
+        /口交|深喉|吞精|咽精|含吮|含吻|口爆/,
+        /手交|手动套弄|掌心手交|撸管/,
+        /足交|踩踏|踩弄|踩揉|脚趾|脚心|脚踝|裸足|白袜/,
+        /乳交|夹胸|腋交/,
+        /素股/,
+        /股交|腿交|夹腿摩擦/,
+        /舔阴|舔穴|指交|双指|自慰/,
+        /舔菊|后穴指交|后穴扩张/
+    ];
+    let hit = 0;
+    for (const g of groups) {
+        if (g.test(raw)) hit++;
+    }
+    return hit >= 2;
+}
+
+function matchNsfwPoolExactOrClose(raw) {
+    const { entries } = getNsfwPoolIndex();
+    const norm = normalizeNsfwTextForMatch(raw);
+    const stripped = stripNsfwMaterialWords(norm);
+    if (!norm) return null;
+
+    for (const e of entries) {
+        if (e.fullNorm === norm || (stripped.length >= 4 && e.stripped === stripped)) {
+            return { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'exact_pool' };
+        }
+    }
+
+    let best = null;
+    let bestScore = 0;
+    for (const e of entries) {
+        const rawIsSil = /剪影/.test(norm);
+        if (rawIsSil !== e.category.startsWith('silhouette_')) continue;
+        const rawHasPen = /结合|正入|后入|侧入|深插|深顶|抽送|内射|骑乘|肛交/.test(norm);
+        if (rawHasPen && e.pool === 'tier2') continue;
+        for (const v of e.variants) {
+            if (v === norm || (stripped.length >= 4 && v === stripped)) {
+                return { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'variant_pool' };
+            }
+            if (norm.length >= 4 && v.includes(norm)) {
+                const sc = norm.length / v.length;
+                if (sc >= 0.55 && sc > bestScore) {
+                    bestScore = sc;
+                    best = { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'substr_pool' };
+                }
+            } else if (v.length >= 4 && norm.includes(v)) {
+                const sc = v.length / norm.length;
+                if (sc >= 0.6 && sc > bestScore) {
+                    bestScore = sc;
+                    best = { pool: e.pool, category: e.category, itemId: e.id, itemName: e.name, method: 'superstr_pool' };
+                }
+            }
+        }
+    }
+    return best;
+}
+
+function classifyNsfwByRules(raw) {
+    const s = cleanIntimacyAct(raw);
+    const results = [];
+    const add = (poolName, category, reason) => {
+        if (!results.some(r => r.pool === poolName && r.category === category)) {
+            const resolved = (poolName === 'none') ? null : resolveBestNsfwItemInCategory(s, poolName, category);
+            results.push({
+                pool: poolName,
+                category,
+                itemId: resolved ? resolved.id : null,
+                itemName: resolved ? resolved.name : null,
+                method: `rule:${reason}`
+            });
+        }
+    };
+
+    if (/剪影|隔帘透影|窗影|帷幔影/.test(s)) {
+        if (/夹击|双穴|围侍|多人|3P|轮流/.test(s)) {
+            add('multi', 'silhouette_multi', 'sil_multi');
+            return results;
+        }
+        if (/后入|正入|侧入|骑乘|坐抱|火车便当|传教士|结合|抵墙抬腿|肛交/.test(s)) {
+            add('tier3', 'silhouette_pen', 'sil_pen');
+            return results;
+        }
+        add('tier2', 'silhouette_nonpen', 'sil_nonpen');
+        return results;
+    }
+
+    if (/二女一男|双女|双人|两人|三穴|双穴|双管齐下|双龙|夹心|前后夹击|前口后入|三人|围侍|轮流|轮番|轮换|接力|另一人|两根|第三人|3P|4P|群交|齐开|同舔|各踩一人|一口一手|左右双手同时|双线分工|旁侧|头侧|(?:前方|后方|正面).*\+.*\s*(?:前方|后方|正面|旁侧|另一人)|(?:\+|与).*前方(?:口交|乳交|舔阴|深喉|深吻)/.test(s)) {
+        if (/二女一男|双女/.test(s)) add('multi', 'ffm_combo', 'multi_ffm');
+        else if (/三人|围侍|三穴|接力|轮番|主动作/.test(s)) add('multi', 'relay_surround', 'multi_relay');
+        else if (/轮换不同非插入|各踩一人|双线分工|上下同时爱抚|素股.*口交|一口一手|左右双手同时|双龙|两根|前方口交.*舔阴/.test(s)) add('multi', 'nonpen_combo', 'multi_nonpen');
+        else if (/骑乘|正入|仰躺|仰卧|正面.*结合|坐抱|69.*插入|坐姿背靠.*吻乳/.test(s) && !/从后环抱/.test(s)) add('multi', 'front_ride_combo', 'multi_front');
+        else if (/双穴|双管齐下|后入|跪趴|侧入|侧卧进入|肛交|菊穴|夹击|夹心|背后托抱|从后环抱/.test(s)) add('multi', 'back_sandwich', 'multi_back');
+        else add('multi', 'nonpen_combo', 'multi_nonpen');
+        return results;
+    }
+
+    const hasPenSignal = /正入|后入|侧入|结合|插入|深插|深顶|抽送|内射|骑乘|女上位|传教士|火车便当|肛交|走后门|亚马逊位|剪刀位|坐抱|托单腿|抵墙抬腿|(?:桌面|台面).*仰躺/.test(s);
+    let matchedFootSex = false;
+    if (hasPenSignal) {
+        if (/肛交|走后门|(?:后穴|菊穴|后庭).*(?:插|入|顶|结合)/.test(s)) add('tier3', 'anal', 'pen_anal');
+        else if (/舔足|脚趾|脚心|踩脸|踩胸|搭胸|足控|捧脚/.test(s)) {
+            add('tier3', 'foot_sex', 'pen_foot_sex');
+            matchedFootSex = true;
+        } else if (/温泉|水下|浴池|河畔/.test(s)) add('tier3', 'water', 'pen_water');
+        else if (/火车便当|抵墙抬腿|站立背靠|站立正面|托单腿|抱操|悬空/.test(s)) add('tier3', 'standing', 'pen_standing');
+        else if (/窗前|对镜|(?:桌面|台面).*(?:仰躺|正面|结合)/.test(s)) add('tier3', 'table', 'pen_table');
+        else if (/面对面坐抱|坐姿背靠|坐抱|莲花坐/.test(s)) add('tier3', 'seated', 'pen_seated');
+        else if (/女上位|骑乘|亚马逊位|跨坐.*(?:内射|结合|深顶|摇|插)/.test(s)) add('tier3', 'cowgirl', 'pen_cowgirl');
+        else if (/侧卧|侧入|剪刀位|汤匙|装睡.*结合/.test(s)) add('tier3', 'side', 'pen_side');
+        else if (/后入|跪趴|趴卧平躺|狗爬|背入|扶物后/.test(s)) add('tier3', 'doggy', 'pen_doggy');
+        else if (/正入|传教士|深插|仰躺结合|正面.*结合|覆身.*抽送|抽送|床沿.*(?:正入|仰躺|结合)|深入结合|压腿|并腿|盘腰/.test(s)) add('tier3', 'missionary', 'pen_missionary');
+    }
+
+    const checkNonPen = !hasPenSignal || /[与和及并+、]/.test(s);
+    if (checkNonPen) {
+        if (/舔菊|后穴指交|后穴扩张|扩肛|舔.*(?:后穴|菊)/.test(s)) add('tier2', 'rimming', 'np_rimming');
+        if (!matchedFootSex && /足交|踩踏|踩弄|踩揉|脚趾|脚心|脚踝.*套弄|裸足|白袜|(?:双足|单脚|双脚).*(?:踩|蹭|交|挑逗|磨)/.test(s)) add('tier2', 'foot', 'np_foot');
+        if (/乳交|夹胸|乳尖扫|贴胸滑蹭|乳口并用|腋交/.test(s)) add('tier2', 'paizuri', 'np_paizuri');
+        if (/素股|穴口.*磨|花唇.*磨/.test(s)) add('tier2', 'frottage', 'np_frottage');
+        if (/股交|腿交|腿根蹭|夹腿摩擦|大腿缝|臀沟/.test(s)) add('tier2', 'thigh_butt', 'np_thigh_butt');
+        if (/口交|深喉|吞精|咽精|含吮|含吻|吹箫|口爆|接精|舔茎|手口交替/.test(s)) add('tier2', 'oral', 'np_oral');
+        if (/舔阴|指交|双指|抠挖|按揉敏感|敏感处|自慰|69/.test(s)) add('tier2', 'reverse_finger', 'np_reverse_finger');
+        if (/手交|手动套弄|掌心手交|撸管|手口交替/.test(s) || (!results.some(r => r.category === 'foot') && /套弄/.test(s))) add('tier2', 'handjob', 'np_handjob');
+    }
+
+    if (results.length === 0 && /揉胸|托揉胸|抚胸|亲吻|吮乳|吻耳|摸膝|拥吻|摸腿|爱抚/.test(s)) {
+        add('none', 'light_foreplay', 'light_foreplay');
+    }
+
+    return results;
+}
+
+function classifyIntimacyAct(raw) {
+    const s = cleanIntimacyAct(raw);
+    if (!s) return [];
+    if (!isCompositeNsfwAct(s)) {
+        const exact = matchNsfwPoolExactOrClose(s);
+        if (exact) return [exact];
+    }
+    const ruleHits = classifyNsfwByRules(s);
+    if (ruleHits.length > 0) return ruleHits;
+    const fallback = matchNsfwPoolExactOrClose(s);
+    if (fallback) return [fallback];
+    return [];
+}
+
+function buildDynamicPoolProfile(allActs, poolName, rulesOrLegacyWindow = {}, maybeRules = null) {
+    const rules = (typeof rulesOrLegacyWindow === 'object' && rulesOrLegacyWindow !== null)
+        ? rulesOrLegacyWindow
+        : ((maybeRules && typeof maybeRules === 'object') ? maybeRules : {});
+
+    const numOr = (val, fallback) => (typeof val === 'number' && !isNaN(val) && val > 0) ? val : fallback;
+    const intOr = (val, fallback) => {
+        const n = parseInt(val, 10);
+        return (!isNaN(n) && n >= 0) ? n : fallback;
+    };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const getBaseW = (it) => (it && typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
+
+    const itemCooldownN = intOr(rules.item_cooldown_recent, 6);
+    const catAlpha = numOr(rules.cat_smooth_alpha, 2.0);
+    const catPower = numOr(rules.cat_balance_power, 1.8);
+    const catMin = numOr(rules.cat_mult_min, 0.12);
+    const catMax = numOr(rules.cat_mult_max, 2.8);
+    const itemBeta = numOr(rules.item_smooth_beta, 0.6);
+    const itemPower = numOr(rules.item_balance_power, 1.8);
+    const itemMin = numOr(rules.item_mult_min, 0.12);
+    const itemMax = numOr(rules.item_mult_max, 3.5);
+    const itemZeroBonus = numOr(rules.item_zero_bonus, 1.4);
+    const shortLast1Mult = numOr(rules.short_cat_last1_mult, 0.04);
+    const shortLast2Mult = numOr(rules.short_cat_last2_mult, 0.25);
+
+    const poolHits = [];
+    if (Array.isArray(allActs)) {
+        for (const rawAct of allActs) {
+            const classified = classifyIntimacyAct(rawAct);
+            for (const hit of classified) {
+                if (hit.pool === poolName) {
+                    poolHits.push({ ...hit, raw: cleanIntimacyAct(rawAct) });
+                }
+            }
+        }
+    }
+
+    const catCounts = {};
+    const itemCounts = {};
+    for (const h of poolHits) {
+        if (h.category) catCounts[h.category] = (catCounts[h.category] || 0) + 1;
+        if (h.itemId) itemCounts[h.itemId] = (itemCounts[h.itemId] || 0) + 1;
+    }
+
+    const recentItemSlice = itemCooldownN > 0 ? poolHits.slice(-itemCooldownN) : [];
+    const cooldownIds = new Set();
+    const cooldownNames = [];
+    for (const h of recentItemSlice) {
+        if (h.itemId) cooldownIds.add(h.itemId);
+        if (h.itemName) cooldownNames.push(h.itemName);
+        else if (h.raw) cooldownNames.push(h.raw);
+    }
+
+    const last1Cat = poolHits.length >= 1 ? (poolHits[poolHits.length - 1].category || null) : null;
+    const last2Cat = poolHits.length >= 2 ? (poolHits[poolHits.length - 2].category || null) : null;
+
+    const getShortTermMultiplier = (cat) => {
+        if (!cat) return 1.0;
+        if (cat === last1Cat) return shortLast1Mult;
+        if (cat === last2Cat) return shortLast2Mult;
+        return 1.0;
+    };
+
+    const createScopeEvaluator = (scopeItems) => {
+        const catBaseW = {};
+        const catItemTotal = {};
+        let totalBaseW = 0;
+
+        if (Array.isArray(scopeItems)) {
+            for (const it of scopeItems) {
+                if (!it || !it.name) continue;
+                const w = getBaseW(it);
+                const c = it.category || '';
+                if (c) {
+                    catBaseW[c] = (catBaseW[c] || 0) + w;
+                    if (it.id) catItemTotal[c] = (catItemTotal[c] || 0) + (itemCounts[it.id] || 0);
+                }
+                totalBaseW += w;
+            }
+        }
+
+        let scopeCatTotal = 0;
+        for (const c of Object.keys(catBaseW)) scopeCatTotal += (catCounts[c] || 0);
+
+        const getCategoryMultiplier = (cat) => {
+            if (!cat || scopeCatTotal <= 0 || totalBaseW <= 0 || !catBaseW[cat]) return 1.0;
+            const expected = scopeCatTotal * (catBaseW[cat] / totalBaseW);
+            const actual = catCounts[cat] || 0;
+            const ratio = (expected + catAlpha) / (actual + catAlpha);
+            return clamp(Math.pow(ratio, catPower), catMin, catMax);
+        };
+
+        const getItemMultiplier = (it) => {
+            if (!it || !it.id) return 1.0;
+            const c = it.category || '';
+            const cItemTotal = c ? (catItemTotal[c] || 0) : 0;
+            if (cItemTotal <= 0 || !c || !catBaseW[c]) return 1.0;
+            const expected = cItemTotal * (getBaseW(it) / catBaseW[c]);
+            const actual = itemCounts[it.id] || 0;
+            const ratio = (expected + itemBeta) / (actual + itemBeta);
+            let mult = clamp(Math.pow(ratio, itemPower), itemMin, itemMax);
+            if (actual === 0) mult *= itemZeroBonus;
+            return mult;
+        };
+
+        const getCombinedMultiplier = (it) => {
+            const c = it ? (it.category || '') : '';
+            return getCategoryMultiplier(c) * getItemMultiplier(it) * getShortTermMultiplier(c);
+        };
+
+        return {
+            scopeCatTotal,
+            totalBaseW,
+            catBaseW,
+            catItemTotal,
+            getCategoryMultiplier,
+            getItemMultiplier,
+            getShortTermMultiplier,
+            getCombinedMultiplier
+        };
+    };
+
+    return {
+        poolName,
+        poolHits,
+        totalHits: poolHits.length,
+        cooldownIds,
+        cooldownNames,
+        catCounts,
+        itemCounts,
+        uniqueItemCount: Object.keys(itemCounts).length,
+        last1Cat,
+        last2Cat,
+        getShortTermMultiplier,
+        createScopeEvaluator
+    };
+}
+
+function formatIntimacyLedger(currentTimeIso) {
+    const parsed = parseHolyTime(currentTimeIso) || parseHolyTime(INITIAL_HOLY_TIME);
+    const curIso = parsed.iso;
+
+    const allowed = [];
+    const disallowed = [];
+    for (const item of LUMINAS_PARTNER_UNLOCKS) {
+        if (!item.unlockTime || curIso >= item.unlockTime) {
+            allowed.push(item.name);
+        } else {
+            disallowed.push(item.name);
+        }
+    }
+
+    const disallowedText = disallowed.length > 0
+        ? `${disallowed.join('、')}（及未列名男性）`
+        : '未列名男性';
+
+    return [
+        '【菲娜插入许可】（其他女生自主判断是否愿意插入）',
+        `- 菲娜允许插入：${allowed.length > 0 ? allowed.join('、') : '无'}`,
+        `- 菲娜不允许插入：${disallowedText}`
+    ].join('\n');
+}
+
+function isNameInCooldown(itemName, cooldownList) {
+    if (!itemName || !Array.isArray(cooldownList) || cooldownList.length === 0) return false;
+    const norm = normalizeNsfwTextForMatch(itemName);
+    for (const c of cooldownList) {
+        const cs = normalizeNsfwTextForMatch(c);
+        if (!cs) continue;
+        if (norm === cs || (cs.length >= 4 && norm.includes(cs)) || (norm.length >= 4 && cs.includes(norm))) return true;
+    }
+    return false;
+}
+
+function pickWeightedDistinct(items, count, profileOrCooldown = null, usedNamesSet = new Set(), boostFn = null) {
+    if (!Array.isArray(items) || items.length === 0 || count <= 0) return [];
+    const available = items.filter(it => it && it.name && !usedNamesSet.has(it.name));
+
+    const isProfile = profileOrCooldown && typeof profileOrCooldown === 'object' && !Array.isArray(profileOrCooldown);
+    const cooldownIds = isProfile && profileOrCooldown.cooldownIds instanceof Set ? profileOrCooldown.cooldownIds : null;
+    const cooldownNames = isProfile
+        ? (Array.isArray(profileOrCooldown.cooldownNames) ? profileOrCooldown.cooldownNames : [])
+        : (Array.isArray(profileOrCooldown) ? profileOrCooldown : []);
+    const evaluator = (isProfile && typeof profileOrCooldown.createScopeEvaluator === 'function')
+        ? profileOrCooldown.createScopeEvaluator(items)
+        : null;
+    const legacyGetCatMult = (!evaluator && isProfile && typeof profileOrCooldown.getCategoryMultiplier === 'function')
+        ? profileOrCooldown.getCategoryMultiplier
+        : null;
+
+    const isInCooldown = (it) => {
+        if (cooldownIds && it.id && cooldownIds.has(it.id)) return true;
+        if (isNameInCooldown(it.name, cooldownNames)) return true;
+        return false;
+    };
+
+    let candidates = available.filter(it => !isInCooldown(it));
+    let useCooldownFallback = false;
+    if (candidates.length < count) {
+        candidates = available.slice();
+        useCooldownFallback = true;
+    }
+
+    const picked = [];
+    const usedCats = new Set();
+
+    for (let k = 0; k < count && candidates.length > 0; k++) {
+        let pool = candidates.filter(it => !it.category || !usedCats.has(it.category));
+        if (pool.length === 0) pool = candidates;
+
+        let totalW = 0;
+        const weights = pool.map(it => {
+            let w = (typeof it.weight === 'number' && it.weight > 0) ? it.weight : 1.0;
+            if (evaluator) w *= evaluator.getCombinedMultiplier(it);
+            else if (legacyGetCatMult) w *= legacyGetCatMult(it.category);
+            if (useCooldownFallback && isInCooldown(it)) w *= 0.05;
+            if (typeof boostFn === 'function') w *= boostFn(it);
+            if (w <= 0 || isNaN(w)) w = 0.0001;
+            totalW += w;
+            return w;
+        });
+
+        let r = Math.random() * totalW;
+        let chosen = pool[pool.length - 1];
+        for (let idx = 0; idx < pool.length; idx++) {
+            r -= weights[idx];
+            if (r <= 0) {
+                chosen = pool[idx];
+                break;
+            }
+        }
+
+        picked.push(chosen);
+        usedNamesSet.add(chosen.name);
+        if (chosen.category) usedCats.add(chosen.category);
+        candidates = candidates.filter(it => it.id !== chosen.id && it.name !== chosen.name);
+    }
+
+    return picked;
+}
+
+function rollNsfwPlayHint(globalHistory) {
+    const rules = LUMINAS_NSFW_POOL.shuffle_rules || {};
+    const nonPenCount = parseInt(rules.non_penetrative_candidates, 10) || 3;
+    const penPosCount = parseInt(rules.penetrative_position_candidates, 10) || 4;
+    const penDetourCount = parseInt(rules.penetrative_detour_candidates, 10) || 1;
+    const multiCount = parseInt(rules.multi_candidates, 10) || 3;
+
+    const tier2 = Array.isArray(LUMINAS_NSFW_POOL.tier2_non_penetrative) ? LUMINAS_NSFW_POOL.tier2_non_penetrative : [];
+    const tier3 = Array.isArray(LUMINAS_NSFW_POOL.tier3_penetrative) ? LUMINAS_NSFW_POOL.tier3_penetrative : [];
+    const multi = Array.isArray(LUMINAS_NSFW_POOL.multi_overlay) ? LUMINAS_NSFW_POOL.multi_overlay : [];
+    const allActs = Array.isArray(globalHistory) ? globalHistory : [];
+    const usedNames = new Set();
+
+    const tier2Profile = buildDynamicPoolProfile(allActs, 'tier2', rules);
+    const tier3Profile = buildDynamicPoolProfile(allActs, 'tier3', rules);
+    const multiProfile = buildDynamicPoolProfile(allActs, 'multi', rules);
+
+    const restrainedPool = tier2.filter(it => !it.unlocked_only);
+    const nonPenPicks = pickWeightedDistinct(restrainedPool, nonPenCount, tier2Profile, usedNames);
+
+    const penPositions = pickWeightedDistinct(tier3, penPosCount, tier3Profile, usedNames);
+    const unlockedDetour = pickWeightedDistinct(
+        tier2,
+        penDetourCount,
+        tier2Profile,
+        usedNames,
+        (it) => (it.unlocked_only ? 1.8 : 1.0)
+    );
+    const penDisplay = penPositions.map(it => `[${it.name}]`);
+    for (const det of unlockedDetour) {
+        penDisplay.push(`[改玩非插入：${det.name}]`);
+    }
+
+    const multiPicks = pickWeightedDistinct(multi, multiCount, multiProfile, usedNames);
+
+    return [
+        '【随机玩法备用池】（当剧情需要NSFW时可选，不需要则忽略）',
+        `- 非插入：${nonPenPicks.map(it => `[${it.name}]`).join(' / ')}`,
+        `- 插入：${penDisplay.join(' / ')}`,
+        `- 如果发生群交事件：${multiPicks.map(it => `[${it.name}]`).join(' / ')}`
+    ].join('\n');
+}
+
+// --------------------------------------------------------------------
+// B. 第三部双轨切章纯函数（Track 1: chapter_done 提前达成 ｜ Track 2: deadline_time 超时兜底）
+// --------------------------------------------------------------------
+function formatChapterDoneStatus(chapter, currentTimeIso, chapterDone, isFreeExplore = false) {
+    const chap = parseInt(chapter, 10) || 1;
+    const meta = getChapterMeta(chap);
+    const deadline = meta ? meta.deadline_time : null;
+    const parsed = parseHolyTime(currentTimeIso);
+
+    if (toBool(chapterDone)) {
+        return isFreeExplore
+            ? '已达成 (chapter_done == true ｜ 自由探索驻留当前章节)'
+            : '已达成 (chapter_done == true)';
+    }
+    if (deadline && parsed && parsed.iso >= deadline) {
+        return `已抵达截止时间 (${deadline})：请在本回合触发本章【超时兜底】收束并将 chapter_done 置为 true`;
+    }
+    if (deadline) {
+        return `进行中 (chapter_done == false ｜ 本章截止时间：${deadline})`;
+    }
+    return '进行中 (chapter_done == false ｜ 本章无截止时间)';
+}
+
+function formatNextChapterAnchor(chapter, currentTimeIso, chapterDone = false) {
+    const chap = parseInt(chapter, 10) || 1;
+    if (LUMINAS_TOTAL_CHAPTERS > 0 && chap >= LUMINAS_TOTAL_CHAPTERS) {
+        return '未解锁';
+    }
+    if (toBool(chapterDone)) {
+        return `第${chap + 1}章`;
+    }
+    const meta = getChapterMeta(chap);
+    const parsed = parseHolyTime(currentTimeIso);
+    const deadline = meta ? meta.deadline_time : null;
+    if (deadline && parsed && parsed.iso >= deadline) {
+        return `第${chap + 1}章`;
+    }
+    return '未解锁';
+}
+
+function normalizeExploreMode(mode) {
+    if (mode === 'lock_free' || mode === 'lock_main' || mode === 'auto') return mode;
+    return 'auto';
+}
+
+function getNextExploreMode(currentMode) {
+    const m = normalizeExploreMode(currentMode);
+    if (m === 'auto') return 'lock_free';
+    if (m === 'lock_free') return 'lock_main';
+    return 'auto';
+}
+
+function resolveEffectiveFreeExplore(exploreMode, aiFreeExplore) {
+    const m = normalizeExploreMode(exploreMode);
+    if (m === 'lock_free') return true;
+    if (m === 'lock_main') return false;
+    return !!aiFreeExplore;
+}
+
+function getSTContext() {
+    try {
+        if (typeof SillyTavern !== 'undefined' && typeof SillyTavern.getContext === 'function') {
+            return SillyTavern.getContext();
+        }
+        if (typeof getContext === 'function') {
+            return getContext();
+        }
+    } catch (e) {
+        console.warn('[Luminas] getSTContext 异常:', e);
+    }
+    return null;
+}
+
+function extractMVUFromMessage(msg) {
+    if (!msg || msg.is_user || !msg.mes) return null;
+    const mvuMatch =
+        msg.mes.match(/```\s*(?:json)?(?::)?mvu\s*([\s\S]*?)\s*```/i) ||
+        msg.mes.match(/<mvu>([\s\S]*?)<\/mvu>/i) ||
+        msg.mes.match(/(?:json)?(?::)?mvu\s*(\{[\s\S]*?\})/i);
+
+    let parsed = null;
+    if (mvuMatch) {
+        parsed = safeParseMVU(mvuMatch[1]);
+    }
+    const textTime = extractTimeFromMessageText(msg.mes);
+
+    if (!parsed && !textTime) return null;
+    if (!parsed) {
+        parsed = { time: textTime.iso };
+    } else if (!parsed.time && textTime) {
+        parsed.time = textTime.iso;
+    }
+    return parsed;
+}
+
+function computePostFloorState(aiData, opts = {}) {
+    const aiChapter = parseInt(aiData && aiData.chapter, 10);
+    const fallbackChap = (!isNaN(opts.fallbackChapter) && opts.fallbackChapter > 0) ? opts.fallbackChapter : 1;
+    const baseChapter = (!isNaN(aiChapter) && aiChapter > 0) ? aiChapter : fallbackChap;
+
+    const mode = normalizeExploreMode(opts.exploreMode);
+    const aiFreeExplore = toBool(aiData && aiData.is_free_explore);
+    const effectiveFreeExplore = resolveEffectiveFreeExplore(mode, aiFreeExplore);
+    const effectiveFinaAlone = (aiData && aiData.is_fina_alone !== undefined)
+        ? toBool(aiData.is_fina_alone)
+        : !!opts.fallbackFinaAlone;
+
+    const aiChapterDone = (aiData && aiData.chapter_done !== undefined)
+        ? toBool(aiData.chapter_done)
+        : !!opts.fallbackChapterDone;
+
+    const parsedTimeObj = parseHolyTime(aiData && aiData.time)
+        || parseHolyTime(opts.fallbackTimeIso)
+        || getDefaultTimeForChapter(baseChapter);
+    const currentIso = parsedTimeObj.iso;
+
+    const meta = getChapterMeta(baseChapter);
+    const hasNextChapter = (LUMINAS_TOTAL_CHAPTERS > 0 && baseChapter < LUMINAS_TOTAL_CHAPTERS);
+    const deadline = meta ? meta.deadline_time : null;
+    const hitDeadline = !!(deadline && currentIso >= deadline);
+    const prevDeadlinePending = !!opts.prevDeadlinePending;
+
+    // 双轨切章判定：
+    // 轨道 1（提前达成）：chapter_done == true 且未处于自由探索态 -> 立即单步进入下一章
+    // 轨道 2（期限兜底）：首次抵达 deadline_time 时先激活【超时兜底】提示并解锁下一章预告，让本轮或下轮自然写出兜底收束；
+    //                    若上一楼已处于超时待收束态且本楼仍未开自由探索，则安全强制收束切入下一章（永不死锁）。
+    const shouldAdvanceByDone = hasNextChapter && !effectiveFreeExplore && aiChapterDone;
+    const shouldAdvanceByTimeoutSafety = hasNextChapter && !effectiveFreeExplore && hitDeadline && prevDeadlinePending;
+
+    if (shouldAdvanceByDone || shouldAdvanceByTimeoutSafety) {
+        const nextChap = baseChapter + 1;
+        const nextStartObj = getDefaultTimeForChapter(nextChap);
+        const targetTimeObj = (nextStartObj && nextStartObj.iso > currentIso) ? nextStartObj : parsedTimeObj;
+
+        return {
+            eventType: shouldAdvanceByDone ? 'chapter_completed' : 'chapter_timeout_completed',
+            finishedChapter: baseChapter,
+            vars: {
+                chapter: nextChap,
+                current_time_iso: targetTimeObj.iso,
+                current_time: targetTimeObj.display,
+                chapter_done: false,
+                chapter_done_status: formatChapterDoneStatus(nextChap, targetTimeObj.iso, false, false),
+                deadline_pending: false,
+                is_free_explore: false,
+                is_fina_alone: effectiveFinaAlone,
+                eldoria_explore_mode: mode,
+                next_chapter_anchor: formatNextChapterAnchor(nextChap, targetTimeObj.iso, false)
+            }
+        };
+    }
+
+    const nextAnchor = formatNextChapterAnchor(baseChapter, currentIso, aiChapterDone);
+    const eventType = hitDeadline
+        ? 'deadline_reached'
+        : (nextAnchor !== '未解锁' ? 'preview_unlocked' : 'time_update');
+
+    return {
+        eventType,
+        finishedChapter: baseChapter,
+        vars: {
+            chapter: baseChapter,
+            current_time_iso: currentIso,
+            current_time: parsedTimeObj.display,
+            chapter_done: aiChapterDone,
+            chapter_done_status: formatChapterDoneStatus(baseChapter, currentIso, aiChapterDone, effectiveFreeExplore),
+            deadline_pending: hitDeadline && !aiChapterDone,
+            is_free_explore: effectiveFreeExplore,
+            is_fina_alone: effectiveFinaAlone,
+            eldoria_explore_mode: mode,
+            next_chapter_anchor: nextAnchor
+        }
+    };
+}
+
+function deriveStateFromHistory(chat, maxIdx, exploreMode = 'auto') {
+    if (!Array.isArray(chat) || chat.length === 0 || maxIdx < 0) return null;
+    const end = Math.min(maxIdx, chat.length - 1);
+    const mode = normalizeExploreMode(exploreMode);
+
+    // 顺序重放历史 mvu 楼层，确保双轨切章与 deadline_pending 两步安全门锁完全幂等可回退
+    let runningVars = null;
+    let lastSourceIdx = -1;
+    let lastParsed = null;
+    let lastResult = null;
+
+    for (let i = 0; i <= end; i++) {
+        const parsed = extractMVUFromMessage(chat[i]);
+        if (!parsed) continue;
+        lastSourceIdx = i;
+        lastParsed = parsed;
+
+        const outcome = computePostFloorState(parsed, {
+            fallbackChapter: runningVars ? runningVars.chapter : 1,
+            fallbackTimeIso: runningVars ? runningVars.current_time_iso : INITIAL_HOLY_TIME,
+            fallbackChapterDone: runningVars ? runningVars.chapter_done : false,
+            prevDeadlinePending: runningVars
+                ? (runningVars.deadline_pending && (parsed.chapter === undefined || parseInt(parsed.chapter, 10) === runningVars.chapter))
+                : false,
+            exploreMode: mode,
+            fallbackFinaAlone: runningVars ? runningVars.is_fina_alone : false
+        });
+        runningVars = outcome.vars;
+        lastResult = outcome;
+    }
+
+    if (lastSourceIdx === -1 || !lastResult) return null;
+
+    const globalHistory = deriveGlobalRecentFromHistory(chat, lastSourceIdx);
+    lastResult.vars.intimacy_ledger = formatIntimacyLedger(lastResult.vars.current_time_iso);
+    return {
+        sourceMsgIdx: lastSourceIdx,
+        aiData: lastParsed,
+        result: lastResult,
+        globalHistory
+    };
+}
+
+// --------------------------------------------------------------------
+// 0. 酒馆助手变量读写适配层
+// --------------------------------------------------------------------
+function getLuminasVars() {
+    const optChat = { type: 'chat' };
+    try {
+        if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.getVariables === 'function') {
+            const vars = TavernHelper.getVariables(optChat);
+            if (vars && typeof vars === 'object' && Object.keys(vars).length > 0) return vars;
+        }
+        if (typeof getVariables === 'function') {
+            const vars = getVariables(optChat);
+            if (vars && typeof vars === 'object' && Object.keys(vars).length > 0) return vars;
+        }
+    } catch (e) {
+        console.warn('[Luminas] getVariables(chat) 异常:', e);
+    }
+    try {
+        const context = getSTContext();
+        if (context && context.chatMetadata && context.chatMetadata.variables) {
+            return context.chatMetadata.variables;
+        }
+    } catch (e) {
+        console.warn('[Luminas] context.chatMetadata 读取异常:', e);
+    }
+    try {
+        if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.getVariables === 'function') {
+            return TavernHelper.getVariables() || {};
+        }
+        if (typeof getVariables === 'function') {
+            return getVariables() || {};
+        }
+    } catch (_) {}
+    return {};
+}
+
+function formatFreeExploreStatus(val) {
+    return toBool(val) ? '开启 (is_free_explore == true)' : '关闭 (is_free_explore == false)';
+}
+
+function formatFinaAloneStatus(val) {
+    return toBool(val) ? '独处中 (is_fina_alone == true)' : '非独处 (is_fina_alone == false)';
+}
+
+function isSameLuminasState(a, b) {
+    if (!a || !b) return false;
+    return (
+        parseInt(a.chapter, 10) === parseInt(b.chapter, 10) &&
+        String(a.current_time_iso || '') === String(b.current_time_iso || '') &&
+        toBool(a.chapter_done) === toBool(b.chapter_done) &&
+        toBool(a.deadline_pending) === toBool(b.deadline_pending) &&
+        toBool(a.is_free_explore) === toBool(b.is_free_explore) &&
+        toBool(a.is_fina_alone) === toBool(b.is_fina_alone) &&
+        normalizeExploreMode(a.eldoria_explore_mode) === normalizeExploreMode(b.eldoria_explore_mode) &&
+        String(a.next_chapter_anchor || '') === String(b.next_chapter_anchor || '') &&
+        String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '')
+    );
+}
+
+async function updateLuminasVars(newVars) {
+    try {
+        const current = getLuminasVars();
+        const payload = { ...newVars };
+
+        if (payload.is_free_explore !== undefined) {
+            payload.free_explore_status = formatFreeExploreStatus(payload.is_free_explore);
+        } else if (current.is_free_explore !== undefined && !payload.free_explore_status) {
+            payload.free_explore_status = formatFreeExploreStatus(current.is_free_explore);
+        }
+
+        if (payload.is_fina_alone !== undefined) {
+            payload.fina_alone_status = formatFinaAloneStatus(payload.is_fina_alone);
+        } else if (current.is_fina_alone !== undefined && !payload.fina_alone_status) {
+            payload.fina_alone_status = formatFinaAloneStatus(current.is_fina_alone);
+        }
+
+        if (payload.eldoria_explore_mode !== undefined) {
+            payload.eldoria_explore_mode = normalizeExploreMode(payload.eldoria_explore_mode);
+        } else if (!current.eldoria_explore_mode) {
+            payload.eldoria_explore_mode = 'auto';
+        }
+
+        const merged = { ...current, ...payload };
+        delete payload.intimacy_global_recent;
+        const effChapter = parseInt(merged.chapter, 10) || 1;
+        const effDone = toBool(merged.chapter_done);
+        const effFree = toBool(merged.is_free_explore);
+        const timeObj = parseHolyTime(merged.current_time_iso)
+            || parseHolyTime(merged.current_time)
+            || getDefaultTimeForChapter(effChapter);
+
+        payload.chapter = effChapter;
+        payload.current_time_iso = timeObj.iso;
+        payload.current_time = timeObj.display;
+        payload.chapter_done = effDone;
+        payload.chapter_done_status = formatChapterDoneStatus(effChapter, timeObj.iso, effDone, effFree);
+        payload.next_chapter_anchor = formatNextChapterAnchor(effChapter, timeObj.iso, effDone);
+        payload.intimacy_ledger = formatIntimacyLedger(timeObj.iso);
+
+        const context = getSTContext();
+        if (payload.nsfw_play_hint === undefined && !current.nsfw_play_hint) {
+            const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+            const effGlobalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
+            payload.nsfw_play_hint = rollNsfwPlayHint(effGlobalHistory);
+        }
+
+        const optChat = { type: 'chat' };
+        let updated = false;
+
+        try {
+            if (context && context.chatMetadata) {
+                const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
+                delete nextMetaVars.intimacy_global_recent;
+                context.chatMetadata.variables = nextMetaVars;
+                updated = true;
+            }
+        } catch (e) {
+            console.warn('[Luminas] 同步写入内存 chatMetadata 异常:', e);
+        }
+
+        if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
+            try {
+                await TavernHelper.insertOrAssignVariables(payload, optChat);
+                updated = true;
+            } catch (e) {
+                console.warn('[Luminas] TavernHelper.insertOrAssignVariables(chat) 失败:', e);
+            }
+        } else if (typeof insertOrAssignVariables === 'function') {
+            try {
+                await insertOrAssignVariables(payload, optChat);
+                updated = true;
+            } catch (e) {
+                console.warn('[Luminas] insertOrAssignVariables(chat) 失败:', e);
+            }
+        } else if (typeof replaceVariables === 'function') {
+            try {
+                await replaceVariables({ ...current, ...payload }, optChat);
+                updated = true;
+            } catch (e) {
+                console.warn('[Luminas] replaceVariables(chat) 失败:', e);
+            }
+        }
+
+        try {
+            if (context && context.chatMetadata && typeof context.saveMetadata === 'function') {
+                await context.saveMetadata();
+            }
+        } catch (_) {}
+
+        try {
+            if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
+                await TavernHelper.insertOrAssignVariables(payload);
+            } else if (typeof insertOrAssignVariables === 'function') {
+                await insertOrAssignVariables(payload);
+            }
+        } catch (_) {}
+
+        if (!updated && typeof window !== 'undefined') {
+            console.error('[Luminas] 未能成功写入任何变量存储域');
+        }
+    } catch (e) {
+        console.error('[Luminas] 写入变量失败:', e);
+        throw e;
+    }
+}
+
+function notifyLuminas(type, message, title = 'Luminas 状态机') {
+    try {
+        if (typeof toastr !== 'undefined' && typeof toastr[type] === 'function') {
+            toastr[type](message, title, {
+                timeOut: 8000,
+                escapeHtml: false,
+                positionClass: 'toast-top-center'
+            });
+            return;
+        }
+    } catch (e) {
+        console.warn('[Luminas-Notify] toastr 调用异常:', e);
+    }
+    try {
+        if (typeof alert === 'function') {
+            const plainMsg = message.replace(/<br\s*\/?>/gi, '\n');
+            alert(`【${title}】\n${plainMsg}`);
+        }
+    } catch (_) {}
+}
+
+// --------------------------------------------------------------------
+// 1. 三态开关按钮实时渲染器
+// --------------------------------------------------------------------
+const EXPLORE_BTN_ALL_NAMES = [
+    '自由探索',
+    '🤖 AI主导·主线',
+    '🤖 AI主导·探索',
+    '🍃 锁定自由探索',
+    '⚔️ 锁定主线'
+];
+
+function getModeDisplayMeta(mode, effectiveIsFree) {
+    const m = normalizeExploreMode(mode);
+    const isFree = toBool(effectiveIsFree);
+    if (m === 'lock_free') {
+        return {
+            label: '🍃 锁定自由探索',
+            bg: '#2e7d32',
+            color: '#ffffff',
+            shadow: '0 0 10px rgba(76, 175, 80, 0.85)',
+            border: '1px solid #81c784',
+            title: '【锁定自由探索】强制 is_free_explore=true，暂停自动切章。点击切换为：锁定主线',
+            statusText: '🍃 锁定自由探索（强制 true）'
+        };
+    }
+    if (m === 'lock_main') {
+        return {
+            label: '⚔️ 锁定主线',
+            bg: '#1565c0',
+            color: '#ffffff',
+            shadow: '0 0 10px rgba(33, 150, 243, 0.85)',
+            border: '1px solid #64b5f6',
+            title: '【锁定主线】强制 is_free_explore=false，chapter_done=true 或触发超时兜底后自动切章。点击切换为：AI主导',
+            statusText: '⚔️ 锁定主线（强制 false）'
+        };
+    }
+    if (isFree) {
+        return {
+            label: '🤖 AI主导·探索',
+            bg: '#264653',
+            color: '#e0fbfc',
+            shadow: '0 0 6px rgba(42, 157, 143, 0.65)',
+            border: '1px solid #2a9d8f',
+            title: '【AI主导】当前由AI自主判断（此刻：自由探索中）。点击切换为：锁定自由探索',
+            statusText: '🤖 AI主导（当前实时态：自由探索）'
+        };
+    }
+    return {
+        label: '🤖 AI主导·主线',
+        bg: '',
+        color: '',
+        shadow: '',
+        border: '',
+        title: '【AI主导】当前由AI自主判断（此刻：主线推进中）。点击切换为：锁定自由探索',
+        statusText: '🤖 AI主导（当前实时态：主线推进）'
+    };
+}
+
+function getParentDocs() {
+    const docs = [];
+    try {
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window && window.parent.document) {
+            docs.push(window.parent.document);
+        }
+    } catch (_) {}
+    try {
+        if (typeof document !== 'undefined' && document) {
+            docs.push(document);
+        }
+    } catch (_) {}
+    return docs;
+}
+
+function styleExploreQrButton(meta) {
+    try {
+        const docs = getParentDocs();
+        for (const doc of docs) {
+            if (!doc || typeof doc.querySelectorAll !== 'function') continue;
+            const nodes = doc.querySelectorAll('.TH--qr--bar .qr--button, .qr--buttons .qr--button, .qr--button, .tavern_helper_btn');
+            for (const el of nodes) {
+                const txt = (el.textContent || el.innerText || '').trim();
+                if (!EXPLORE_BTN_ALL_NAMES.includes(txt)) continue;
+                if (meta.bg) el.style.setProperty('background', meta.bg, 'important');
+                else el.style.removeProperty('background');
+                if (meta.color) el.style.setProperty('color', meta.color, 'important');
+                else el.style.removeProperty('color');
+                if (meta.shadow) el.style.setProperty('box-shadow', meta.shadow, 'important');
+                else el.style.removeProperty('box-shadow');
+                if (meta.border) el.style.setProperty('border', meta.border, 'important');
+                else el.style.removeProperty('border');
+                el.title = meta.title;
+            }
+        }
+    } catch (e) {
+        console.warn('[Luminas-Toggle] 父窗口按钮配色失败:', e);
+    }
+}
+
+function updateExploreButtonUI(mode, effectiveIsFree) {
+    try {
+        const vars = getLuminasVars();
+        const m = normalizeExploreMode(mode !== undefined ? mode : vars.eldoria_explore_mode);
+        const isFree = effectiveIsFree !== undefined
+            ? toBool(effectiveIsFree)
+            : resolveEffectiveFreeExplore(m, toBool(vars.is_free_explore));
+        const meta = getModeDisplayMeta(m, isFree);
+
+        const replaceFn = (typeof replaceScriptButtons === 'function')
+            ? replaceScriptButtons
+            : (typeof TavernHelper !== 'undefined' && typeof TavernHelper.replaceScriptButtons === 'function'
+                ? TavernHelper.replaceScriptButtons
+                : null);
+
+        const getFn = (typeof getScriptButtons === 'function')
+            ? getScriptButtons
+            : (typeof TavernHelper !== 'undefined' && typeof TavernHelper.getScriptButtons === 'function'
+                ? TavernHelper.getScriptButtons
+                : null);
+
+        if (replaceFn) {
+            const currentBtns = getFn ? getFn() : [];
+            const firstBtn = Array.isArray(currentBtns) && currentBtns.length > 0 ? currentBtns[0] : null;
+            if (!firstBtn || firstBtn.name !== meta.label) {
+                replaceFn([
+                    { name: meta.label, visible: true },
+                    { name: '状态查询', visible: true },
+                    { name: '加载变量', visible: true },
+                    { name: '进入下一章', visible: true }
+                ]);
+            }
+        }
+
+        styleExploreQrButton(meta);
+        setTimeout(() => styleExploreQrButton(meta), 80);
+        setTimeout(() => styleExploreQrButton(meta), 300);
+    } catch (e) {
+        console.warn('[Luminas-Toggle] 更新按钮外观失败:', e);
+    }
+}
+
+async function handleExploreModeToggle() {
+    try {
+        const vars = getLuminasVars();
+        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
+        const nextMode = getNextExploreMode(currentMode);
+        const nextIsFree = (nextMode === 'lock_free');
+
+        // 若此前在自由探索态已达成 chapter_done=true，切回主线锁时立即推进至下一章
+        const curChap = parseInt(vars.chapter || 1, 10);
+        if (!nextIsFree && toBool(vars.chapter_done) && (LUMINAS_TOTAL_CHAPTERS === 0 || curChap < LUMINAS_TOTAL_CHAPTERS)) {
+            const nextChap = curChap + 1;
+            const curTime = parseHolyTime(vars.current_time_iso) || getDefaultTimeForChapter(curChap);
+            const nextStart = getDefaultTimeForChapter(nextChap);
+            const targetTime = (nextStart && nextStart.iso > curTime.iso) ? nextStart : curTime;
+            await updateLuminasVars({
+                chapter: nextChap,
+                current_time_iso: targetTime.iso,
+                current_time: targetTime.display,
+                chapter_done: false,
+                deadline_pending: false,
+                eldoria_explore_mode: nextMode,
+                is_free_explore: false
+            });
+            updateExploreButtonUI(nextMode, false);
+            const nextMeta = getChapterMeta(nextChap);
+            notifyLuminas('success', `已退出自由探索驻留并自动切入第 ${nextChap} 章 ${nextMeta ? nextMeta.title : ''}！`, 'Luminas 模式切换');
+            return;
+        }
+
+        await updateLuminasVars({
+            eldoria_explore_mode: nextMode,
+            is_free_explore: nextIsFree
+        });
+        updateExploreButtonUI(nextMode, nextIsFree);
+
+        if (nextMode === 'lock_free') {
+            notifyLuminas('success', '【🍃 锁定自由探索】<br/>已强制开启自由探索并暂停自动切章，AI 无法覆盖。', 'Luminas 模式切换');
+        } else if (nextMode === 'lock_main') {
+            notifyLuminas('info', '【⚔️ 锁定主线】<br/>已强制主线推进，目标达成或到期兜底后自动切章。', 'Luminas 模式切换');
+        } else {
+            notifyLuminas('info', '【🤖 AI主导】<br/>已交由 AI 根据剧情自主切换主线与自由探索。', 'Luminas 模式切换');
+        }
+    } catch (err) {
+        console.error('[Luminas-Button] 切换三态模式失败:', err);
+        notifyLuminas('error', '模式切换异常: ' + (err.message || err));
+    }
+}
+
+if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
+    for (const btnName of EXPLORE_BTN_ALL_NAMES) {
+        eventOn(getButtonEvent(btnName), handleExploreModeToggle);
+    }
+
+    eventOn(getButtonEvent('状态查询'), async () => {
+        try {
+            const vars = getLuminasVars();
+            const c = parseInt(vars.chapter || 1, 10);
+            const chMeta = getChapterMeta(c);
+            const chTitle = chMeta ? chMeta.title : '';
+            const timeObj = parseHolyTime(vars.current_time_iso)
+                || parseHolyTime(vars.current_time)
+                || getDefaultTimeForChapter(c);
+            const mode = normalizeExploreMode(vars.eldoria_explore_mode);
+            const isFree = resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
+            const isDone = toBool(vars.chapter_done);
+            const modeMeta = getModeDisplayMeta(mode, isFree);
+            const doneStatus = formatChapterDoneStatus(c, timeObj.iso, isDone, isFree);
+            const nextAnchor = formatNextChapterAnchor(c, timeObj.iso, isDone);
+            const deadlineStr = (chMeta && chMeta.deadline_time) ? chMeta.deadline_time : '无（开放纪行章）';
+            const ledgerHtml = formatIntimacyLedger(timeObj.iso).replace(/\n/g, '<br/>');
+            let rawHint = vars.nsfw_play_hint;
+            if (!rawHint) {
+                const context = getSTContext();
+                const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+                rawHint = rollNsfwPlayHint(deriveGlobalRecentFromHistory(chat, chat.length - 1));
+            }
+            const hintHtml = String(rawHint).replace(/\n/g, '<br/>');
+
+            notifyLuminas(
+                'info',
+                `【当前章节】：第 ${c} 章 ${chTitle}<br/>` +
+                `【当前时间】：${timeObj.display} ｜ 截止时间：${deadlineStr}<br/>` +
+                `【双轨达成】：${doneStatus}<br/>` +
+                `【探索阀门】：${modeMeta.statusText} ｜ 下一章：${nextAnchor}<br/>` +
+                `<hr style="margin:6px 0;opacity:0.35;"/>` +
+                `${ledgerHtml}<br/>` +
+                `<hr style="margin:6px 0;opacity:0.35;"/>` +
+                `${hintHtml}`,
+                'Luminas 实时状态卡'
+            );
+            updateExploreButtonUI(mode, isFree);
+        } catch (err) {
+            console.error('[Luminas-Button] 状态查询失败:', err);
+        }
+    });
+
+    eventOn(getButtonEvent('加载变量'), async () => {
+        try {
+            const context = getSTContext();
+            const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+            const currentVars = getLuminasVars();
+            const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
+            const derived = deriveStateFromHistory(chat, chat.length - 1, currentMode);
+
+            if (!derived) {
+                const defaultChap = currentVars.chapter || 1;
+                const inputChap = prompt(
+                    `【Luminas 变量初始化】\n未能从近期消息中扫描到时间或 mvu 状态块。\n请输入当前章节编号（1~${LUMINAS_TOTAL_CHAPTERS || 54}）：`,
+                    defaultChap
+                );
+                if (inputChap === null) return;
+                const chapterNum = parseInt(inputChap.trim(), 10);
+                if (isNaN(chapterNum) || chapterNum <= 0 || (LUMINAS_TOTAL_CHAPTERS > 0 && chapterNum > LUMINAS_TOTAL_CHAPTERS)) {
+                    notifyLuminas('error', `章节编号必须是 1~${LUMINAS_TOTAL_CHAPTERS || 54} 的纯数字！`);
+                    return;
+                }
+                const initTime = getDefaultTimeForChapter(chapterNum);
+                const fallbackVars = {
+                    chapter: chapterNum,
+                    current_time_iso: initTime.iso,
+                    current_time: initTime.display,
+                    chapter_done: false,
+                    deadline_pending: false,
+                    is_free_explore: currentMode === 'lock_free',
+                    is_fina_alone: false,
+                    eldoria_explore_mode: currentMode,
+                    intimacy_ledger: formatIntimacyLedger(initTime.iso),
+                    nsfw_play_hint: rollNsfwPlayHint([])
+                };
+                await updateLuminasVars(fallbackVars);
+                updateExploreButtonUI(currentMode, fallbackVars.is_free_explore);
+                notifyLuminas('success', `已手动初始化至第 ${chapterNum} 章！<br/>当前时间：${initTime.display}`);
+                return;
+            }
+
+            const newVars = {
+                ...derived.result.vars,
+                nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory)
+            };
+            await updateLuminasVars(newVars);
+            updateExploreButtonUI(newVars.eldoria_explore_mode, newVars.is_free_explore);
+            const meta = getModeDisplayMeta(newVars.eldoria_explore_mode, newVars.is_free_explore);
+            notifyLuminas(
+                'success',
+                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量！<br/>` +
+                `【当前章节】：第 ${newVars.chapter} 章 ｜ 【时间】：${newVars.current_time}<br/>` +
+                `【探索阀门】：${meta.statusText}`
+            );
+        } catch (err) {
+            console.error('[Luminas-Button] 加载变量失败:', err);
+            notifyLuminas('error', '加载变量失败: ' + (err.message || err));
+        }
+    });
+
+    eventOn(getButtonEvent('进入下一章'), async () => {
+        try {
+            const vars = getLuminasVars();
+            const prevChapter = parseInt(vars.chapter || 1, 10);
+            if (LUMINAS_TOTAL_CHAPTERS > 0 && prevChapter >= LUMINAS_TOTAL_CHAPTERS) {
+                notifyLuminas('info', `当前已在最后一章（第 ${prevChapter} 章）。`);
+                return;
+            }
+            const nextChapter = prevChapter + 1;
+            const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
+            const nextIsFree = currentMode === 'lock_free';
+            const context = getSTContext();
+            const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+            const globalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
+
+            const curTimeObj = parseHolyTime(vars.current_time_iso) || parseHolyTime(vars.current_time) || getDefaultTimeForChapter(prevChapter);
+            const nextStartObj = getDefaultTimeForChapter(nextChapter);
+            const targetTimeObj = (curTimeObj && nextStartObj && curTimeObj.iso >= nextStartObj.iso)
+                ? curTimeObj
+                : nextStartObj;
+
+            await updateLuminasVars({
+                chapter: nextChapter,
+                current_time_iso: targetTimeObj.iso,
+                current_time: targetTimeObj.display,
+                chapter_done: false,
+                deadline_pending: false,
+                is_free_explore: nextIsFree,
+                is_fina_alone: false,
+                eldoria_explore_mode: currentMode,
+                intimacy_ledger: formatIntimacyLedger(targetTimeObj.iso),
+                nsfw_play_hint: rollNsfwPlayHint(globalHistory)
+            });
+
+            updateExploreButtonUI(currentMode, nextIsFree);
+            const nextMeta = getChapterMeta(nextChapter);
+            notifyLuminas(
+                'success',
+                `已切换至第 ${nextChapter} 章 ${nextMeta ? nextMeta.title : ''}！<br/>当前时间：${targetTimeObj.display}`
+            );
+        } catch (err) {
+            console.error('[Luminas-Button] 手动切章失败:', err);
+            notifyLuminas('error', '切章失败: ' + (err.message || err));
+        }
+    });
+}
+
+// --------------------------------------------------------------------
+// 2. 会话生命周期守护、回退引擎与消息渲染监听
+// --------------------------------------------------------------------
+let isChatReady = false;
+let lastProcessedFingerprint = '';
+
+function bindSTEvent(eventKey, fallbackName, handler) {
+    const evtName = (typeof tavern_events !== 'undefined' && tavern_events[eventKey])
+        ? tavern_events[eventKey]
+        : (typeof event_types !== 'undefined' && event_types[eventKey] ? event_types[eventKey] : fallbackName);
+    if (typeof eventOn === 'function') {
+        eventOn(evtName, handler);
+    } else if (typeof eventSource !== 'undefined' && typeof eventSource.on === 'function') {
+        eventSource.on(evtName, handler);
+    }
+}
+
+async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
+    try {
+        const context = getSTContext();
+        if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+
+        const currentVars = getLuminasVars();
+        const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
+        const derived = deriveStateFromHistory(context.chat, maxIdx, currentMode);
+        if (!derived) return;
+
+        const targetVars = {
+            ...derived.result.vars,
+            nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory)
+        };
+        const changed = !isSameLuminasState(currentVars, targetVars);
+
+        if (reason === 'regenerate' || reason === 'swipe' || reason === 'delete') {
+            lastProcessedFingerprint = '';
+        }
+
+        if (!changed && silentIfUnchanged && currentVars.nsfw_play_hint) {
+            if (reason === 'regenerate' || reason === 'swipe' || reason === 'swipe_switch' || reason === 'delete') {
+                await updateLuminasVars({ nsfw_play_hint: targetVars.nsfw_play_hint });
+            }
+            updateExploreButtonUI(currentMode, targetVars.is_free_explore);
+            return;
+        }
+
+        await updateLuminasVars(targetVars);
+        updateExploreButtonUI(targetVars.eldoria_explore_mode, targetVars.is_free_explore);
+
+        const reasonMap = {
+            regenerate: '重生成回退',
+            swipe: '划卡重生成回退',
+            swipe_switch: '切换回复同步',
+            delete: '删楼回退'
+        };
+        const label = reasonMap[reason] || '状态回退';
+        notifyLuminas(
+            'info',
+            `【${label}】已对齐至第 ${derived.sourceMsgIdx + 1} 楼节点<br/>` +
+            `当前章节：第 ${targetVars.chapter} 章 ｜ 时间：${targetVars.current_time}`
+        );
+    } catch (e) {
+        console.error(`[Luminas-Rollback] (${reason}) 异常:`, e);
+    }
+}
+
+function markCurrentChatAsReady() {
+    try {
+        const context = getSTContext();
+        const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+        if (chat.length > 0) {
+            const lastMsg = chat[chat.length - 1];
+            if (lastMsg) {
+                lastProcessedFingerprint = `${chat.length - 1}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
+            }
+        }
+        isChatReady = true;
+
+        const vars = getLuminasVars();
+        const mode = normalizeExploreMode(vars.eldoria_explore_mode);
+        const derived = deriveStateFromHistory(chat, chat.length - 1, mode);
+
+        const chap = derived ? derived.result.vars.chapter : (parseInt(vars.chapter, 10) || 1);
+        const timeObj = derived
+            ? parseHolyTime(derived.result.vars.current_time_iso)
+            : (parseHolyTime(vars.current_time_iso) || parseHolyTime(vars.current_time) || getDefaultTimeForChapter(chap));
+        const isDone = derived ? toBool(derived.result.vars.chapter_done) : toBool(vars.chapter_done);
+        const isFe = derived
+            ? derived.result.vars.is_free_explore
+            : resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
+        const isFa = derived
+            ? derived.result.vars.is_fina_alone
+            : toBool(vars.is_fina_alone);
+        const globalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
+        const expectedNextAnchor = formatNextChapterAnchor(chap, timeObj.iso, isDone);
+        const expectedDoneStatus = formatChapterDoneStatus(chap, timeObj.iso, isDone, isFe);
+        const expectedLedger = formatIntimacyLedger(timeObj.iso);
+
+        updateExploreButtonUI(mode, isFe);
+
+        if (
+            parseInt(vars.chapter, 10) !== chap ||
+            String(vars.current_time_iso || '') !== timeObj.iso ||
+            !vars.chapter_done_status ||
+            vars.chapter_done_status !== expectedDoneStatus ||
+            !vars.free_explore_status ||
+            !vars.fina_alone_status ||
+            !vars.eldoria_explore_mode ||
+            vars.next_chapter_anchor !== expectedNextAnchor ||
+            vars.intimacy_ledger !== expectedLedger ||
+            !vars.nsfw_play_hint
+        ) {
+            updateLuminasVars({
+                chapter: chap,
+                current_time_iso: timeObj.iso,
+                current_time: timeObj.display,
+                chapter_done: isDone,
+                chapter_done_status: expectedDoneStatus,
+                eldoria_explore_mode: mode,
+                is_free_explore: isFe,
+                is_fina_alone: isFa,
+                next_chapter_anchor: expectedNextAnchor,
+                intimacy_ledger: expectedLedger,
+                nsfw_play_hint: vars.nsfw_play_hint || rollNsfwPlayHint(globalHistory)
+            });
+        }
+    } catch (e) {
+        console.warn('[Luminas-Lifecycle] markCurrentChatAsReady 异常:', e);
+    }
+}
+
+bindSTEvent('CHAT_COMPLETED', 'chat_completed', () => setTimeout(markCurrentChatAsReady, 300));
+bindSTEvent('CHAT_CHANGED', 'chat_changed', () => {
+    isChatReady = false;
+    lastProcessedFingerprint = '';
+    setTimeout(() => updateExploreButtonUI(), 500);
+});
+
+if (typeof setTimeout === 'function' && typeof module === 'undefined') {
+    setTimeout(markCurrentChatAsReady, 1200);
+}
+
+bindSTEvent('GENERATION_STARTED', 'generation_started', async (type, _options, dryRun) => {
+    if (dryRun) return;
+    if (type !== 'regenerate' && type !== 'swipe') return;
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+    const lastIdx = context.chat.length - 1;
+    const lastMsg = context.chat[lastIdx];
+    const rollbackUpTo = (lastMsg && !lastMsg.is_user) ? (lastIdx - 1) : lastIdx;
+    await syncStateToFloor(rollbackUpTo, type, true);
+});
+
+bindSTEvent('MESSAGE_DELETED', 'message_deleted', async () => {
+    if (!isChatReady) return;
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+    await syncStateToFloor(context.chat.length - 1, 'delete', true);
+});
+
+bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
+    if (!isChatReady) return;
+    const context = getSTContext();
+    if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
+    const lastIdx = context.chat.length - 1;
+    if (typeof mesId === 'number' && mesId !== lastIdx) return;
+    const lastMsg = context.chat[lastIdx];
+    if (lastMsg) {
+        lastProcessedFingerprint = `${lastIdx}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
+    }
+    await syncStateToFloor(lastIdx, 'swipe_switch', true);
+});
+
+async function onLuminasMessageRendered(messageId) {
+    try {
+        if (!isChatReady) return;
+        const context = getSTContext();
+        if (!context || !context.chat || context.chat.length === 0) return;
+
+        const chat = context.chat;
+        const msgIdx = (typeof messageId === 'number' && messageId >= 0 && messageId < chat.length)
+            ? messageId
+            : (chat.length - 1);
+        if (msgIdx !== chat.length - 1) return;
+
+        const lastMsg = chat[msgIdx];
+        if (!lastMsg || lastMsg.is_user) return;
+
+        const currentFingerprint = `${msgIdx}_${lastMsg.swipe_id || 0}_${(lastMsg.mes || '').length}`;
+        if (currentFingerprint === lastProcessedFingerprint) return;
+
+        const aiData = extractMVUFromMessage(lastMsg);
+        if (!aiData) {
+            console.warn('[Luminas-MVU] 本楼未检测到有效时间或 json:mvu 块，状态保持不变');
+            return;
+        }
+
+        lastProcessedFingerprint = currentFingerprint;
+
+        const vars = getLuminasVars();
+        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
+        const prevDerived = deriveStateFromHistory(chat, msgIdx - 1, currentMode);
+        const baseVars = prevDerived ? prevDerived.result.vars : vars;
+
+        const outcome = computePostFloorState(aiData, {
+            fallbackChapter: parseInt(baseVars.chapter, 10) || 1,
+            fallbackTimeIso: baseVars.current_time_iso,
+            fallbackChapterDone: toBool(baseVars.chapter_done),
+            prevDeadlinePending: toBool(baseVars.deadline_pending),
+            exploreMode: currentMode,
+            fallbackFinaAlone: toBool(baseVars.is_fina_alone)
+        });
+
+        const globalHistory = deriveGlobalRecentFromHistory(chat, msgIdx);
+        outcome.vars.intimacy_ledger = formatIntimacyLedger(outcome.vars.current_time_iso);
+        outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalHistory);
+
+        await updateLuminasVars(outcome.vars);
+        updateExploreButtonUI(outcome.vars.eldoria_explore_mode, outcome.vars.is_free_explore);
+
+        if (outcome.eventType === 'chapter_completed' || outcome.eventType === 'chapter_timeout_completed') {
+            const nextMeta = getChapterMeta(outcome.vars.chapter);
+            const tag = outcome.eventType === 'chapter_timeout_completed' ? '超时兜底收束' : '目标达成完结';
+            notifyLuminas(
+                'success',
+                `第 ${outcome.finishedChapter} 章（${tag}）！<br/>已自动切入第 ${outcome.vars.chapter} 章 ${nextMeta ? nextMeta.title : ''}（${outcome.vars.current_time}）`
+            );
+        } else if (outcome.eventType === 'deadline_reached') {
+            notifyLuminas(
+                'warning',
+                `第 ${outcome.vars.chapter} 章已抵达截止时刻！<br/>下一回合将触发本章【超时兜底】收束并切入下一章。`
+            );
+        }
+    } catch (err) {
+        console.error('[Luminas-MVU] 运行出错:', err);
+    }
+}
+
+bindSTEvent('CHARACTER_MESSAGE_RENDERED', 'character_message_rendered', onLuminasMessageRendered);
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        LUMINAS_TIMELINE,
+        LUMINAS_NSFW_POOL,
+        LUMINAS_PARTNER_UNLOCKS,
+        LUMINAS_DISALLOWED_TARGETS,
+        buildHolyTimeObj,
+        parseHolyTime,
+        extractTimeFromMessageText,
+        extractMVUFromMessage,
+        cleanIntimacyAct,
+        classifyIntimacyAct,
+        deriveGlobalRecentFromHistory,
+        buildDynamicPoolProfile,
+        pickWeightedDistinct,
+        formatIntimacyLedger,
+        formatChapterDoneStatus,
+        formatNextChapterAnchor,
+        rollNsfwPlayHint,
+        computePostFloorState,
+        deriveStateFromHistory
+    };
+}

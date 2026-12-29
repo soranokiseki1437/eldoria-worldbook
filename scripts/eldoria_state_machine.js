@@ -1,6 +1,6 @@
 // ====================================================================
 // Eldoria 状态机引擎 v1.9.0 (精简版)
-// (自动余韵推导 + 下一章剧本始终预载 + 三态自由探索阀门 + 重生成精准回退
+// (自动余韵推导 + 下一章剧本按2/3进度门控预载 + 三态自由探索阀门 + 重生成精准回退
 //  + 菲娜允许/不允许插入机械锁 + 本地精确ID/大类双级归类与全历史双层正交期望比调权
 //  + 静默防重(零历史列表注入) + 森林静默双二次方危险状态机 + 切聊天自愈就绪)
 // ====================================================================
@@ -1918,8 +1918,8 @@ const ELDORIA_NSFW_POOL = {
 
 // <<<ELDORIA_DANGER_POOL_START>>>
 const ELDORIA_DANGER_POOL = {
-  "version": "1.1.0",
-  "description": "Eldoria 森林静默危险状态机事件池（双二次方加速 + 两层无放回配额牌堆）",
+  "version": "1.2.0",
+  "description": "Eldoria 森林静默危险状态机事件池（双二次方加速 + 两层无放回配额牌堆 + 危险程度后缀）",
   "rules": {
     "min_active_chapter": 2,
     "freeze_in_afterglow": true,
@@ -1962,47 +1962,47 @@ const ELDORIA_DANGER_POOL = {
         {
           "id": "min_shadowfang",
           "min_chapter": 2,
-          "title": "成群影牙兽"
+          "title": "成群影牙兽，危险程度：中~高"
         },
         {
           "id": "min_corrupt_mist",
           "min_chapter": 2,
-          "title": "腐化紫雾"
+          "title": "腐化紫雾，危险程度：中~高"
         },
         {
           "id": "min_wild_beast",
           "min_chapter": 2,
-          "title": "原生猛兽领地摩擦"
+          "title": "原生猛兽领地摩擦，危险程度：中~高"
         },
         {
           "id": "min_magic_turbulence",
           "min_chapter": 2,
-          "title": "严重魔力乱流"
+          "title": "严重魔力乱流，危险程度：中~高"
         },
         {
           "id": "min_holy_pollen",
           "min_chapter": 16,
-          "title": "圣光花花粉泛滥"
+          "title": "圣光花花粉泛滥，危险程度：中~高"
         },
         {
           "id": "min_corrupt_slime",
           "min_chapter": 100,
-          "title": "成群腐化史莱姆"
+          "title": "成群腐化史莱姆，危险程度：中~高"
         },
         {
           "id": "min_whisperer",
           "min_chapter": 112,
-          "title": "低语者围困"
+          "title": "低语者围困，危险程度：中~高"
         },
         {
           "id": "min_corrupt_vine",
           "min_chapter": 154,
-          "title": "腐化藤蔓突袭"
+          "title": "腐化藤蔓突袭，危险程度：中~高"
         },
         {
           "id": "min_mirage_ape",
           "min_chapter": 504,
-          "title": "幻猿"
+          "title": "幻猿，危险程度：中~高"
         }
       ]
     },
@@ -2012,32 +2012,32 @@ const ELDORIA_DANGER_POOL = {
         {
           "id": "min_heavy_rain",
           "min_chapter": 2,
-          "title": "大雨"
+          "title": "大雨，危险程度：中~高"
         },
         {
           "id": "min_thunderstorm",
           "min_chapter": 2,
-          "title": "雷暴"
+          "title": "雷暴，危险程度：中~高"
         },
         {
           "id": "min_gale",
           "min_chapter": 2,
-          "title": "狂风"
+          "title": "狂风，危险程度：中~高"
         },
         {
           "id": "min_unnatural_cold",
           "min_chapter": 2,
-          "title": "异寒"
+          "title": "异寒，危险程度：中~高"
         },
         {
           "id": "min_dense_fog",
           "min_chapter": 2,
-          "title": "浓雾"
+          "title": "浓雾，危险程度：中~高"
         },
         {
           "id": "min_hail",
           "min_chapter": 2,
-          "title": "冰雹"
+          "title": "冰雹，危险程度：中~高"
         }
       ]
     },
@@ -2047,32 +2047,32 @@ const ELDORIA_DANGER_POOL = {
         {
           "id": "min_landslide",
           "min_chapter": 2,
-          "title": "滑坡"
+          "title": "滑坡，危险程度：中~高"
         },
         {
           "id": "min_cave_in",
           "min_chapter": 2,
-          "title": "塌方"
+          "title": "塌方，危险程度：中~高"
         },
         {
           "id": "min_rockfall",
           "min_chapter": 2,
-          "title": "落石"
+          "title": "落石，危险程度：中~高"
         },
         {
           "id": "min_mire_pit",
           "min_chapter": 2,
-          "title": "泥潭陷坑"
+          "title": "泥潭陷坑，危险程度：中~高"
         },
         {
           "id": "min_tree_fall",
           "min_chapter": 2,
-          "title": "古木倒塌"
+          "title": "古木倒塌，危险程度：中~高"
         },
         {
           "id": "min_stream_swell",
           "min_chapter": 2,
-          "title": "溪流涨水"
+          "title": "溪流涨水，危险程度：中~高"
         }
       ]
     }
@@ -2085,7 +2085,7 @@ const ELDORIA_DANGER_POOL = {
       "id": "maj_patrol_mia",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title_template": "巡逻同伴失联/求援（{variant}）",
+      "title_template": "巡逻同伴失联/求援（{variant}），危险程度：很高~极度危险",
       "variants": [
         {
           "id": "maj_patrol_mia:reen",
@@ -2163,7 +2163,7 @@ const ELDORIA_DANGER_POOL = {
       "id": "maj_barrier_breach",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title_template": "营地结界缺口（{variant}）",
+      "title_template": "营地结界缺口（{variant}），危险程度：很高~极度危险",
       "variants": [
         {
           "id": "maj_barrier_breach:shadowfang",
@@ -2206,19 +2206,19 @@ const ELDORIA_DANGER_POOL = {
       "id": "maj_water_poison",
       "min_chapter": 2,
       "count_per_cycle": 1,
-      "title": "伙伴水源中毒"
+      "title": "伙伴水源中毒，危险程度：很高~极度危险"
     },
     {
       "id": "maj_black_miasma",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title": "腐化黑雾封林"
+      "title": "腐化黑雾封林，危险程度：很高~极度危险"
     },
     {
       "id": "maj_north_invasion",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title_template": "极北之地（{variant}）入侵",
+      "title_template": "极北之地（{variant}）入侵，危险程度：很高~极度危险",
       "variants": [
         {
           "id": "maj_north_invasion:white_walker",
@@ -3555,14 +3555,29 @@ function computeIsAfterglow(isSandbox, step, maxStep) {
 }
 
 /**
- * 纯函数：下一章剧本始终预载引信（取消两章解锁环节，始终传入第 chap+1 章）
+ * 纯函数：下一章剧本按进度门控预载引信
+ * - 常规章节：推进至 2/3（step * 3 >= max_step * 2）或进入余韵沉淀后才返回「第N+1章」，避免提前剧透下一章
+ * - 固有沙盒章节（step=0/max_step=0）：自由探索开启时保持未解锁，关闭自由探索准备回主线时放行
  */
 function formatNextChapterAnchor(vars) {
     const chap = parseInt(vars && vars.chapter, 10);
-    if (!isNaN(chap) && chap > 0) {
-        return `第${chap + 1}章`;
+    const nextChap = (!isNaN(chap) && chap > 0) ? (chap + 1) : 2;
+    const isSandbox = toBool(vars && vars.is_sandbox_chapter);
+    const isFreeExplore = toBool(vars && vars.is_free_explore);
+    const inAfterglow = toBool(vars && vars.in_afterglow);
+    const step = parseInt(vars && vars.step, 10);
+    const maxStep = parseInt(vars && vars.max_step, 10);
+
+    let shouldPreload = false;
+    if (isSandbox) {
+        shouldPreload = !isFreeExplore;
+    } else if (inAfterglow) {
+        shouldPreload = true;
+    } else if (!isNaN(maxStep) && maxStep > 0 && !isNaN(step) && step * 3 >= maxStep * 2) {
+        shouldPreload = true;
     }
-    return '第2章';
+
+    return shouldPreload ? `第${nextChap}章` : '未解锁';
 }
 
 function normalizeExploreMode(mode) {
@@ -4151,7 +4166,14 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const isFree = toBool(vars.is_free_explore);
             const meta = getModeDisplayMeta(mode, isFree);
             const sb = toBool(vars.is_sandbox_chapter) ? '🗺️ 固有沙盒漫游' : '常规章节';
-            const nextAnchor = formatNextChapterAnchor({ chapter: c });
+            const nextAnchor = formatNextChapterAnchor({
+                chapter: c,
+                step: s,
+                max_step: ms,
+                is_sandbox_chapter: toBool(vars.is_sandbox_chapter),
+                is_free_explore: isFree,
+                in_afterglow: toBool(vars.in_afterglow)
+            });
             const ledgerHtml = String(vars.intimacy_ledger || formatIntimacyLedger(c)).replace(/\n/g, '<br/>');
             let rawHint = vars.nsfw_play_hint;
             if (!rawHint) {
@@ -4414,7 +4436,14 @@ async function markCurrentChatAsReady() {
             : resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
         const isFa = derived ? toBool(derived.result.vars.is_fina_alone) : toBool(vars.is_fina_alone);
         const expectedAfterglow = computeIsAfterglow(isSandbox, step, maxStep);
-        const expectedNextAnchor = formatNextChapterAnchor({ chapter: chap });
+        const expectedNextAnchor = formatNextChapterAnchor({
+            chapter: chap,
+            step: step,
+            max_step: maxStep,
+            is_sandbox_chapter: isSandbox,
+            is_free_explore: isFe,
+            in_afterglow: expectedAfterglow
+        });
         const globalHistory = derived
             ? derived.globalHistory
             : deriveGlobalRecentFromHistory(chat, chat.length - 1, chap);
@@ -4495,19 +4524,78 @@ if (typeof window !== 'undefined' && typeof setTimeout === 'function') {
 
 
 // --------------------------------------------------------------------
-// 3. 重生成 / 划卡 / 删楼 自动回退守卫
+// 3. 重生成 / 划卡 / 删楼 自动回退守卫（同步前置恢复 forest_danger_hint，防止重生成/空回吞掉危机）
 // --------------------------------------------------------------------
-bindSTEvent('GENERATION_STARTED', 'generation_started', async (type, _options, dryRun) => {
-    if (dryRun) return;
-    if (type !== 'regenerate' && type !== 'swipe') return;
+function isInvalidOrTruncatedAssistantReply(msg) {
+    if (!msg || msg.is_user) return true;
+    const raw = String(msg.mes || '').trim();
+    if (!raw || raw === '...' || raw.length < 50) return true;
+    // 无有效 mvu 且缺少正文闭合标签，视为截断或未完成输出，绝不推进危险状态机
+    const hasMvu = !!extractMVUFromMessage(msg);
+    if (!hasMvu) {
+        const hasClosingTag = /<\/(?:story_scene|overall|wlog|StatusBlock)>/i.test(raw);
+        if (!hasClosingTag || raw.length < 1500) return true;
+    }
+    return false;
+}
 
+function syncDangerHintImmediately(context, rollbackUpTo) {
+    try {
+        if (!context || !context.chatMetadata) return '';
+        pruneDangerSnapshotsAbove(context, rollbackUpTo);
+        const snap = findLatestDangerSnapshot(getDangerSnapshotsMap(context), rollbackUpTo);
+        const hint = String(snap.forest_danger_hint || '');
+        if (!context.chatMetadata.variables || typeof context.chatMetadata.variables !== 'object') {
+            context.chatMetadata.variables = {};
+        }
+        context.chatMetadata.variables.forest_danger_hint = hint;
+        return hint;
+    } catch (e) {
+        console.warn('[Eldoria-Danger] syncDangerHintImmediately 异常:', e);
+        return '';
+    }
+}
+
+function resolveRollbackUpToForGeneration(chat, type) {
+    if (!Array.isArray(chat) || chat.length === 0) return -1;
+    const lastIdx = chat.length - 1;
+    const lastMsg = chat[lastIdx];
+    if (type === 'regenerate' || type === 'swipe') {
+        return (lastMsg && !lastMsg.is_user) ? (lastIdx - 1) : lastIdx;
+    }
+    // normal 生成前若末尾残留的是空回/截断 AI 占位楼层，也回退到其前一层
+    if (lastMsg && !lastMsg.is_user && isInvalidOrTruncatedAssistantReply(lastMsg)) {
+        return lastIdx - 1;
+    }
+    return lastIdx;
+}
+
+async function handlePreGenerationRollback(type, dryRun) {
+    if (dryRun) return;
     const context = getSTContext();
     if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
 
-    const lastIdx = context.chat.length - 1;
-    const lastMsg = context.chat[lastIdx];
-    const rollbackUpTo = (lastMsg && !lastMsg.is_user) ? (lastIdx - 1) : lastIdx;
-    await syncStateToFloor(rollbackUpTo, type, true);
+    const isRegenOrSwipe = (type === 'regenerate' || type === 'swipe');
+    const rollbackUpTo = resolveRollbackUpToForGeneration(context.chat, type);
+
+    // 关键：在任何 await 之前完全同步地清理被重生成楼层的旧快照并回写 forest_danger_hint，
+    // 保证 SillyTavern 紧接着组装宏变量 {{getvar::forest_danger_hint}} 时 100% 拿到回退后的危机提示
+    const restoredHint = syncDangerHintImmediately(context, rollbackUpTo);
+    if (isRegenOrSwipe) {
+        lastProcessedFingerprint = '';
+        lastDangerProcessedFingerprint = '';
+        await syncStateToFloor(rollbackUpTo, type, true);
+    } else if (restoredHint !== String((getEldoriaVars() || {}).forest_danger_hint || '')) {
+        await updateEldoriaVars({ forest_danger_hint: restoredHint });
+    }
+}
+
+bindSTEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands', async (type, _options, dryRun) => {
+    await handlePreGenerationRollback(type, dryRun);
+});
+
+bindSTEvent('GENERATION_STARTED', 'generation_started', async (type, _options, dryRun) => {
+    await handlePreGenerationRollback(type, dryRun);
 });
 
 bindSTEvent('MESSAGE_DELETED', 'message_deleted', async () => {
@@ -4517,7 +4605,7 @@ bindSTEvent('MESSAGE_DELETED', 'message_deleted', async () => {
     const context = getSTContext();
     if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
     const lastIdx = context.chat.length - 1;
-    pruneDangerSnapshotsAbove(context, lastIdx);
+    syncDangerHintImmediately(context, lastIdx);
     await syncStateToFloor(lastIdx, 'delete', true);
 });
 
@@ -4532,13 +4620,14 @@ bindSTEvent('MESSAGE_SWIPED', 'message_swiped', async (mesId) => {
     if (parsedMesId !== lastIdx) return;
 
     const lastMsg = context.chat[lastIdx];
-    if (lastMsg && !lastMsg.is_user) {
+    if (lastMsg && !lastMsg.is_user && !isInvalidOrTruncatedAssistantReply(lastMsg)) {
         const fp = buildMessageFingerprint(lastIdx, lastMsg);
         lastDangerProcessedFingerprint = fp;
         lastProcessedFingerprint = extractMVUFromMessage(lastMsg) ? fp : '';
     } else {
         lastProcessedFingerprint = '';
         lastDangerProcessedFingerprint = '';
+        syncDangerHintImmediately(context, lastIdx - 1);
     }
     await syncStateToFloor(lastIdx, 'swipe_switch', true);
 });
@@ -4577,6 +4666,16 @@ async function onEldoriaMessageRendered(messageId, forceReady = false, reuseExis
         const lastMsg = chat[msgIdx];
         if (!lastMsg || lastMsg.is_user) return;
 
+        // 空回、占位符("...")或明显截断未闭合的输出，严禁推进危机池或清空上一楼的 forest_danger_hint
+        if (isInvalidOrTruncatedAssistantReply(lastMsg)) {
+            console.warn(`[Eldoria-Danger] 第 ${msgIdx} 楼为空回或截断回复(len=${String(lastMsg.mes || '').trim().length})，保持上一有效楼层危机状态不消耗`);
+            const restoredHint = syncDangerHintImmediately(context, msgIdx - 1);
+            if (String((getEldoriaVars() || {}).forest_danger_hint || '') !== restoredHint) {
+                await updateEldoriaVars({ forest_danger_hint: restoredHint });
+            }
+            return;
+        }
+
         const currentFingerprint = buildMessageFingerprint(msgIdx, lastMsg);
         if (currentFingerprint === lastProcessedFingerprint) {
             return;
@@ -4590,7 +4689,7 @@ async function onEldoriaMessageRendered(messageId, forceReady = false, reuseExis
         const aiData = extractMVUFromMessage(lastMsg);
         if (!aiData) {
             console.warn('[Eldoria-MVU] 本楼未检测到有效 json:mvu 块，状态保持不变');
-            // 即使偶发漏写 json:mvu，仍幂等推进一次静默危险状态机，防止上一轮 forest_danger_hint 卡死不清空
+            // 仅对正文完整闭合但偶发漏写 json:mvu 的有效楼层幂等推进一次静默危险状态机
             if (currentFingerprint !== lastDangerProcessedFingerprint) {
                 const snapshots = getDangerSnapshotsMap(context);
                 const existingFloorSnap = (snapshots && snapshots[String(msgIdx)]) ? cloneDangerSnapshot(snapshots[String(msgIdx)]) : null;
@@ -4712,6 +4811,9 @@ if (typeof module !== 'undefined' && module.exports) {
         findLatestDangerSnapshot,
         saveDangerSnapshot,
         pruneDangerSnapshotsAbove,
+        isInvalidOrTruncatedAssistantReply,
+        syncDangerHintImmediately,
+        resolveRollbackUpToForGeneration,
         computePostFloorState,
         deriveStateFromHistory
     };

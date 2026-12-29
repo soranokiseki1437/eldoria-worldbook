@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "description": "Eldoria 森林静默危险状态机事件池（双二次方加速 + 两层无放回配额牌堆）",
+  "version": "1.2.0",
+  "description": "Eldoria 森林静默危险状态机事件池（双二次方加速 + 两层无放回配额牌堆 + 危险程度后缀）",
   "rules": {
     "min_active_chapter": 2,
     "freeze_in_afterglow": true,
@@ -24,37 +24,37 @@
     "fantasy": {
       "label": "奇幻生态",
       "items": [
-        { "id": "min_shadowfang", "min_chapter": 2, "title": "成群影牙兽" },
-        { "id": "min_corrupt_mist", "min_chapter": 2, "title": "腐化紫雾" },
-        { "id": "min_wild_beast", "min_chapter": 2, "title": "原生猛兽领地摩擦" },
-        { "id": "min_magic_turbulence", "min_chapter": 2, "title": "严重魔力乱流" },
-        { "id": "min_holy_pollen", "min_chapter": 16, "title": "圣光花花粉泛滥" },
-        { "id": "min_corrupt_slime", "min_chapter": 100, "title": "成群腐化史莱姆" },
-        { "id": "min_whisperer", "min_chapter": 112, "title": "低语者围困" },
-        { "id": "min_corrupt_vine", "min_chapter": 154, "title": "腐化藤蔓突袭" },
-        { "id": "min_mirage_ape", "min_chapter": 504, "title": "幻猿" }
+        { "id": "min_shadowfang", "min_chapter": 2, "title": "成群影牙兽，危险程度：中~高" },
+        { "id": "min_corrupt_mist", "min_chapter": 2, "title": "腐化紫雾，危险程度：中~高" },
+        { "id": "min_wild_beast", "min_chapter": 2, "title": "原生猛兽领地摩擦，危险程度：中~高" },
+        { "id": "min_magic_turbulence", "min_chapter": 2, "title": "严重魔力乱流，危险程度：中~高" },
+        { "id": "min_holy_pollen", "min_chapter": 16, "title": "圣光花花粉泛滥，危险程度：中~高" },
+        { "id": "min_corrupt_slime", "min_chapter": 100, "title": "成群腐化史莱姆，危险程度：中~高" },
+        { "id": "min_whisperer", "min_chapter": 112, "title": "低语者围困，危险程度：中~高" },
+        { "id": "min_corrupt_vine", "min_chapter": 154, "title": "腐化藤蔓突袭，危险程度：中~高" },
+        { "id": "min_mirage_ape", "min_chapter": 504, "title": "幻猿，危险程度：中~高" }
       ]
     },
     "weather": {
       "label": "天气",
       "items": [
-        { "id": "min_heavy_rain", "min_chapter": 2, "title": "大雨" },
-        { "id": "min_thunderstorm", "min_chapter": 2, "title": "雷暴" },
-        { "id": "min_gale", "min_chapter": 2, "title": "狂风" },
-        { "id": "min_unnatural_cold", "min_chapter": 2, "title": "异寒" },
-        { "id": "min_dense_fog", "min_chapter": 2, "title": "浓雾" },
-        { "id": "min_hail", "min_chapter": 2, "title": "冰雹" }
+        { "id": "min_heavy_rain", "min_chapter": 2, "title": "大雨，危险程度：中~高" },
+        { "id": "min_thunderstorm", "min_chapter": 2, "title": "雷暴，危险程度：中~高" },
+        { "id": "min_gale", "min_chapter": 2, "title": "狂风，危险程度：中~高" },
+        { "id": "min_unnatural_cold", "min_chapter": 2, "title": "异寒，危险程度：中~高" },
+        { "id": "min_dense_fog", "min_chapter": 2, "title": "浓雾，危险程度：中~高" },
+        { "id": "min_hail", "min_chapter": 2, "title": "冰雹，危险程度：中~高" }
       ]
     },
     "terrain": {
       "label": "地形",
       "items": [
-        { "id": "min_landslide", "min_chapter": 2, "title": "滑坡" },
-        { "id": "min_cave_in", "min_chapter": 2, "title": "塌方" },
-        { "id": "min_rockfall", "min_chapter": 2, "title": "落石" },
-        { "id": "min_mire_pit", "min_chapter": 2, "title": "泥潭陷坑" },
-        { "id": "min_tree_fall", "min_chapter": 2, "title": "古木倒塌" },
-        { "id": "min_stream_swell", "min_chapter": 2, "title": "溪流涨水" }
+        { "id": "min_landslide", "min_chapter": 2, "title": "滑坡，危险程度：中~高" },
+        { "id": "min_cave_in", "min_chapter": 2, "title": "塌方，危险程度：中~高" },
+        { "id": "min_rockfall", "min_chapter": 2, "title": "落石，危险程度：中~高" },
+        { "id": "min_mire_pit", "min_chapter": 2, "title": "泥潭陷坑，危险程度：中~高" },
+        { "id": "min_tree_fall", "min_chapter": 2, "title": "古木倒塌，危险程度：中~高" },
+        { "id": "min_stream_swell", "min_chapter": 2, "title": "溪流涨水，危险程度：中~高" }
       ]
     }
   },
@@ -66,7 +66,7 @@
       "id": "maj_patrol_mia",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title_template": "巡逻同伴失联/求援（{variant}）",
+      "title_template": "巡逻同伴失联/求援（{variant}），危险程度：很高~极度危险",
       "variants": [
         { "id": "maj_patrol_mia:reen", "name": "黎恩", "min_chapter": 2 },
         { "id": "maj_patrol_mia:fina", "name": "菲娜", "min_chapter": 2 },
@@ -88,7 +88,7 @@
       "id": "maj_barrier_breach",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title_template": "营地结界缺口（{variant}）",
+      "title_template": "营地结界缺口（{variant}），危险程度：很高~极度危险",
       "variants": [
         { "id": "maj_barrier_breach:shadowfang", "name": "影牙兽", "min_chapter": 2 },
         { "id": "maj_barrier_breach:corrupt_slime", "name": "腐化史莱姆", "min_chapter": 100 },
@@ -103,19 +103,19 @@
       "id": "maj_water_poison",
       "min_chapter": 2,
       "count_per_cycle": 1,
-      "title": "伙伴水源中毒"
+      "title": "伙伴水源中毒，危险程度：很高~极度危险"
     },
     {
       "id": "maj_black_miasma",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title": "腐化黑雾封林"
+      "title": "腐化黑雾封林，危险程度：很高~极度危险"
     },
     {
       "id": "maj_north_invasion",
       "min_chapter": 2,
       "count_per_cycle": 2,
-      "title_template": "极北之地（{variant}）入侵",
+      "title_template": "极北之地（{variant}）入侵，危险程度：很高~极度危险",
       "variants": [
         { "id": "maj_north_invasion:white_walker", "name": "异鬼", "min_chapter": 2 },
         { "id": "maj_north_invasion:frost_giant", "name": "霜巨人", "min_chapter": 2 },

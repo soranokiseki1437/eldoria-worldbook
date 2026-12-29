@@ -51,7 +51,7 @@ SCRIPT_SHELL_TEMPLATE = {
         "free_explore_status": "关闭 (is_free_explore == false)",
         "fina_alone_status": "非独处 (is_fina_alone == false)",
         "eldoria_explore_mode": "auto",
-        "next_chapter_anchor": "第60章",
+        "next_chapter_anchor": "未解锁",
         "intimacy_ledger": "",
         "nsfw_play_hint": "",
         "forest_danger_hint": "",
