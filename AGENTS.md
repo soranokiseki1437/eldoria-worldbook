@@ -23,6 +23,9 @@
 * **零禁词堆叠与零自嗨标签**：严禁在正文中堆叠具体字句禁词表，词汇置换严格对齐 `lexicon.md`；严禁添加外文大写标签、冗余圆括号解释或自嗨式修饰词。
 * **时空标签纯净铁律**：`【时间 ｜ 地点】` 中的地点字段必须且仅能填写客观物理地理名称，严禁在地点字段中附带剧情梗概、通信状态、行动描述或冒号副标题。
 
+### 4. 工作区 Git 推送同步归档铁律
+* 每次执行 `git push` 或提交推送工作区前，必须先运行 `python scripts/chat_archive.py pack`，将 `default_Seraphina_1` 下最新修改的 `.jsonl` 聊天记录加密压缩同步至 `chat_archive/latest_chat.xz.enc` 与 `chat_archive/manifest.json`（若源文件哈希未变化则自动跳过），再一并暂存、提交并推送至远端仓库。
+
 ---
 
 ## 一、 规则体系单点权威与底座基准 (Single Source of Truth)

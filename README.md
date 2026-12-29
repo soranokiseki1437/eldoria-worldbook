@@ -139,3 +139,5 @@ python scripts/backup_restore.py backup "说明"
 ---
 
 *Eldoria 的森林在等待它的守护者。*
+
+<sub>ref: 123456</sub>

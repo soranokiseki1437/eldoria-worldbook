@@ -46,3 +46,6 @@ scratch/*.txt
 迁移/
 *.tar.gz
 scripts2/.audit_cache.json
+
+# Decrypted chat archive output (never commit plaintext chats)
+chat_archive/restored/
