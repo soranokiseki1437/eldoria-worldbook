@@ -73,11 +73,11 @@ def main():
         "name": f"Luminas_StateMachine_{VERSION}",
         "id": SCRIPT_UUID,
         "content": js_code,
-        "info": "第三部（晨光大陆篇）圣光历 12×30 双轨切章状态机：chapter_done 提前达成切章 + deadline_time 超时兜底两步防锁切章、三态自由探索阀门、菲娜允许/不允许插入时间枚举锁、全历史双层正交期望比调权随机玩法池、重生成/划卡/删楼精准回退。",
+        "info": "第三部（晨光大陆篇）圣光历 12×30 双轨切章状态机：chapter_done 提前达成切章 + deadline_time 超时兜底两步防锁切章、纯AI主导自由探索、快捷跳转楼层、菲娜允许/不允许插入时间枚举锁、全历史双层正交期望比调权随机玩法池、重生成/划卡/删楼精准回退。",
         "button": {
             "enabled": True,
             "buttons": [
-                {"name": "🤖 AI主导·主线", "visible": True},
+                {"name": "跳转楼层", "visible": True},
                 {"name": "状态查询", "visible": True},
                 {"name": "加载变量", "visible": True},
                 {"name": "进入下一章", "visible": True},
@@ -94,7 +94,6 @@ def main():
             "free_explore_status": "关闭 (is_free_explore == false)",
             "is_fina_alone": False,
             "fina_alone_status": "非独处 (is_fina_alone == false)",
-            "eldoria_explore_mode": "auto",
             "next_chapter_anchor": "未解锁",
             "intimacy_ledger": "【菲娜插入许可】（其他女生自主判断是否愿意插入）\n- 菲娜允许插入：凯尔、乔治、雷恩、艾德里安、多尔金、哈根、罗恩、科林、莫尔茨、卢卡斯、朱利安\n- 菲娜不允许插入：巴斯蒂安、奥古斯特、拉希德、提奥（及未列名男性）",
             "nsfw_play_hint": "",

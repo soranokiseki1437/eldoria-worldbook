@@ -34,7 +34,7 @@ SCRIPT_SHELL_TEMPLATE = {
     "button": {
         "enabled": True,
         "buttons": [
-            {"name": "自由探索", "visible": True},
+            {"name": "跳转楼层", "visible": True},
             {"name": "状态查询", "visible": True},
             {"name": "加载变量", "visible": True},
             {"name": "进入下一章", "visible": True},
@@ -50,7 +50,6 @@ SCRIPT_SHELL_TEMPLATE = {
         "is_fina_alone": False,
         "free_explore_status": "关闭 (is_free_explore == false)",
         "fina_alone_status": "非独处 (is_fina_alone == false)",
-        "eldoria_explore_mode": "auto",
         "next_chapter_anchor": "未解锁",
         "intimacy_ledger": "",
         "nsfw_play_hint": "",

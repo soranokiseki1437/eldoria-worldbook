@@ -3,7 +3,7 @@
 renumber_events.py — 全局事件重编号引擎
 
 扫描全部章节目录的TXT文件，按ID行float值排序后分配全局连续整数编号。
-两阶段重命名防碰撞，更新交叉引用和DEFAULT_CHAPTERS。
+两阶段重命名防碰撞，并更新交叉引用。
 
 用法:
   python renumber_events.py              # 重编号全部事件
@@ -13,7 +13,6 @@ renumber_events.py — 全局事件重编号引擎
   - 排序依据: ID: 行的float值（支持小数插入标记如 ID: 40.5）
   - 重命名: 两阶段（→临时名 →最终名）防碰撞
   - 交叉引用: 词边界保护，ID行自身不被替换
-  - DEFAULT_CHAPTERS: 自动从磁盘实际文件分布更新范围
   - 全或无: 任何步骤失败则中止，不留下半改状态
 """
 
@@ -27,7 +26,6 @@ from datetime import datetime
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVENT_DIR = os.path.join(PROJECT_DIR, 'docs', 'story')
 SCRIPTS_DIR = os.path.join(PROJECT_DIR, 'scripts')
-ASSIGN_CHAPTERS_PATH = os.path.join(SCRIPTS_DIR, 'assign_chapters.py')
 
 from story_config import ALL_PREFIXES
 
@@ -227,13 +225,6 @@ def renumber_all(dry_run=False):
             print(f'    ❌ 最终重命名失败: {temp_path} → {final_path}: {e}')
             return False
 
-    # ═══════════════════════════════════════════
-    # Phase 5: Update DEFAULT_CHAPTERS
-    # ═══════════════════════════════════════════
-    print('\n  Phase 5: 更新 DEFAULT_CHAPTERS...')
-    _update_default_chapters(new_to_info)
-    print('    DEFAULT_CHAPTERS 已更新')
-
     print(f'\n✅ 重编号完成 — {len(events)} 个事件, {changes} 个变更')
     print('  下一步: python scripts/rebuild_all.py')
     return True
@@ -347,83 +338,6 @@ def _update_all_cross_references(old_to_new, temp_map):
             changed_count += 1
 
     return changed_count
-
-
-# ═══════════════════════════════════════════════════════════
-# DEFAULT_CHAPTERS update
-# ═══════════════════════════════════════════════════════════
-
-def _update_default_chapters(new_to_info):
-    """
-    Update assign_chapters.py DEFAULT_CHAPTERS ranges based on
-    actual event distribution across chapter directories after renumber.
-
-    new_to_info: {new_id: {chapter_dir, ...}}
-    """
-    # Build {chapter_dir: [new_ids sorted]}
-    ch_ids = OrderedDict()
-    for ch_dir in ALL_PREFIXES:
-        ch_ids[ch_dir] = []
-
-    for new_id, info in new_to_info.items():
-        ch_dir = info['chapter_dir']
-        if ch_dir in ch_ids:
-            ch_ids[ch_dir].append(new_id)
-
-    for ch_dir in ch_ids:
-        ch_ids[ch_dir].sort()
-
-    # Read assign_chapters.py
-    content = read_txt(ASSIGN_CHAPTERS_PATH)
-
-    # For each chapter, find its DEFAULT_CHAPTERS entry and update _ids() call
-    # The chapter mapping in assign_chapters.py uses numeric keys like 0, 1, 2...
-    # The ALL_PREFIXES order is: '0：序章', '1：试探和暧昧', ...
-    # We extract the numeric prefix from the chapter dir name.
-
-    for ch_idx, ch_dir in enumerate(ALL_PREFIXES):
-        ids = ch_ids[ch_dir]
-        if not ids:
-            new_ids_str = '[]'
-        else:
-            start = ids[0]
-            end = ids[-1]
-            if start == end:
-                new_ids_str = f'["{start:02d}"]'
-            else:
-                new_ids_str = f'_ids({start}, {end})'
-
-        # Find the _ids() or [...] call for this chapter in assign_chapters.py
-        # Pattern: ch_idx followed by _ids(start, end) or [...]
-        # We look for the events line in the chapter's block
-        ch_key = str(ch_idx)
-
-        # Find the chapter block by looking for DEFAULT_CHAPTERS[ch_idx]
-        # Then find its 'events' line
-        block_start = content.find(f"DEFAULT_CHAPTERS[{ch_key}]")
-        if block_start < 0:
-            continue
-
-        # Find the 'events' line within this block
-        block_end = content.find('}', block_start)
-        # Actually we need to find the next chapter or end of dict
-        next_ch = content.find(f"DEFAULT_CHAPTERS[", block_start + 1)
-        if next_ch < 0:
-            next_ch = len(content)
-
-        block = content[block_start:next_ch]
-
-        # Find and replace the events line
-        old_events_match = re.search(
-            r"('events':\s*)(_ids\(\d+,\s*\d+\)|\[[^\]]*\])",
-            block
-        )
-        if old_events_match:
-            old_str = old_events_match.group(0)
-            new_str = f"'events': {new_ids_str}"
-            content = content.replace(old_str, new_str, 1)
-
-    write_txt(ASSIGN_CHAPTERS_PATH, content)
 
 
 # ═══════════════════════════════════════════════════════════

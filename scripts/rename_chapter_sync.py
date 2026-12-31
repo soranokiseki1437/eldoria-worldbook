@@ -6,9 +6,8 @@ rename_chapter_sync.py — 章节标题原子化同步重命名工具
 功能：
   1. 重命名磁盘上的 .TXT 文件：`{ID}：{新名称}.TXT`
   2. 同步更新文件内部头部：`名称: {新名称}`
-  3. 同步重写 docs/story/_sex_index.txt 对应条目
-  4. 同步更新 docs/story/_连续叙事弧线章节总览.md 中的引用（阶段首尾章、弧列表等）
-  5. 自动调用 scripts/check_consistency.py 执行全库一致性强校验
+  3. 同步更新 docs/story/_连续叙事弧线章节总览.md 中的引用（阶段首尾章、弧列表等）
+  4. 自动调用 scripts/check_consistency.py 执行全库一致性强校验
 
 用法：
   python scripts/rename_chapter_sync.py --id 013 --title "菲娜的小习惯——日常中的发现"
@@ -25,7 +24,6 @@ import subprocess
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORY_DIR = os.path.join(PROJECT_DIR, 'docs', 'story')
-SEX_INDEX = os.path.join(STORY_DIR, '_sex_index.txt')
 ARC_FILE = os.path.join(STORY_DIR, '_连续叙事弧线章节总览.md')
 
 
@@ -92,31 +90,7 @@ def sync_rename(cid_str, new_title, dry_run=False):
     if old_path != new_path:
         os.rename(old_path, new_path)
 
-    # 3. 同步 _sex_index.txt
-    if os.path.exists(SEX_INDEX):
-        with open(SEX_INDEX, 'r', encoding='utf-8') as f:
-            sex_lines = f.readlines()
-        
-        updated_sex = False
-        new_sex_lines = []
-        for line in sex_lines:
-            # 匹配行: e.g. "66: 温泉的清晨——晨光里的她"
-            m = re.match(r'^([\d.]+):\s*(.+)', line)
-            if m:
-                line_id = m.group(1)
-                same_id = (float(line_id) == float(cid_str)) if ('.' in line_id or '.' in cid_str) else (int(line_id) == int(cid_str))
-                if same_id:
-                    new_sex_lines.append(f"{line_id}: {new_title}\n")
-                    updated_sex = True
-                    continue
-            new_sex_lines.append(line)
-        
-        if updated_sex:
-            with open(SEX_INDEX, 'w', encoding='utf-8') as f:
-                f.writelines(new_sex_lines)
-            print(f"    ✓ 已同步更新 _sex_index.txt")
-
-    # 4. 同步 _连续叙事弧线章节总览.md
+    # 3. 同步 _连续叙事弧线章节总览.md
     if os.path.exists(ARC_FILE):
         with open(ARC_FILE, 'r', encoding='utf-8') as f:
             arc_txt = f.read()

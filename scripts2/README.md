@@ -11,7 +11,7 @@
 | 脚本文件 | 核心职责 | 对应/借鉴的第一部脚本 |
 | :--- | :--- | :--- |
 | `story2_config.py` | 第二部系统共享元数据（路径、幕次阶段） | `scripts/story_config.py` |
-| `scan_viridia_diseases.py` | 第二部文风雷达：古风禁词、中式度量衡、NSFW 字段污染、翻译腔堆叠 | `scripts/scan_narrative_diseases.py` |
+| `scan_viridia_diseases.py` | 第二部文风雷达：古风禁词、中式度量衡、NSFW 字段污染、翻译腔堆叠 | `scripts/scan_part1_diseases.py` |
 | `check_viridia_consistency.py` | 第二部实体卡片（地点、NPC、生物、角色）全面一致性检测 | `scripts/check_consistency.py` |
 | `audit_with_subagent.py` | 独立子 Agent 文风与设定双轮对抗性终审 | - |
 | `shift_acts.py` | 圣光历（30 天/月）下游分幕机械顺延、标签外日期审计与全 14 幕跨幕接口校验 | - |

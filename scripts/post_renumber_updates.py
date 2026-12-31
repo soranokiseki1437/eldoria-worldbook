@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-post_renumber_updates.py — 重编号后更新弧线总览和sex索引
+post_renumber_updates.py — 重编号后更新弧线总览
 
 拆分弧线表已存在时替换而非重复插入；（上/中/下）标签从文件系统
-文件名推导；支持"上"分部来自小数（如 615.5→644）；
-sex索引分部条目用文件系统权威标题生成。
+文件名推导；支持"上"分部来自小数（如 615.5→644）。
 """
 
 import os, re, sys
@@ -13,7 +12,6 @@ from collections import defaultdict
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DRY_RUN_FILE = os.path.join(PROJECT_DIR, 'scripts', '_renumber_mapping.txt')
 ARC_FILE = os.path.join(PROJECT_DIR, 'docs', 'story', '_连续叙事弧线章节总览.md')
-SEX_INDEX_FILE = os.path.join(PROJECT_DIR, 'docs', 'story', '_sex_index.txt')
 STORY_DIR = os.path.join(PROJECT_DIR, 'docs', 'story')
 
 
@@ -177,53 +175,15 @@ def update_arc_document(simple_map, split_old, old_to_new):
     return split_info
 
 
-def update_sex_index(simple_map, split_old, old_to_new, split_info):
-    """Update _sex_index.txt"""
-    print('\n=== 更新sex索引 ===')
-
-    with open(SEX_INDEX_FILE, 'r', encoding='utf-8') as f:
-        content = f.read()
-
-    new_content = replace_chapter_numbers(content, simple_map)
-
-    changed_lines = sum(1 for ol, nl in zip(content.split('\n'), new_content.split('\n')) if ol != nl)
-    print(f'  {changed_lines} 行编号已替换')
-
-    # For split chapters: 以"上"分部在索引中的条目为锚点，为（中/下）分部补条目
-    # 分部条目标题一律取文件系统权威标题
-    added = 0
-    for base, seq in sorted(split_info.items()):
-        new_ids = [nid for nid, _ in seq]
-        up_id = new_ids[0]
-        up_pattern = re.compile(rf'^({up_id}):\s*(.+)', re.MULTILINE)
-
-        for m in up_pattern.finditer(new_content):
-            line_end = new_content.find('\n', m.end())
-            if line_end < 0:
-                line_end = len(new_content)
-            insert_pos = line_end + 1
-
-            for nid in new_ids[1:]:
-                new_line = f'{nid}: {fs_title(nid)}'
-                if new_line not in new_content:
-                    new_content = (new_content[:insert_pos] + new_line + '\n'
-                                   + new_content[insert_pos:])
-                    insert_pos += len(new_line) + 1
-                    added += 1
-
-    if added:
-        print(f'  为拆分章节新增 {added} 条索引')
-
-    with open(SEX_INDEX_FILE, 'w', encoding='utf-8') as f:
-        f.write(new_content)
-
-    print(f'  sex索引已更新')
-
-
 def main():
     print('=== 重编号后文档更新 ===\n')
 
-    print('[1/3] 解析重编号映射...')
+    if not os.path.exists(DRY_RUN_FILE):
+        print(f'❌ 未找到映射文件: {DRY_RUN_FILE}')
+        print('   请先运行: python scripts/renumber_events.py --dry-run > scripts/_renumber_mapping.txt')
+        sys.exit(1)
+
+    print('[1/2] 解析重编号映射...')
     old_to_new, split_old = parse_dry_run(DRY_RUN_FILE)
     simple_map = build_simple_old_to_new(old_to_new)
 
@@ -234,11 +194,8 @@ def main():
         part_str = ', '.join(f'.{d}→{n}' for d, n in sorted(parts))
         print(f'    Ch{base} → Ch{up_new}(上) + {part_str}')
 
-    print('\n[2/3] 更新连续叙事弧线总览...')
-    split_info = update_arc_document(simple_map, split_old, old_to_new)
-
-    print('\n[3/3] 更新sex索引...')
-    update_sex_index(simple_map, split_old, old_to_new, split_info)
+    print('\n[2/2] 更新连续叙事弧线总览...')
+    update_arc_document(simple_map, split_old, old_to_new)
 
     print('\n✅ 文档更新完成')
     print('  下一步: python scripts/rebuild_all.py 然后 python scripts/check_consistency.py')

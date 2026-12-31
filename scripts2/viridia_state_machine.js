@@ -1,7 +1,7 @@
 // ====================================================================
 // Viridia 时间驱动状态机引擎 v1.2.0
 // (圣光历 12×30 时间轴驱动 + 末剧情点首时间预告/过结束时间单步切章
-//  + 三态自由探索阀门 + 重生成/划卡/删楼精准回退
+//  + 纯AI主导探索切换 + 快捷跳转楼层 + 重生成/划卡/删楼精准回退
 //  + 菲娜允许/不允许插入时间枚举锁 + 本地精确ID/大类归类与全历史双层正交期望比调权
 //  + 静默防重(零历史列表注入))
 // ====================================================================
@@ -3484,25 +3484,6 @@ function formatNextChapterAnchor(chapter, currentTimeIso) {
     return '未解锁';
 }
 
-function normalizeExploreMode(mode) {
-    if (mode === 'lock_free' || mode === 'lock_main' || mode === 'auto') return mode;
-    return 'auto';
-}
-
-function getNextExploreMode(currentMode) {
-    const m = normalizeExploreMode(currentMode);
-    if (m === 'auto') return 'lock_free';
-    if (m === 'lock_free') return 'lock_main';
-    return 'auto';
-}
-
-function resolveEffectiveFreeExplore(exploreMode, aiFreeExplore) {
-    const m = normalizeExploreMode(exploreMode);
-    if (m === 'lock_free') return true;
-    if (m === 'lock_main') return false;
-    return !!aiFreeExplore;
-}
-
 function getSTContext() {
     try {
         if (typeof SillyTavern !== 'undefined' && typeof SillyTavern.getContext === 'function') {
@@ -3544,9 +3525,7 @@ function computePostFloorState(aiData, opts = {}) {
     const fallbackChap = (!isNaN(opts.fallbackChapter) && opts.fallbackChapter > 0) ? opts.fallbackChapter : 1;
     const baseChapter = (!isNaN(aiChapter) && aiChapter > 0) ? aiChapter : fallbackChap;
 
-    const mode = normalizeExploreMode(opts.exploreMode);
-    const aiFreeExplore = toBool(aiData && aiData.is_free_explore);
-    const effectiveFreeExplore = resolveEffectiveFreeExplore(mode, aiFreeExplore);
+    const effectiveFreeExplore = toBool(aiData && aiData.is_free_explore);
     const effectiveFinaAlone = (aiData && aiData.is_fina_alone !== undefined)
         ? toBool(aiData.is_fina_alone)
         : !!opts.fallbackFinaAlone;
@@ -3577,7 +3556,6 @@ function computePostFloorState(aiData, opts = {}) {
                 current_time: parsedTimeObj.display,
                 is_free_explore: false,
                 is_fina_alone: effectiveFinaAlone,
-                eldoria_explore_mode: mode,
                 next_chapter_anchor: formatNextChapterAnchor(nextChap, currentIso)
             }
         };
@@ -3595,13 +3573,12 @@ function computePostFloorState(aiData, opts = {}) {
             current_time: parsedTimeObj.display,
             is_free_explore: effectiveFreeExplore,
             is_fina_alone: effectiveFinaAlone,
-            eldoria_explore_mode: mode,
             next_chapter_anchor: nextAnchor
         }
     };
 }
 
-function deriveStateFromHistory(chat, maxIdx, exploreMode = 'auto') {
+function deriveStateFromHistory(chat, maxIdx) {
     if (!Array.isArray(chat) || chat.length === 0 || maxIdx < 0) return null;
     const start = Math.min(maxIdx, chat.length - 1);
     for (let i = start; i >= 0; i--) {
@@ -3620,7 +3597,6 @@ function deriveStateFromHistory(chat, maxIdx, exploreMode = 'auto') {
             }
             const result = computePostFloorState(parsed, {
                 fallbackChapter,
-                exploreMode: normalizeExploreMode(exploreMode),
                 fallbackFinaAlone: false
             });
             const globalHistory = deriveGlobalRecentFromHistory(chat, i);
@@ -3687,7 +3663,6 @@ function isSameViridiaState(a, b) {
         String(a.current_time_iso || '') === String(b.current_time_iso || '') &&
         toBool(a.is_free_explore) === toBool(b.is_free_explore) &&
         toBool(a.is_fina_alone) === toBool(b.is_fina_alone) &&
-        normalizeExploreMode(a.eldoria_explore_mode) === normalizeExploreMode(b.eldoria_explore_mode) &&
         String(a.next_chapter_anchor || '') === String(b.next_chapter_anchor || '') &&
         String(a.intimacy_ledger || '') === String(b.intimacy_ledger || '')
     );
@@ -3710,14 +3685,9 @@ async function updateViridiaVars(newVars) {
             payload.fina_alone_status = formatFinaAloneStatus(current.is_fina_alone);
         }
 
-        if (payload.eldoria_explore_mode !== undefined) {
-            payload.eldoria_explore_mode = normalizeExploreMode(payload.eldoria_explore_mode);
-        } else if (!current.eldoria_explore_mode) {
-            payload.eldoria_explore_mode = 'auto';
-        }
-
         const merged = { ...current, ...payload };
         delete payload.intimacy_global_recent;
+        delete payload.eldoria_explore_mode;
         const effChapter = parseInt(merged.chapter, 10) || 1;
         const timeObj = parseHolyTime(merged.current_time_iso)
             || parseHolyTime(merged.current_time)
@@ -3743,6 +3713,7 @@ async function updateViridiaVars(newVars) {
             if (context && context.chatMetadata) {
                 const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
                 delete nextMetaVars.intimacy_global_recent;
+                delete nextMetaVars.eldoria_explore_mode;
                 context.chatMetadata.variables = nextMetaVars;
                 updated = true;
             }
@@ -3750,14 +3721,15 @@ async function updateViridiaVars(newVars) {
             console.warn('[Viridia] 同步写入内存 chatMetadata 异常:', e);
         }
 
-        if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.deleteVariable === 'function') {
-            try {
-                await TavernHelper.deleteVariable('intimacy_global_recent', optChat);
-            } catch (_) {}
-        } else if (typeof deleteVariable === 'function') {
-            try {
-                await deleteVariable('intimacy_global_recent', optChat);
-            } catch (_) {}
+        const delVarFn = (typeof TavernHelper !== 'undefined' && typeof TavernHelper.deleteVariable === 'function')
+            ? TavernHelper.deleteVariable
+            : (typeof deleteVariable === 'function' ? deleteVariable : null);
+        if (delVarFn) {
+            for (const obsoleteKey of ['intimacy_global_recent', 'eldoria_explore_mode']) {
+                try {
+                    await delVarFn(obsoleteKey, optChat);
+                } catch (_) {}
+            }
         }
 
         if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.insertOrAssignVariables === 'function') {
@@ -3787,6 +3759,7 @@ async function updateViridiaVars(newVars) {
             if (context && context.chatMetadata) {
                 const nextMetaVars = { ...(context.chatMetadata.variables || {}), ...payload };
                 delete nextMetaVars.intimacy_global_recent;
+                delete nextMetaVars.eldoria_explore_mode;
                 context.chatMetadata.variables = nextMetaVars;
                 if (typeof context.saveMetadata === 'function') {
                     await context.saveMetadata();
@@ -3834,112 +3807,36 @@ function notifyViridia(type, message, title = 'Viridia 状态机') {
 }
 
 // --------------------------------------------------------------------
-// 1. 三态开关按钮实时渲染器
+// 1. 快捷按钮同步与楼层直达引擎
 // --------------------------------------------------------------------
-const EXPLORE_BTN_ALL_NAMES = [
-    '自由探索',
-    '🤖 AI主导·主线',
-    '🤖 AI主导·探索',
-    '🍃 锁定自由探索',
-    '⚔️ 锁定主线'
+const SCRIPT_BUTTONS = [
+    { name: '跳转楼层', visible: true },
+    { name: '状态查询', visible: true },
+    { name: '加载变量', visible: true },
+    { name: '进入下一章', visible: true }
 ];
 
-function getModeDisplayMeta(mode, effectiveIsFree) {
-    const m = normalizeExploreMode(mode);
-    const isFree = toBool(effectiveIsFree);
-    if (m === 'lock_free') {
-        return {
-            label: '🍃 锁定自由探索',
-            bg: '#2e7d32',
-            color: '#ffffff',
-            shadow: '0 0 10px rgba(76, 175, 80, 0.85)',
-            border: '1px solid #81c784',
-            title: '【锁定自由探索】强制 is_free_explore=true，暂停自动切章。点击切换为：锁定主线',
-            statusText: '🍃 锁定自由探索（强制 true）'
-        };
-    }
-    if (m === 'lock_main') {
-        return {
-            label: '⚔️ 锁定主线',
-            bg: '#1565c0',
-            color: '#ffffff',
-            shadow: '0 0 10px rgba(33, 150, 243, 0.85)',
-            border: '1px solid #64b5f6',
-            title: '【锁定主线】强制 is_free_explore=false，时间越过本章结束时间后自动切章。点击切换为：AI主导',
-            statusText: '⚔️ 锁定主线（强制 false）'
-        };
-    }
-    if (isFree) {
-        return {
-            label: '🤖 AI主导·探索',
-            bg: '#264653',
-            color: '#e0fbfc',
-            shadow: '0 0 6px rgba(42, 157, 143, 0.65)',
-            border: '1px solid #2a9d8f',
-            title: '【AI主导】当前由AI自主判断（此刻：自由探索中）。点击切换为：锁定自由探索',
-            statusText: '🤖 AI主导（当前实时态：自由探索）'
-        };
-    }
-    return {
-        label: '🤖 AI主导·主线',
-        bg: '',
-        color: '',
-        shadow: '',
-        border: '',
-        title: '【AI主导】当前由AI自主判断（此刻：主线推进中）。点击切换为：锁定自由探索',
-        statusText: '🤖 AI主导（当前实时态：主线推进）'
-    };
-}
-
-function getParentDocs() {
-    const docs = [];
+function getPrimaryDoc() {
     try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window && window.parent.document) {
-            docs.push(window.parent.document);
+        if (typeof window !== 'undefined' && window.top && window.top.document && window.top.document.getElementById('chat')) {
+            return window.top.document;
+        }
+    } catch (_) {}
+    try {
+        if (typeof window !== 'undefined' && window.parent && window.parent.document && window.parent.document.getElementById('chat')) {
+            return window.parent.document;
         }
     } catch (_) {}
     try {
         if (typeof document !== 'undefined' && document) {
-            docs.push(document);
+            return document;
         }
     } catch (_) {}
-    return docs;
+    return null;
 }
 
-function styleExploreQrButton(meta) {
+function ensureScriptButtons() {
     try {
-        const docs = getParentDocs();
-        for (const doc of docs) {
-            if (!doc || typeof doc.querySelectorAll !== 'function') continue;
-            const nodes = doc.querySelectorAll('.TH--qr--bar .qr--button, .qr--buttons .qr--button, .qr--button, .tavern_helper_btn');
-            for (const el of nodes) {
-                const txt = (el.textContent || el.innerText || '').trim();
-                if (!EXPLORE_BTN_ALL_NAMES.includes(txt)) continue;
-                if (meta.bg) el.style.setProperty('background', meta.bg, 'important');
-                else el.style.removeProperty('background');
-                if (meta.color) el.style.setProperty('color', meta.color, 'important');
-                else el.style.removeProperty('color');
-                if (meta.shadow) el.style.setProperty('box-shadow', meta.shadow, 'important');
-                else el.style.removeProperty('box-shadow');
-                if (meta.border) el.style.setProperty('border', meta.border, 'important');
-                else el.style.removeProperty('border');
-                el.title = meta.title;
-            }
-        }
-    } catch (e) {
-        console.warn('[Viridia-Toggle] 父窗口按钮配色失败:', e);
-    }
-}
-
-function updateExploreButtonUI(mode, effectiveIsFree) {
-    try {
-        const vars = getViridiaVars();
-        const m = normalizeExploreMode(mode !== undefined ? mode : vars.eldoria_explore_mode);
-        const isFree = effectiveIsFree !== undefined
-            ? toBool(effectiveIsFree)
-            : resolveEffectiveFreeExplore(m, toBool(vars.is_free_explore));
-        const meta = getModeDisplayMeta(m, isFree);
-
         const replaceFn = (typeof replaceScriptButtons === 'function')
             ? replaceScriptButtons
             : (typeof TavernHelper !== 'undefined' && typeof TavernHelper.replaceScriptButtons === 'function'
@@ -3952,57 +3849,507 @@ function updateExploreButtonUI(mode, effectiveIsFree) {
                 ? TavernHelper.getScriptButtons
                 : null);
 
-        if (replaceFn) {
-            const currentBtns = getFn ? getFn() : [];
-            const firstBtn = Array.isArray(currentBtns) && currentBtns.length > 0 ? currentBtns[0] : null;
-            if (!firstBtn || firstBtn.name !== meta.label) {
-                replaceFn([
-                    { name: meta.label, visible: true },
-                    { name: '状态查询', visible: true },
-                    { name: '加载变量', visible: true },
-                    { name: '进入下一章', visible: true }
-                ]);
-            }
+        if (!replaceFn) return;
+        const currentBtns = getFn ? getFn() : [];
+        const isMatched = Array.isArray(currentBtns)
+            && currentBtns.length === SCRIPT_BUTTONS.length
+            && SCRIPT_BUTTONS.every((btn, idx) => currentBtns[idx] && currentBtns[idx].name === btn.name && currentBtns[idx].visible === btn.visible);
+        if (!isMatched) {
+            replaceFn(SCRIPT_BUTTONS.map(b => ({ ...b })));
         }
-
-        styleExploreQrButton(meta);
-        setTimeout(() => styleExploreQrButton(meta), 80);
-        setTimeout(() => styleExploreQrButton(meta), 300);
     } catch (e) {
-        console.warn('[Viridia-Toggle] 更新按钮外观失败:', e);
+        console.warn('[Viridia-Buttons] 同步按钮栏失败:', e);
     }
 }
 
-async function handleExploreModeToggle() {
-    try {
-        const vars = getViridiaVars();
-        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
-        const nextMode = getNextExploreMode(currentMode);
-        const nextIsFree = (nextMode === 'lock_free');
-
-        await updateViridiaVars({
-            eldoria_explore_mode: nextMode,
-            is_free_explore: nextIsFree
-        });
-        updateExploreButtonUI(nextMode, nextIsFree);
-
-        if (nextMode === 'lock_free') {
-            notifyViridia('success', '【🍃 锁定自由探索】<br/>已强制开启自由探索并暂停自动切章，AI 无法覆盖。', 'Viridia 模式切换');
-        } else if (nextMode === 'lock_main') {
-            notifyViridia('info', '【⚔️ 锁定主线】<br/>已强制主线推进，时间越过本章结束时间后自动切章，AI 无法覆盖。', 'Viridia 模式切换');
-        } else {
-            notifyViridia('info', '【🤖 AI主导】<br/>已交由 AI 根据剧情自主切换主线与自由探索。', 'Viridia 模式切换');
-        }
-    } catch (err) {
-        console.error('[Viridia-Button] 切换三态模式失败:', err);
-        notifyViridia('error', '模式切换异常: ' + (err.message || err));
+async function runSlashCommand(cmd) {
+    if (typeof triggerSlash === 'function') {
+        return await triggerSlash(cmd);
     }
+    if (typeof TavernHelper !== 'undefined' && typeof TavernHelper.triggerSlash === 'function') {
+        return await TavernHelper.triggerSlash(cmd);
+    }
+    const ctx = getSTContext();
+    if (ctx && typeof ctx.executeSlashCommandsWithOptions === 'function') {
+        return await ctx.executeSlashCommandsWithOptions(cmd);
+    }
+    if (ctx && typeof ctx.executeSlashCommands === 'function') {
+        return await ctx.executeSlashCommands(cmd);
+    }
+    throw new Error('未检测到 SillyTavern Slash 命令执行接口');
+}
+
+function parseFloorInput(rawInput, maxId) {
+    const cleaned = String(rawInput === undefined || rawInput === null ? '' : rawInput)
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .trim();
+    if (!cleaned) {
+        return { ok: false, error: '请输入目标楼层号' };
+    }
+    const lower = cleaned.toLowerCase();
+    if (['顶部', '顶', '首楼', '第一楼', 'top', 'first', 'start'].includes(lower)) {
+        return { ok: true, id: 0 };
+    }
+    if (['底部', '底', '末楼', '最新', '最后', 'bottom', 'last', 'latest', 'end'].includes(lower)) {
+        return { ok: true, id: maxId };
+    }
+    const stripped = cleaned.replace(/^[#＃第\s]+/, '').replace(/[楼层\s]+$/, '');
+    if (!/^\d+$/.test(stripped)) {
+        return { ok: false, error: `无效楼层格式，请输入 0 ~ ${maxId} 的整数（可带 #）` };
+    }
+    const num = parseInt(stripped, 10);
+    if (isNaN(num) || num < 0 || num > maxId) {
+        return { ok: false, error: `楼层超出范围，有效范围：#0 ~ #${maxId}` };
+    }
+    return { ok: true, id: num };
+}
+
+function getLoadedFloorRange(doc) {
+    const result = { firstId: null, lastId: null, loadedCount: 0, currentViewId: null };
+    if (!doc) return result;
+    const chatEl = doc.getElementById('chat');
+    if (!chatEl) return result;
+    const nodes = chatEl.querySelectorAll('.mes[mesid]');
+    if (!nodes || nodes.length === 0) return result;
+
+    result.loadedCount = nodes.length;
+    const firstAttr = parseInt(nodes[0].getAttribute('mesid'), 10);
+    const lastAttr = parseInt(nodes[nodes.length - 1].getAttribute('mesid'), 10);
+    if (!isNaN(firstAttr)) result.firstId = firstAttr;
+    if (!isNaN(lastAttr)) result.lastId = lastAttr;
+
+    try {
+        const chatRect = chatEl.getBoundingClientRect();
+        for (let i = 0; i < nodes.length; i++) {
+            const rect = nodes[i].getBoundingClientRect();
+            if (rect.bottom > chatRect.top + 24) {
+                const mid = parseInt(nodes[i].getAttribute('mesid'), 10);
+                if (!isNaN(mid)) result.currentViewId = mid;
+                break;
+            }
+        }
+    } catch (_) {}
+    return result;
+}
+
+function buildFloorPreviewText(msg, idx) {
+    if (!msg) return `#${idx}`;
+    const speaker = msg.name || (msg.is_user ? '玩家' : 'AI');
+    const raw = String(msg.mes || '');
+    const chapMatch = raw.match(/当前章节\|([^\r\n<]{1,42})/);
+    const chapPart = chapMatch ? chapMatch[1].trim() : '';
+    const body = raw
+        .replace(/<(?:think|thinking|thought)>[\s\S]*?<\/(?:think|thinking|thought)>/gi, ' ')
+        .replace(/<overall>[\s\S]*?<\/overall>/gi, ' ')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/[*_`>#~]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const snippet = body.length > 34 ? (body.slice(0, 34) + '…') : body;
+    const parts = [`#${idx}`, speaker];
+    if (chapPart) parts.push(chapPart);
+    if (snippet) parts.push(snippet);
+    return parts.join(' · ');
+}
+
+function collectChapterFloorAnchors(chat) {
+    const anchors = [];
+    if (!Array.isArray(chat) || chat.length === 0) return anchors;
+    let lastKey = '';
+    for (let i = 0; i < chat.length; i++) {
+        const msg = chat[i];
+        if (!msg || msg.is_user || !msg.mes) continue;
+        const text = String(msg.mes);
+        let label = '';
+        let key = '';
+        const mTitle = text.match(/当前章节\|([^\r\n<]{1,50})/);
+        if (mTitle && mTitle[1]) {
+            label = mTitle[1].trim();
+            const mNum = label.match(/第\s*(\d+)\s*章/);
+            key = mNum ? ('ch_' + mNum[1]) : label;
+        } else {
+            const mJson = text.match(/"chapter"\s*:\s*(\d+)/);
+            if (mJson && mJson[1]) {
+                key = 'ch_' + mJson[1];
+                label = `第${mJson[1]}章`;
+            }
+        }
+        if (key && key !== lastKey) {
+            lastKey = key;
+            anchors.push({ mesId: i, label });
+        }
+    }
+    return anchors;
+}
+
+function scrollAndHighlightFloor(doc, targetId, smooth = true, repinAfterLoad = false) {
+    if (!doc) return false;
+    const chatEl = doc.getElementById('chat');
+    const targetEl = doc.querySelector(`#chat .mes[mesid="${targetId}"]`);
+    if (!chatEl || !targetEl) return false;
+
+    const doScroll = (useSmooth) => {
+        const elNow = doc.querySelector(`#chat .mes[mesid="${targetId}"]`);
+        if (!elNow) return;
+        const elRect = elNow.getBoundingClientRect();
+        const chatRect = chatEl.getBoundingClientRect();
+        const top = Math.max(0, elRect.top - chatRect.top + chatEl.scrollTop - 8);
+        chatEl.scrollTo({ top, behavior: useSmooth ? 'smooth' : 'auto' });
+    };
+
+    doScroll(smooth);
+
+    const prevOutline = targetEl.style.outline;
+    const prevShadow = targetEl.style.boxShadow;
+    const prevTransition = targetEl.style.transition;
+    targetEl.style.transition = 'box-shadow 0.25s ease, outline 0.25s ease';
+    targetEl.style.outline = '2px solid rgba(245, 185, 66, 0.92)';
+    targetEl.style.boxShadow = '0 0 18px rgba(245, 185, 66, 0.48)';
+    setTimeout(() => {
+        targetEl.style.outline = prevOutline;
+        targetEl.style.boxShadow = prevShadow;
+        setTimeout(() => { targetEl.style.transition = prevTransition; }, 300);
+    }, 2200);
+
+    if (repinAfterLoad) {
+        let userInteracted = false;
+        const onInteract = () => { userInteracted = true; };
+        chatEl.addEventListener('wheel', onInteract, { passive: true, once: true });
+        chatEl.addEventListener('touchstart', onInteract, { passive: true, once: true });
+        chatEl.addEventListener('pointerdown', onInteract, { passive: true, once: true });
+
+        setTimeout(() => { if (!userInteracted) doScroll(false); }, 260);
+        setTimeout(() => { if (!userInteracted) doScroll(false); }, 650);
+        setTimeout(() => {
+            chatEl.removeEventListener('wheel', onInteract);
+            chatEl.removeEventListener('touchstart', onInteract);
+            chatEl.removeEventListener('pointerdown', onInteract);
+        }, 900);
+    }
+
+    return true;
+}
+
+async function jumpToFloor(targetId) {
+    const context = getSTContext();
+    const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+    if (chat.length === 0) {
+        notifyViridia('warning', '当前聊天暂无可跳转的楼层。', '跳转楼层');
+        return false;
+    }
+    const maxId = chat.length - 1;
+    if (typeof targetId !== 'number' || isNaN(targetId) || targetId < 0 || targetId > maxId) {
+        notifyViridia('error', `楼层号无效，有效范围：#0 ~ #${maxId}`, '跳转楼层');
+        return false;
+    }
+
+    const doc = getPrimaryDoc();
+    const alreadyEl = doc ? doc.querySelector(`#chat .mes[mesid="${targetId}"]`) : null;
+    if (alreadyEl) {
+        scrollAndHighlightFloor(doc, targetId, true, false);
+        notifyViridia('success', `已直达 #${targetId} 楼（共 ${chat.length} 层）`, '跳转楼层');
+        return true;
+    }
+
+    const range = getLoadedFloorRange(doc);
+    const needCount = (range.firstId !== null && targetId < range.firstId) ? (range.firstId - targetId) : 0;
+    if (needCount > 100) {
+        notifyViridia('info', `正在补加载 ${needCount} 层并跳转至 #${targetId} 楼，请稍候…`, '跳转楼层');
+    }
+
+    try {
+        await runSlashCommand(`/chat-jump ${targetId}`);
+    } catch (e) {
+        console.warn('[Viridia-Jump] /chat-jump 执行异常，尝试补加载回退:', e);
+        if (needCount > 0) {
+            await runSlashCommand(`/chat-show-more ${needCount + 5}`);
+        }
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 100));
+    let el = doc ? doc.querySelector(`#chat .mes[mesid="${targetId}"]`) : null;
+    if (!el && needCount > 0) {
+        try {
+            await runSlashCommand(`/chat-show-more ${needCount + 5}`);
+            await new Promise(resolve => setTimeout(resolve, 140));
+            el = doc ? doc.querySelector(`#chat .mes[mesid="${targetId}"]`) : null;
+        } catch (_) {}
+    }
+
+    if (el) {
+        scrollAndHighlightFloor(doc, targetId, false, true);
+        notifyViridia('success', `已直达 #${targetId} 楼（共 ${chat.length} 层）`, '跳转楼层');
+        return true;
+    }
+
+    notifyViridia('warning', `未能定位到 #${targetId} 楼，请重试或刷新聊天视图。`, '跳转楼层');
+    return false;
+}
+
+function openFloorJumpDialog() {
+    const context = getSTContext();
+    const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
+    if (chat.length === 0) {
+        notifyViridia('warning', '当前聊天暂无可跳转的楼层。', '跳转楼层');
+        return;
+    }
+
+    const maxId = chat.length - 1;
+    const doc = getPrimaryDoc();
+    const range = getLoadedFloorRange(doc);
+
+    if (!doc || !doc.body || typeof doc.createElement !== 'function') {
+        const raw = prompt(
+            `【跳转指定楼层】\n当前共 ${chat.length} 层（#0 ~ #${maxId}，与消息旁 #数字 一致）\n请输入目标楼层号（输入 底部 可回最新楼）：`,
+            String(range.currentViewId !== null ? range.currentViewId : maxId)
+        );
+        if (raw === null) return;
+        const parsed = parseFloorInput(raw, maxId);
+        if (!parsed.ok) {
+            notifyViridia('error', parsed.error, '跳转楼层');
+            return;
+        }
+        jumpToFloor(parsed.id);
+        return;
+    }
+
+    const OVERLAY_ID = 'st-state-machine-floor-jump-overlay';
+    const existing = doc.getElementById(OVERLAY_ID);
+    if (existing) existing.remove();
+
+    const overlay = doc.createElement('div');
+    overlay.id = OVERLAY_ID;
+    overlay.style.cssText = [
+        'position:fixed', 'inset:0', 'z-index:999999',
+        'background:rgba(10,12,18,0.68)', 'backdrop-filter:blur(4px)',
+        'display:flex', 'align-items:center', 'justify-content:center',
+        'padding:16px', 'box-sizing:border-box'
+    ].join(';');
+
+    const card = doc.createElement('div');
+    card.style.cssText = [
+        'width:min(440px,92vw)', 'background:#1b1f2a', 'color:#edf2f7',
+        'border:1px solid rgba(255,255,255,0.16)', 'border-radius:12px',
+        'box-shadow:0 18px 48px rgba(0,0,0,0.55)', 'padding:16px 18px',
+        'font-family:inherit', 'font-size:14px', 'line-height:1.5',
+        'box-sizing:border-box'
+    ].join(';');
+
+    const header = doc.createElement('div');
+    header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;';
+    const titleEl = doc.createElement('div');
+    titleEl.textContent = '🧭 跳转指定楼层';
+    titleEl.style.cssText = 'font-size:16px;font-weight:700;letter-spacing:0.3px;';
+    const closeBtn = doc.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '×';
+    closeBtn.title = '关闭 (Esc)';
+    closeBtn.style.cssText = 'background:transparent;border:none;color:#a0aec0;font-size:22px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px;';
+    header.appendChild(titleEl);
+    header.appendChild(closeBtn);
+    card.appendChild(header);
+
+    const metaLine = doc.createElement('div');
+    const loadedInfo = (range.firstId !== null && range.lastId !== null)
+        ? `已加载 #${range.firstId} ~ #${range.lastId}`
+        : '视图待加载';
+    const viewInfo = (range.currentViewId !== null) ? ` ｜ 当前约 #${range.currentViewId}` : '';
+    metaLine.textContent = `共 ${chat.length} 层（#0 ~ #${maxId}）｜ ${loadedInfo}${viewInfo}`;
+    metaLine.style.cssText = 'font-size:12px;color:#9aa7bd;margin-bottom:12px;';
+    card.appendChild(metaLine);
+
+    const inputRow = doc.createElement('div');
+    inputRow.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;';
+    const input = doc.createElement('input');
+    input.type = 'text';
+    input.setAttribute('inputmode', 'numeric');
+    input.placeholder = `输入楼层号（0 ~ ${maxId}，如 120 或 #120）`;
+    input.style.cssText = [
+        'flex:1', 'min-width:0', 'padding:9px 11px', 'border-radius:8px',
+        'border:1px solid rgba(255,255,255,0.2)', 'background:#11141c',
+        'color:#ffffff', 'font-size:14px', 'outline:none', 'box-sizing:border-box'
+    ].join(';');
+
+    const goBtn = doc.createElement('button');
+    goBtn.type = 'button';
+    goBtn.textContent = '直达';
+    goBtn.style.cssText = [
+        'padding:9px 16px', 'border-radius:8px', 'border:none',
+        'background:#3b82f6', 'color:#ffffff', 'font-weight:600',
+        'font-size:14px', 'cursor:pointer', 'white-space:nowrap'
+    ].join(';');
+
+    inputRow.appendChild(input);
+    inputRow.appendChild(goBtn);
+    card.appendChild(inputRow);
+
+    const previewLine = doc.createElement('div');
+    previewLine.style.cssText = 'min-height:36px;font-size:12px;color:#cbd5e1;background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;margin-bottom:10px;word-break:break-all;';
+    previewLine.textContent = '提示：输入与消息旁 #数字 一致的楼层号，按回车立即直达。';
+    card.appendChild(previewLine);
+
+    const anchors = collectChapterFloorAnchors(chat);
+    if (anchors.length > 0) {
+        const chapRow = doc.createElement('div');
+        chapRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px;';
+        const chapLabel = doc.createElement('span');
+        chapLabel.textContent = '按章节定位';
+        chapLabel.style.cssText = 'font-size:12px;color:#9aa7bd;white-space:nowrap;';
+        const chapSelect = doc.createElement('select');
+        chapSelect.style.cssText = [
+            'flex:1', 'min-width:0', 'padding:6px 8px', 'border-radius:7px',
+            'border:1px solid rgba(255,255,255,0.16)', 'background:#11141c',
+            'color:#edf2f7', 'font-size:12px', 'outline:none'
+        ].join(';');
+
+        const placeholderOpt = doc.createElement('option');
+        placeholderOpt.value = '';
+        placeholderOpt.textContent = `选择章节首楼（已检测到 ${anchors.length} 个章节节点）`;
+        chapSelect.appendChild(placeholderOpt);
+
+        for (const a of anchors) {
+            const opt = doc.createElement('option');
+            opt.value = String(a.mesId);
+            opt.textContent = `#${a.mesId} · ${a.label}`;
+            chapSelect.appendChild(opt);
+        }
+
+        chapSelect.addEventListener('change', () => {
+            if (chapSelect.value !== '') {
+                input.value = chapSelect.value;
+                updatePreview();
+                input.focus();
+            }
+        });
+
+        chapRow.appendChild(chapLabel);
+        chapRow.appendChild(chapSelect);
+        card.appendChild(chapRow);
+    }
+
+    const actionRow = doc.createElement('div');
+    actionRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+
+    const makeQuickBtn = (label, bg, onClick) => {
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.textContent = label;
+        btn.style.cssText = [
+            'flex:1', 'min-width:110px', 'padding:7px 10px', 'border-radius:8px',
+            'border:1px solid rgba(255,255,255,0.14)', `background:${bg}`,
+            'color:#e2e8f0', 'font-size:12px', 'cursor:pointer', 'white-space:nowrap'
+        ].join(';');
+        btn.addEventListener('click', onClick);
+        return btn;
+    };
+
+    const cleanupAndClose = () => {
+        doc.removeEventListener('keydown', onKeyDown, true);
+        overlay.remove();
+    };
+
+    const updatePreview = () => {
+        const val = input.value.trim();
+        if (!val) {
+            previewLine.style.color = '#cbd5e1';
+            previewLine.textContent = '提示：输入与消息旁 #数字 一致的楼层号，按回车立即直达。';
+            return;
+        }
+        const parsed = parseFloorInput(val, maxId);
+        if (!parsed.ok) {
+            previewLine.style.color = '#f87171';
+            previewLine.textContent = parsed.error;
+            return;
+        }
+        const id = parsed.id;
+        const snippet = buildFloorPreviewText(chat[id], id);
+        let loadHint = '✅ 已加载，瞬间直达';
+        if (range.firstId !== null && id < range.firstId) {
+            const need = range.firstId - id;
+            loadHint = need > 150
+                ? `⏳ 需补加载 ${need} 层，加载可能稍慢（看完可点「精简重载回底」释放内存）`
+                : `⚡ 需补加载 ${need} 层，快速直达`;
+        }
+        previewLine.style.color = '#cbd5e1';
+        previewLine.textContent = `${snippet}\n${loadHint}`;
+        previewLine.style.whiteSpace = 'pre-line';
+    };
+
+    const submitJump = async () => {
+        const parsed = parseFloorInput(input.value, maxId);
+        if (!parsed.ok) {
+            previewLine.style.color = '#f87171';
+            previewLine.textContent = parsed.error;
+            input.focus();
+            return;
+        }
+        cleanupAndClose();
+        await jumpToFloor(parsed.id);
+    };
+
+    const onKeyDown = (ev) => {
+        if (ev.key === 'Escape') {
+            ev.preventDefault();
+            cleanupAndClose();
+        }
+    };
+
+    actionRow.appendChild(makeQuickBtn('⬆️ 顶部 (#0)', '#262c3a', async () => {
+        cleanupAndClose();
+        await jumpToFloor(0);
+    }));
+    actionRow.appendChild(makeQuickBtn(`⬇️ 底部 (#${maxId})`, '#262c3a', async () => {
+        cleanupAndClose();
+        await jumpToFloor(maxId);
+    }));
+    if (range.loadedCount > 80) {
+        actionRow.appendChild(makeQuickBtn('🔄 精简重载回底', '#33293f', async () => {
+            cleanupAndClose();
+            try {
+                await runSlashCommand('/chat-reload');
+                notifyViridia('success', '已重新精简加载最新楼层并回到底部。', '跳转楼层');
+            } catch (e) {
+                notifyViridia('error', '重载失败: ' + (e.message || e), '跳转楼层');
+            }
+        }));
+    }
+    card.appendChild(actionRow);
+
+    overlay.appendChild(card);
+    doc.body.appendChild(overlay);
+
+    closeBtn.addEventListener('click', cleanupAndClose);
+    overlay.addEventListener('click', (ev) => {
+        if (ev.target === overlay) cleanupAndClose();
+    });
+    input.addEventListener('input', updatePreview);
+    input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            submitJump();
+        }
+    });
+    goBtn.addEventListener('click', submitJump);
+    doc.addEventListener('keydown', onKeyDown, true);
+
+    setTimeout(() => {
+        try {
+            input.focus();
+            input.select();
+        } catch (_) {}
+    }, 30);
 }
 
 if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
-    for (const btnName of EXPLORE_BTN_ALL_NAMES) {
-        eventOn(getButtonEvent(btnName), handleExploreModeToggle);
-    }
+    eventOn(getButtonEvent('跳转楼层'), () => {
+        try {
+            openFloorJumpDialog();
+        } catch (err) {
+            console.error('[Viridia-Button] 跳转楼层失败:', err);
+            notifyViridia('error', '跳转楼层异常: ' + (err.message || err), '跳转楼层');
+        }
+    });
 
     eventOn(getButtonEvent('状态查询'), async () => {
         try {
@@ -4013,9 +4360,8 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const timeObj = parseHolyTime(vars.current_time_iso)
                 || parseHolyTime(vars.current_time)
                 || getDefaultTimeForChapter(c);
-            const mode = normalizeExploreMode(vars.eldoria_explore_mode);
-            const isFree = resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
-            const modeMeta = getModeDisplayMeta(mode, isFree);
+            const isFree = toBool(vars.is_free_explore);
+            const exploreStatus = isFree ? '🍃 自由探索中（AI主导）' : '⚔️ 主线推进中（AI主导）';
             const nextAnchor = formatNextChapterAnchor(c, timeObj.iso);
             const previewStatus = nextAnchor !== '未解锁' ? `已解锁 ${nextAnchor}` : (VIRIDIA_TOTAL_CHAPTERS > 0 && c >= VIRIDIA_TOTAL_CHAPTERS ? '未解锁（已至终章）' : '未解锁');
             const previewTime = chMeta ? (chMeta.preview_time || chMeta.last_event_time || '-') : '-';
@@ -4034,14 +4380,14 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 `【当前章节】：第 ${c} 章 ${chTitle}<br/>` +
                 `【当前时间】：${timeObj.display}<br/>` +
                 `【时间阈值】：预告 >= ${previewTime} ｜ 切章 > ${endTime}<br/>` +
-                `【探索阀门】：${modeMeta.statusText} ｜ 下一章：${previewStatus}<br/>` +
+                `【当前模式】：${exploreStatus} ｜ 下一章：${previewStatus}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${ledgerHtml}<br/>` +
                 `<hr style="margin:6px 0;opacity:0.35;"/>` +
                 `${hintHtml}`,
                 'Viridia 实时状态卡'
             );
-            updateExploreButtonUI(mode, isFree);
+            ensureScriptButtons();
         } catch (err) {
             console.error('[Viridia-Button] 状态查询失败:', err);
         }
@@ -4052,21 +4398,20 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
             const context = getSTContext();
             const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
             const currentVars = getViridiaVars();
-            const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
 
-            const derived = deriveStateFromHistory(chat, chat.length - 1, currentMode);
+            const derived = deriveStateFromHistory(chat, chat.length - 1);
 
             if (!derived) {
                 const defaultChap = currentVars.chapter || 1;
                 const inputChap = prompt(
-                    `【Viridia 变量初始化】\n未能从近期消息中扫描到时间或 mvu 状态块。\n请输入当前章节编号（1~${VIRIDIA_TOTAL_CHAPTERS || 77}）：`,
+                    `【Viridia 变量初始化】\n未能从近期消息中扫描到时间或 mvu 状态块。\n请输入当前章节编号（1~${VIRIDIA_TOTAL_CHAPTERS || 80}）：`,
                     defaultChap
                 );
                 if (inputChap === null) return;
 
                 const chapterNum = parseInt(inputChap.trim(), 10);
                 if (isNaN(chapterNum) || chapterNum <= 0 || (VIRIDIA_TOTAL_CHAPTERS > 0 && chapterNum > VIRIDIA_TOTAL_CHAPTERS)) {
-                    notifyViridia('error', `章节编号必须是 1~${VIRIDIA_TOTAL_CHAPTERS || 77} 的纯数字！`, 'Viridia 状态机');
+                    notifyViridia('error', `章节编号必须是 1~${VIRIDIA_TOTAL_CHAPTERS || 80} 的纯数字！`, 'Viridia 状态机');
                     return;
                 }
 
@@ -4075,15 +4420,14 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                     chapter: chapterNum,
                     current_time_iso: initTime.iso,
                     current_time: initTime.display,
-                    is_free_explore: currentMode === 'lock_free',
+                    is_free_explore: false,
                     is_fina_alone: false,
-                    eldoria_explore_mode: currentMode,
                     intimacy_ledger: formatIntimacyLedger(initTime.iso),
                     nsfw_play_hint: rollNsfwPlayHint([])
                 };
 
                 await updateViridiaVars(fallbackVars);
-                updateExploreButtonUI(currentMode, fallbackVars.is_free_explore);
+                ensureScriptButtons();
                 notifyViridia(
                     'success',
                     `已手动初始化至第 ${chapterNum} 章！<br/>当前时间：${initTime.display}`,
@@ -4097,14 +4441,14 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 nsfw_play_hint: rollNsfwPlayHint(derived.globalHistory)
             };
             await updateViridiaVars(newVars);
-            updateExploreButtonUI(newVars.eldoria_explore_mode, newVars.is_free_explore);
-            const meta = getModeDisplayMeta(newVars.eldoria_explore_mode, newVars.is_free_explore);
+            ensureScriptButtons();
+            const exploreStatus = newVars.is_free_explore ? '🍃 自由探索中（AI主导）' : '⚔️ 主线推进中（AI主导）';
 
             notifyViridia(
                 'success',
-                `成功从第 ${derived.sourceMsgIdx + 1} 楼恢复变量！<br/>` +
+                `成功从 #${derived.sourceMsgIdx} 楼恢复变量！<br/>` +
                 `【当前章节】：第 ${newVars.chapter} 章 ｜ 【时间】：${newVars.current_time}<br/>` +
-                `【探索阀门】：${meta.statusText}`,
+                `【当前模式】：${exploreStatus}`,
                 'Viridia 状态机'
             );
         } catch (err) {
@@ -4122,8 +4466,6 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 return;
             }
             const nextChapter = prevChapter + 1;
-            const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
-            const nextIsFree = currentMode === 'lock_free';
             const context = getSTContext();
             const chat = (context && Array.isArray(context.chat)) ? context.chat : [];
             const globalHistory = deriveGlobalRecentFromHistory(chat, chat.length - 1);
@@ -4138,14 +4480,13 @@ if (typeof getButtonEvent === 'function' && typeof eventOn === 'function') {
                 chapter: nextChapter,
                 current_time_iso: targetTimeObj.iso,
                 current_time: targetTimeObj.display,
-                is_free_explore: nextIsFree,
+                is_free_explore: false,
                 is_fina_alone: false,
-                eldoria_explore_mode: currentMode,
                 intimacy_ledger: formatIntimacyLedger(targetTimeObj.iso),
                 nsfw_play_hint: rollNsfwPlayHint(globalHistory)
             });
 
-            updateExploreButtonUI(currentMode, nextIsFree);
+            ensureScriptButtons();
             const nextMeta = getChapterMeta(nextChapter);
             notifyViridia(
                 'success',
@@ -4182,8 +4523,7 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
         if (!context || !Array.isArray(context.chat) || context.chat.length === 0) return;
 
         const currentVars = getViridiaVars();
-        const currentMode = normalizeExploreMode(currentVars.eldoria_explore_mode);
-        const derived = deriveStateFromHistory(context.chat, maxIdx, currentMode);
+        const derived = deriveStateFromHistory(context.chat, maxIdx);
         if (!derived) return;
 
         const targetVars = {
@@ -4200,12 +4540,12 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
             if (reason === 'regenerate' || reason === 'swipe' || reason === 'swipe_switch' || reason === 'delete') {
                 await updateViridiaVars({ nsfw_play_hint: targetVars.nsfw_play_hint });
             }
-            updateExploreButtonUI(currentMode, targetVars.is_free_explore);
+            ensureScriptButtons();
             return;
         }
 
         await updateViridiaVars(targetVars);
-        updateExploreButtonUI(targetVars.eldoria_explore_mode, targetVars.is_free_explore);
+        ensureScriptButtons();
 
         const reasonMap = {
             regenerate: '重生成回退',
@@ -4216,7 +4556,7 @@ async function syncStateToFloor(maxIdx, reason, silentIfUnchanged = true) {
         const label = reasonMap[reason] || '状态回退';
         notifyViridia(
             'info',
-            `【${label}】已对齐至第 ${derived.sourceMsgIdx + 1} 楼节点<br/>` +
+            `【${label}】已对齐至 #${derived.sourceMsgIdx} 楼节点<br/>` +
             `当前章节：第 ${targetVars.chapter} 章 ｜ 时间：${targetVars.current_time}`,
             'Viridia 状态机'
         );
@@ -4238,8 +4578,7 @@ function markCurrentChatAsReady() {
         isChatReady = true;
 
         const vars = getViridiaVars();
-        const mode = normalizeExploreMode(vars.eldoria_explore_mode);
-        const derived = deriveStateFromHistory(chat, chat.length - 1, mode);
+        const derived = deriveStateFromHistory(chat, chat.length - 1);
 
         const chap = derived ? derived.result.vars.chapter : (parseInt(vars.chapter, 10) || 1);
         const timeObj = derived
@@ -4247,7 +4586,7 @@ function markCurrentChatAsReady() {
             : (parseHolyTime(vars.current_time_iso) || parseHolyTime(vars.current_time) || getDefaultTimeForChapter(chap));
         const isFe = derived
             ? derived.result.vars.is_free_explore
-            : resolveEffectiveFreeExplore(mode, toBool(vars.is_free_explore));
+            : toBool(vars.is_free_explore);
         const isFa = derived
             ? derived.result.vars.is_fina_alone
             : toBool(vars.is_fina_alone);
@@ -4255,14 +4594,14 @@ function markCurrentChatAsReady() {
         const expectedNextAnchor = formatNextChapterAnchor(chap, timeObj.iso);
         const expectedLedger = formatIntimacyLedger(timeObj.iso);
 
-        updateExploreButtonUI(mode, isFe);
+        ensureScriptButtons();
 
         if (
             parseInt(vars.chapter, 10) !== chap ||
             String(vars.current_time_iso || '') !== timeObj.iso ||
             !vars.free_explore_status ||
             !vars.fina_alone_status ||
-            !vars.eldoria_explore_mode ||
+            vars.eldoria_explore_mode !== undefined ||
             vars.next_chapter_anchor !== expectedNextAnchor ||
             vars.intimacy_ledger !== expectedLedger ||
             vars.intimacy_global_recent !== undefined ||
@@ -4272,7 +4611,6 @@ function markCurrentChatAsReady() {
                 chapter: chap,
                 current_time_iso: timeObj.iso,
                 current_time: timeObj.display,
-                eldoria_explore_mode: mode,
                 is_free_explore: isFe,
                 is_fina_alone: isFa,
                 next_chapter_anchor: expectedNextAnchor,
@@ -4291,7 +4629,7 @@ bindSTEvent('CHAT_COMPLETED', 'chat_completed', () => {
 bindSTEvent('CHAT_CHANGED', 'chat_changed', () => {
     isChatReady = false;
     lastProcessedFingerprint = '';
-    setTimeout(() => updateExploreButtonUI(), 500);
+    setTimeout(() => ensureScriptButtons(), 500);
 });
 
 if (typeof setTimeout === 'function' && typeof module === 'undefined') {
@@ -4366,14 +4704,12 @@ async function onViridiaMessageRendered(messageId) {
         lastProcessedFingerprint = currentFingerprint;
 
         const vars = getViridiaVars();
-        const currentMode = normalizeExploreMode(vars.eldoria_explore_mode);
-        const prevDerived = deriveStateFromHistory(chat, msgIdx - 1, currentMode);
+        const prevDerived = deriveStateFromHistory(chat, msgIdx - 1);
         const baseVars = prevDerived ? prevDerived.result.vars : vars;
 
         const outcome = computePostFloorState(aiData, {
             fallbackChapter: parseInt(baseVars.chapter, 10) || 1,
             fallbackTimeIso: baseVars.current_time_iso,
-            exploreMode: currentMode,
             fallbackFinaAlone: toBool(baseVars.is_fina_alone)
         });
 
@@ -4382,7 +4718,7 @@ async function onViridiaMessageRendered(messageId) {
         outcome.vars.nsfw_play_hint = rollNsfwPlayHint(globalHistory);
 
         await updateViridiaVars(outcome.vars);
-        updateExploreButtonUI(outcome.vars.eldoria_explore_mode, outcome.vars.is_free_explore);
+        ensureScriptButtons();
 
         if (outcome.eventType === 'chapter_completed') {
             const nextMeta = getChapterMeta(outcome.vars.chapter);
@@ -4394,7 +4730,7 @@ async function onViridiaMessageRendered(messageId) {
         } else if (outcome.eventType === 'preview_unlocked') {
             console.log(`[Viridia-MVU] 第${outcome.vars.chapter}章已进入末剧情点时间，同步解锁下一章：${outcome.vars.next_chapter_anchor}`);
         } else {
-            console.log(`[Viridia-MVU] 时间同步: 第${outcome.vars.chapter}章 | ${outcome.vars.current_time} | 模式:${outcome.vars.eldoria_explore_mode} | 探索:${outcome.vars.is_free_explore}`);
+            console.log(`[Viridia-MVU] 时间同步: 第${outcome.vars.chapter}章 | ${outcome.vars.current_time} | 探索:${outcome.vars.is_free_explore}`);
         }
     } catch (err) {
         console.error('[Viridia-MVU] 运行出错:', err);
@@ -4421,6 +4757,9 @@ if (typeof module !== 'undefined' && module.exports) {
         formatIntimacyLedger,
         formatNextChapterAnchor,
         rollNsfwPlayHint,
+        parseFloorInput,
+        buildFloorPreviewText,
+        collectChapterFloorAnchors,
         computePostFloorState,
         deriveStateFromHistory
     };

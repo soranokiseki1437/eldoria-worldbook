@@ -1,7 +1,7 @@
 {
   "format": "ELCA1 (XZ + AES-256-GCM + Scrypt)",
-  "source_sha256": "05d49c678873768b908b4a5757f94ed7920b10cc9d0ea8e29e5309fff0407cf4",
-  "raw_bytes": 70447251,
-  "archive_bytes": 8795597,
-  "updated_at": "2026-12-29T16:41:47+08:00"
+  "source_sha256": "a3778a957a5c4d7a722cda711a23c5813fe5f89cdf532f436b40456fbbd34f4d",
+  "raw_bytes": 11841862,
+  "archive_bytes": 1599577,
+  "updated_at": "2026-12-31T13:05:25+08:00"
 }

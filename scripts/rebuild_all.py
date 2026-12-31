@@ -3,12 +3,11 @@
 rebuild_all.py — 一键全流程重建
 
 用法:
-  python scripts/rebuild_all.py              # build → browser
+  python scripts/rebuild_all.py              # 构建世界书 JSON
   python scripts/rebuild_all.py --validate   # 加上 pre-validate
 
 等价于:
   python scripts/build_eldoria.py
-  python scripts/generate_chapter_browser.py
 """
 
 import sys, os, subprocess
@@ -44,12 +43,10 @@ def main():
             print('  ⚠️  验证发现警告（不阻塞构建）')
 
     run('build_eldoria.py')
-    run('generate_chapter_browser.py')
 
     print(f'\n{"="*60}')
     print('  ✅ 全流程重建完成')
     print(f'     输出: {JSON_PATH}')
-    print(f'     浏览器: visual/全章节浏览器.html')
     print(f'{"="*60}')
 
 

@@ -7,9 +7,9 @@
   2. 文件名与内部 ID/名称 一致（`{ID}：{名称}.TXT`）
   3. 名称符合 `xxx——xxx` 格式（必须含 ——）
   4. 阶段字段与所在目录一致
-  5. sex索引: 每条 编号↔标题 与文件系统精确匹配（0 漂移）
-  6. 弧总览: 弧详情 **N** 引用、拆分表 Ch 引用、阶段首尾章 与文件系统匹配
-  7. 阶段章数合计 == 总章数；统计 弧章+独立章 == 总章数
+  5. 弧总览: 弧详情 **N** 引用、拆分表 Ch 引用、阶段首尾章 与文件系统匹配
+  6. 阶段章数合计 == 总章数；统计 弧章+独立章 == 总章数
+  7. 拆分章节与连续叙事弧连续相邻强校验
 
 用法:
   python scripts/check_consistency.py        # 全量检查
@@ -24,7 +24,6 @@ from collections import defaultdict
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORY_DIR = os.path.join(PROJECT_DIR, 'docs', 'story')
-SEX_INDEX = os.path.join(STORY_DIR, '_sex_index.txt')
 ARC_FILE = os.path.join(STORY_DIR, '_连续叙事弧线章节总览.md')
 
 QUIET = '--quiet' in sys.argv
@@ -134,53 +133,7 @@ def main():
     else:
         ok("全部章节阶段字段与目录一致")
 
-    print("\n[5] sex索引 编号↔标题")
-    sex_bad = 0
-    sex_total = 0
-    cur_tag = None
-    cat_counts = defaultdict(int)
-    cat_expected = {}
-    indexed_cids = set()
-    for line in open(SEX_INDEX, encoding='utf-8'):
-        line = line.strip()
-        if not line:
-            continue
-        if line.startswith('##'):
-            m_cat = re.match(r'^##\s*(\S+?)(?:\s*\((\d+)章?\))?$', line)
-            if m_cat:
-                cur_tag = m_cat.group(1)
-                if m_cat.group(2):
-                    cat_expected[cur_tag] = int(m_cat.group(2))
-            continue
-        m = re.match(r'^([\d.]+):\s*(.+)', line)
-        if not m:
-            continue
-        num, title = m.group(1), m.group(2).strip()
-        sex_total += 1
-        indexed_cids.add(num)
-        cat_counts[cur_tag] += 1
-        if num not in fs or fs[num]['title'] != title:
-            sex_bad += 1
-            if sex_bad <= 10:
-                fail(f"Ch{num}: 索引={title!r} vs fs={fs.get(num, {}).get('title', '?')!r}")
-
-    # 检查分类头部统计与实际条目数一致性
-    for cat, exp in cat_expected.items():
-        actual = cat_counts[cat]
-        if actual != exp:
-            sex_bad += 1
-            fail(f"分类【{cat}】头部计数 {exp} != 实际条目数 {actual}")
-
-    # 检查全库所有 NSFW=是 章节均已被收录
-    missing_nsfw = [cid for cid, v in fs.items() if v.get('nsfw') == '是' and cid not in indexed_cids]
-    if missing_nsfw:
-        sex_bad += 1
-        fail(f"全库存在 {len(missing_nsfw)} 个 NSFW=是 章节未收录进 sex 索引: {missing_nsfw[:10]}")
-
-    if sex_bad == 0:
-        ok(f"sex索引 {sex_total} 条全部匹配（全库 {len(indexed_cids)} 个 NSFW 章节 100% 覆盖）")
-
-    print("\n[6] 弧总览 引用匹配")
+    print("\n[5] 弧总览 引用匹配")
     arc_bad = 0
     if os.path.exists(ARC_FILE):
         lines = open(ARC_FILE, encoding='utf-8').read().split('\n')
@@ -236,7 +189,7 @@ def main():
     if arc_bad == 0:
         ok("弧总览全部引用/统计闭合")
 
-    print("\n[7] 拆分章节与连续叙事弧连续相邻强校验")
+    print("\n[6] 拆分章节与连续叙事弧连续相邻强校验")
     arc_split_bad = 0
     # 7a. 拆分表必须连续相邻: [ChX, ChX+1, ...]
     if os.path.exists(ARC_FILE):

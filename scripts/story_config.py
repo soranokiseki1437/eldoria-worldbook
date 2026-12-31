@@ -2,8 +2,7 @@
 """
 story_config.py — 章节系统共享元数据（零章节数据，仅prefix映射）
 
-被 story_tool.py / renumber_events.py /
-generate_chapter_browser.py / build_eldoria.py 导入使用。
+被 story_tool.py / renumber_events.py / build_eldoria.py 导入使用。
 改一处，全项目同步。
 
 添加新章节目录只需改本文件一个地方。
